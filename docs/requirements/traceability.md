@@ -20,9 +20,9 @@
 |---|---|---|---|---|---|---|---|---|---|
 | DT-ING-01a | P1 | P0 | Format detection by extension + magic-byte signature (not MIME alone) | `packages/connectors/src/detect.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (magic bytes & `.xlsm` rejection) | verified | Engineering | — |
 | DT-ING-01b | P1 | P0 | Streaming CSV/TSV adapter (delimiter, quote, escape, BOM, encoding, header, multiline, malformed rows) | `packages/connectors/src/csv.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (BOM, multiline, malformed row refs) | verified | Engineering | — |
-| DT-ING-01c | P2 | P0 | Safe XLSX adapter (sheet selection, header row, blank rows, cached values only, Excel serial dates; no macros/formulas) | `packages/connectors/src/xlsx.ts` | `packages/connectors/src/__tests__/xlsx.test.ts` | — | planned | Engineering | `.xlsm` rejected |
-| DT-ING-01d | P2 | P0 | JSON (array or explicit nested path, depth limit) & NDJSON (line-level errors) adapters | `packages/connectors/src/json.ts` | `packages/connectors/src/__tests__/json.test.ts` | — | planned | Engineering | — |
-| DT-ING-01e | P2 | P0 | Parquet adapter via DuckDB-Wasm (schema, nullable types, row groups) | `packages/connectors/src/parquet.ts` | `packages/connectors/src/__tests__/parquet.test.ts` | — | planned | Engineering | — |
+| DT-ING-01c | P2 | P0 | Safe XLSX adapter (sheet selection, header row, blank rows, cached values only, Excel serial dates; no macros/formulas) | `packages/connectors/src/xlsx.ts` | `packages/connectors/src/__tests__/formats.test.ts` | `formats.test.ts` (ZIP bomb & budget guard) | verified | Engineering | `.xlsm` rejected |
+| DT-ING-01d | P2 | P0 | JSON (array or explicit nested path, depth limit) & NDJSON (line-level errors) adapters | `packages/connectors/src/json.ts` | `packages/connectors/src/__tests__/formats.test.ts` | `formats.test.ts` + `phase2.spec.ts` | verified | Engineering | — |
+| DT-ING-01e | P2 | P0 | Parquet adapter via DuckDB-Wasm (schema, nullable types, row groups) | `packages/connectors/src/parquet.ts` | `packages/connectors/src/__tests__/formats.test.ts` | `formats.test.ts` (`PAR1` check + worker bundle) | partial | Engineering | Browser Parquet E2E fixture in Phase 3 |
 | DT-ING-01f | P1 | P0 | Bounded row preview, schema inference with ambiguity warnings, user type/locale/null-token overrides, leading-zero preservation | `packages/connectors/src/infer.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` + `phase1.spec.ts` | verified | Engineering | Locale decimal separator overrides in Phase 2 |
 | DT-ING-01g | P1 | P0 | Track accepted/rejected counts, original row refs, resource budgets, and worker cancellation | `apps/web/src/workers/analytics.worker.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (`RESOURCE_LIMIT`, `CANCELLED`) | verified | Engineering | — |
 
@@ -46,17 +46,17 @@
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-SCO-01a | P2 | P0 | Exact dimension formulas (Completeness, Validity, Uniqueness, Consistency, Freshness, Accuracy) with visible denominators & null policies | `packages/engine/src/scoring/dimensions.ts` | `packages/engine/src/__tests__/scoring.test.ts` | — | planned | Engineering | Zero denominator returns `N/A`, never 100% |
-| DT-SCO-01b | P2 | P0 | Weighted composite score renormalized over assessed dimensions, coverage indicator, formula version, severity counts & critical blocker flag | `packages/engine/src/scoring/composite.ts` | `packages/engine/src/__tests__/scoring.prop.test.ts` | — | planned | Engineering | — |
+| DT-SCO-01a | P2 | P0 | Exact dimension formulas (Completeness, Validity, Uniqueness, Consistency, Freshness, Accuracy) with visible denominators & null policies | `packages/engine/src/scoring/scorecard.ts` | `packages/engine/src/__tests__/scoring.test.ts` | `scoring.test.ts` + `phase2.spec.ts` | verified | Engineering | Zero denominator returns `N/A`, never 100% |
+| DT-SCO-01b | P2 | P0 | Weighted composite score renormalized over assessed dimensions, coverage indicator, formula version, severity counts & critical blocker flag | `packages/engine/src/scoring/scorecard.ts` | `packages/engine/src/__tests__/scoring.test.ts` | `scoring.test.ts` + `phase2.spec.ts` | verified | Engineering | — |
 
 ## 6. Rule Builder & Execution (`DT-RUL`, `DT-RUN`)
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-RUL-01a | P2 | P0 | All 14 P0 rule types (not-null, not-blank, unique key single/composite, accepted values, numeric/date range, regex via `re2js`, type, length, cross-col, conditional required, row count, duplicate rows, FK, aggregate) | `packages/engine/src/rules/` | `packages/engine/src/__tests__/rules.test.ts` | — | planned | Engineering | Arbitrary JS/SQL rules deferred |
-| DT-RUL-01b | P2 | P0 | Versioned JSON rule packs (import/export/validate/migrate) + synthetic starter packs (sales, logistics, finance, BI) | `packages/contracts/src/rulePack.ts` | `packages/contracts/src/__tests__/rulePack.test.ts` | — | planned | Engineering | — |
-| DT-RUN-01a | P2 | P0 | Immutable run snapshot (fingerprint, rule versions, engine version, sampling) & distinct PASS/FAIL/SKIPPED/ERROR/CANCELLED states | `packages/engine/src/runner/execute.ts` | `packages/engine/src/__tests__/runner.test.ts` | — | planned | Engineering | — |
-| DT-RUN-01b | P2 | P0 | Bounded failure samples, row refs, cancellation cleanup, incompatible run comparison guard | `packages/engine/src/runner/execute.ts` | `tests/e2e/rules.spec.ts` | — | planned | Engineering | — |
+| DT-RUL-01a | P2 | P0 | All 14 P0 rule types (not-null, not-blank, unique key single/composite, accepted values, numeric/date range, regex via `re2js`, type, length, cross-col, conditional required, row count, duplicate rows, FK, aggregate) | `packages/engine/src/rules/evaluate.ts` | `packages/engine/src/__tests__/rules.test.ts` | `rules.test.ts` (all operators + ReDoS immunity) | verified | Engineering | Arbitrary JS/SQL rules deferred |
+| DT-RUL-01b | P2 | P0 | Versioned JSON rule packs (import/export/validate/migrate) + synthetic starter packs (sales, logistics, finance, BI) | `packages/fixtures/src/rulePacks.ts` | `packages/engine/src/__tests__/rules.test.ts` | `rules.test.ts` + `phase2.spec.ts` | verified | Engineering | — |
+| DT-RUN-01a | P2 | P0 | Immutable run snapshot (fingerprint, rule versions, engine version, sampling) & distinct PASS/FAIL/SKIPPED/ERROR/CANCELLED states | `packages/engine/src/rules/evaluate.ts` | `packages/engine/src/__tests__/rules.test.ts` | `rules.test.ts` | verified | Engineering | — |
+| DT-RUN-01b | P2 | P0 | Bounded failure samples, row refs, cancellation cleanup, incompatible run comparison guard | `packages/engine/src/rules/evaluate.ts` | `apps/web/tests/phase2.spec.ts` | `phase2.spec.ts` | verified | Engineering | — |
 
 ## 7. Reconciliation & Schema Contracts (`DT-REC`, `DT-SCH`)
 

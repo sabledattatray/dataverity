@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"
   },
+  "dependencies": {
+    "@datatrust/contracts": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "^5.9.3"
   }

@@ -11,7 +11,9 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@datatrust/contracts": "workspace:*"
+    "@datatrust/contracts": "workspace:*",
+    "decimal.js": "^10.6.0",
+    "re2js": "^2.10.0"
   },
   "devDependencies": {
     "@datatrust/connectors": "workspace:*",

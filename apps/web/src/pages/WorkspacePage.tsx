@@ -2,10 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { Download, FileSpreadsheet, Play, RotateCcw, Upload, XCircle } from 'lucide-react';
 import { detectFormat, type ParsedTable } from '@datatrust/connectors';
-import type { Column, LogicalType, Profile } from '@datatrust/contracts';
+import type {
+  Column,
+  FileFormat,
+  LogicalType,
+  Profile,
+  QualityScorecard,
+  RulePack,
+  RunSnapshot,
+} from '@datatrust/contracts';
 import { serializeRowsToCsv } from '@datatrust/engine';
 import { RETAIL_ORDERS_FIXTURE } from '@datatrust/fixtures';
 import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@datatrust/ui';
+import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
 
 type Stage = 'empty' | 'preview' | 'analyzed';
 
@@ -27,7 +36,9 @@ export function WorkspacePage() {
   const [parsed, setParsed] = useState<ParsedTable | null>(null);
   const [schemaOverrides, setSchemaOverrides] = useState<Column[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [activeTab, setActiveTab] = useState<'profile' | 'explorer'>('profile');
+  const [runSnapshot, setRunSnapshot] = useState<RunSnapshot | null>(null);
+  const [scorecard, setScorecard] = useState<QualityScorecard | null>(null);
+  const [activeTab, setActiveTab] = useState<'profile' | 'rules' | 'explorer'>('profile');
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
 
@@ -70,7 +81,11 @@ export function WorkspacePage() {
   }, []);
 
   const runWorkerJob = useCallback(
-    <T,>(operation: 'INGEST' | 'PROFILE', config: Record<string, unknown>): Promise<T> => {
+    <T,>(
+      operation: 'INGEST' | 'PROFILE' | 'RUN_RULES',
+      config: Record<string, unknown>,
+      transfer?: Transferable[]
+    ): Promise<T> => {
       return new Promise((resolve, reject) => {
         const worker = ensureWorker();
         const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -96,7 +111,7 @@ export function WorkspacePage() {
         };
 
         worker.addEventListener('message', handleMessage);
-        worker.postMessage({ type: 'START', jobId, operation, config });
+        worker.postMessage({ type: 'START', jobId, operation, config }, transfer ?? []);
       });
     },
     [ensureWorker]
@@ -109,20 +124,28 @@ export function WorkspacePage() {
   };
 
   const ingestText = useCallback(
-    async (name: string, text: string, format: 'csv' | 'tsv', syntheticDemo: boolean) => {
+    async (
+      name: string,
+      text: string,
+      format: Extract<FileFormat, 'csv' | 'tsv' | 'json' | 'ndjson'>,
+      syntheticDemo: boolean
+    ) => {
       setErrorMsg(null);
-      setBusyPhase('Parsing file locally...');
+      setBusyPhase(`Parsing ${format.toUpperCase()} locally...`);
       try {
         const table = await runWorkerJob<ParsedTable>('INGEST', {
+          format,
           rawText: text,
           importConfig: { format, trimWhitespace },
         });
-        setRawTextCache(text);
+        setRawTextCache(format === 'csv' || format === 'tsv' ? text : null);
         setDatasetName(name);
         setIsDemo(syntheticDemo);
         setParsed(table);
         setSchemaOverrides(table.schema);
         setProfile(null);
+        setRunSnapshot(null);
+        setScorecard(null);
         setSelectedRow(null);
         setStage('preview');
       } catch (err) {
@@ -154,10 +177,24 @@ export function WorkspacePage() {
     try {
       const headerSlice = new Uint8Array(await file.slice(0, 512).arrayBuffer());
       const format = detectFormat(file.name, headerSlice);
-      if (format !== 'csv' && format !== 'tsv') {
-        setErrorMsg(
-          `Format "${format.toUpperCase()}" is scheduled for Phase 2. Phase 1 supports CSV and TSV.`
+      if (format === 'xlsx' || format === 'parquet') {
+        setBusyPhase(`Parsing ${format.toUpperCase()} locally...`);
+        const buffer = await file.arrayBuffer();
+        const table = await runWorkerJob<ParsedTable>(
+          'INGEST',
+          { format, bytes: buffer },
+          [buffer]
         );
+        setRawTextCache(null);
+        setDatasetName(file.name);
+        setIsDemo(false);
+        setParsed(table);
+        setSchemaOverrides(table.schema);
+        setProfile(null);
+        setRunSnapshot(null);
+        setScorecard(null);
+        setSelectedRow(null);
+        setStage('preview');
         return;
       }
       const text = await file.text();
@@ -228,10 +265,35 @@ export function WorkspacePage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleRunRulePack = async (pack: RulePack) => {
+    if (!parsed || !profile) return;
+    setErrorMsg(null);
+    setBusyPhase('Evaluating rules in Web Worker...');
+    try {
+      const res = await runWorkerJob<{ run: RunSnapshot; scorecard: QualityScorecard }>(
+        'RUN_RULES',
+        {
+          datasetId: profile.datasetId,
+          datasetFingerprint: parsed.fingerprint,
+          schema: schemaOverrides,
+          rows: parsed.rows,
+          rulePack: pack,
+          profile,
+        }
+      );
+      setRunSnapshot(res.run);
+      setScorecard(res.scorecard);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Rule execution failed.');
+    }
+  };
+
   const resetWorkspace = () => {
     setStage('empty');
     setParsed(null);
     setProfile(null);
+    setRunSnapshot(null);
+    setScorecard(null);
     setRawTextCache(null);
     setErrorMsg(null);
     setSelectedRow(null);
@@ -310,14 +372,14 @@ export function WorkspacePage() {
               className="rounded-lg border-2 border-dashed border-[var(--color-border)] bg-[var(--color-bg-surface)] p-8 flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-[var(--color-primary)] transition-colors"
             >
               <Upload className="w-8 h-8 text-[var(--color-primary)]" aria-hidden={true} />
-              <div className="font-semibold">Import local CSV or TSV file</div>
+              <div className="font-semibold">Import local dataset</div>
               <p className="text-xs text-[var(--color-text-muted)] max-w-sm">
-                Processed 100% locally in a Web Worker. Magic-byte verified; leading zeros preserved.
+                CSV, TSV, XLSX, JSON, NDJSON, or Parquet. Processed 100% locally in a Web Worker.
               </p>
               <input
                 id="csv-upload"
                 type="file"
-                accept=".csv,.tsv,.tab,.txt"
+                accept=".csv,.tsv,.tab,.txt,.xlsx,.json,.ndjson,.jsonl,.parquet"
                 onChange={handleFileChange}
                 className="sr-only"
               />
@@ -448,6 +510,15 @@ export function WorkspacePage() {
                   onClick={() => setActiveTab('profile')}
                 >
                   Profile Summary
+                </Button>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === 'rules'}
+                  variant={activeTab === 'rules' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('rules')}
+                >
+                  Rules &amp; Quality Score
                 </Button>
                 <Button
                   role="tab"
@@ -616,6 +687,14 @@ export function WorkspacePage() {
                   </div>
                 </div>
               </div>
+            ) : activeTab === 'rules' ? (
+              <RulesAndScorecardPanel
+                schema={schemaOverrides}
+                onRunRulePack={handleRunRulePack}
+                runSnapshot={runSnapshot}
+                scorecard={scorecard}
+                busy={Boolean(busyPhase)}
+              />
             ) : (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">

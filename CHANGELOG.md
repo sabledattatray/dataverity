@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 2)
+- Added `Rule`, `RulePack`, `RuleResult`, `RunSnapshot`, `DimensionScore`, and `QualityScorecard` schemas in `@datatrust/contracts`.
+- Added ZIP-bomb-guarded XLSX (`fflate` + `read-excel-file`), depth/prototype-safe JSON & NDJSON, and `PAR1`-validated Parquet (self-hosted `@duckdb/duckdb-wasm`) adapters in `@datatrust/connectors`.
+- Added all 15 P0 rule operators (`re2js` ReDoS-safe regex, `decimal.js` exact aggregate reconciliation, composite keys, cross-column, conditional required, FK, etc.), immutable run snapshots, and quality scorecard engine (`N/A` on zero denominator, critical release blocker) in `@datatrust/engine`.
+- Added synthetic starter rule packs (`SALES_STARTER_RULE_PACK`, `FINANCE_STARTER_RULE_PACK`) in `@datatrust/fixtures`.
+- Integrated multi-format upload and Rules & Quality Score workbench into `@datatrust/web` with Playwright E2E coverage.
+
 ### Added (Phase 1)
 - Expanded `@datatrust/contracts` with `Dataset`, `Column`, `ImportConfig`, `Profile`, `ColumnProfile`, and `SamplingInfo` Zod schemas.
 - Added `@datatrust/fixtures` with `retail_orders_synthetic.csv` and independently calculated golden expectations (`RETAIL_ORDERS_GOLDEN`).

@@ -1,9 +1,47 @@
-import { ConnectorError, parseCsvText } from '@datatrust/connectors';
-import type { Column, ImportConfig } from '@datatrust/contracts';
+import * as duckdb from '@duckdb/duckdb-wasm';
+import duckdbMvpWasm from '@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url';
+import duckdbMvpWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url';
+import duckdbEhWasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
+import duckdbEhWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
+import {
+  assertValidParquetBytes,
+  ConnectorError,
+  parquetRecordsToParsedTable,
+  parseCsvText,
+  parseJsonText,
+  parseNdjsonText,
+  parseXlsxBytes,
+} from '@datatrust/connectors';
+import type { Column, FileFormat, ImportConfig, Profile, RulePack } from '@datatrust/contracts';
 import { WorkerMessageSchema } from '@datatrust/contracts';
-import { profileDataset } from '@datatrust/engine';
+import { computeQualityScorecard, executeRulePack, profileDataset } from '@datatrust/engine';
 
 const activeControllers = new Map<string, AbortController>();
+let duckDbPromise: Promise<duckdb.AsyncDuckDB> | null = null;
+
+async function getSelfHostedDuckDb(): Promise<duckdb.AsyncDuckDB> {
+  if (!duckDbPromise) {
+    duckDbPromise = (async () => {
+      const bundles: duckdb.DuckDBBundles = {
+        mvp: {
+          mainModule: duckdbMvpWasm,
+          mainWorker: duckdbMvpWorker,
+        },
+        eh: {
+          mainModule: duckdbEhWasm,
+          mainWorker: duckdbEhWorker,
+        },
+      };
+      const bundle = await duckdb.selectBundle(bundles);
+      const worker = new Worker(bundle.mainWorker!);
+      const logger = new duckdb.VoidLogger();
+      const db = new duckdb.AsyncDuckDB(logger, worker);
+      await db.instantiate(bundle.mainModule);
+      return db;
+    })();
+  }
+  return duckDbPromise;
+}
 
 function postSafe(msg: unknown): void {
   self.postMessage(msg);
@@ -38,6 +76,82 @@ self.onmessage = async (event: MessageEvent) => {
 
   try {
     if (msg.operation === 'INGEST') {
+      const format = (msg.config.format as FileFormat | undefined) ?? 'csv';
+
+      if (format === 'xlsx') {
+        const buffer = msg.config.bytes as ArrayBuffer;
+        const sheetName = msg.config.sheetName as string | undefined;
+        postSafe({
+          type: 'PROGRESS',
+          jobId: msg.jobId,
+          phase: 'Inspecting ZIP safety & parsing XLSX',
+        });
+        const table = await parseXlsxBytes(new Uint8Array(buffer), {
+          ...(sheetName ? { sheetName } : {}),
+          signal: controller.signal,
+        });
+        activeControllers.delete(msg.jobId);
+        postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
+        return;
+      }
+
+      if (format === 'json') {
+        const rawText = msg.config.rawText as string;
+        const jsonPath = msg.config.jsonPath as string | undefined;
+        postSafe({ type: 'PROGRESS', jobId: msg.jobId, phase: 'Parsing JSON locally' });
+        const table = await parseJsonText(rawText, {
+          ...(jsonPath ? { jsonPath } : {}),
+          signal: controller.signal,
+        });
+        activeControllers.delete(msg.jobId);
+        postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
+        return;
+      }
+
+      if (format === 'ndjson') {
+        const rawText = msg.config.rawText as string;
+        postSafe({ type: 'PROGRESS', jobId: msg.jobId, phase: 'Parsing NDJSON lines locally' });
+        const table = await parseNdjsonText(rawText, { signal: controller.signal });
+        activeControllers.delete(msg.jobId);
+        postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
+        return;
+      }
+
+      if (format === 'parquet') {
+        const bytes = new Uint8Array(msg.config.bytes as ArrayBuffer);
+        assertValidParquetBytes(bytes);
+        postSafe({
+          type: 'PROGRESS',
+          jobId: msg.jobId,
+          phase: 'Reading Parquet via self-hosted DuckDB-Wasm',
+        });
+        const db = await getSelfHostedDuckDb();
+        const fileName = `upload_${Date.now()}.parquet`;
+        await db.registerFileBuffer(fileName, bytes);
+        const conn = await db.connect();
+        try {
+          const arrowTable = await conn.query(`SELECT * FROM read_parquet('${fileName}') LIMIT 500000`);
+          const headers = arrowTable.schema.fields.map((f) => f.name);
+          const rows: string[][] = [];
+          for (let r = 0; r < arrowTable.numRows; r++) {
+            const rowObj = arrowTable.get(r);
+            rows.push(
+              headers.map((h) => {
+                const v = rowObj?.[h];
+                return v === null || v === undefined ? '' : String(v);
+              })
+            );
+          }
+          const table = await parquetRecordsToParsedTable(headers, rows, bytes.byteLength);
+          activeControllers.delete(msg.jobId);
+          postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
+        } finally {
+          await conn.close();
+          await db.dropFile(fileName);
+        }
+        return;
+      }
+
       const rawText = msg.config.rawText as string;
       const importConfig = (msg.config.importConfig ?? {}) as Partial<ImportConfig>;
 
@@ -60,11 +174,7 @@ self.onmessage = async (event: MessageEvent) => {
       });
 
       activeControllers.delete(msg.jobId);
-      postSafe({
-        type: 'RESULT',
-        jobId: msg.jobId,
-        result: table,
-      });
+      postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
       return;
     }
 
@@ -97,11 +207,38 @@ self.onmessage = async (event: MessageEvent) => {
       });
 
       activeControllers.delete(msg.jobId);
+      postSafe({ type: 'RESULT', jobId: msg.jobId, result: profile });
+      return;
+    }
+
+    if (msg.operation === 'RUN_RULES') {
+      const datasetId = msg.config.datasetId as string;
+      const datasetFingerprint = msg.config.datasetFingerprint as string;
+      const schema = msg.config.schema as Column[];
+      const rows = msg.config.rows as string[][];
+      const rulePack = msg.config.rulePack as RulePack;
+      const profile = msg.config.profile as Profile;
+
       postSafe({
-        type: 'RESULT',
+        type: 'PROGRESS',
         jobId: msg.jobId,
-        result: profile,
+        phase: `Evaluating ${rulePack.rules.filter((r) => r.enabled).length} rule(s)`,
       });
+
+      const run = executeRulePack({
+        runId: `run_${Date.now()}`,
+        datasetId,
+        datasetFingerprint,
+        schema,
+        rows,
+        rulePack,
+        signal: controller.signal,
+      });
+
+      const scorecard = computeQualityScorecard({ profile, run });
+
+      activeControllers.delete(msg.jobId);
+      postSafe({ type: 'RESULT', jobId: msg.jobId, result: { run, scorecard } });
       return;
     }
   } catch (err) {
