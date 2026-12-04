@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 3)
+- Added `ReconcileConfig`, `ReconcileResult`, `SchemaBaseline`, `SchemaDiffResult`, `ProjectMetadata`, and SHA-256-signed `ProjectManifest` contracts in `@datatrust/contracts`.
+- Added source-to-target reconciliation engine (`decimal.js` exact arithmetic, duplicate/null key pre-check, 1:1 ambiguity blocking, `aggregate_sum`/`first_occurrence`, conservation verified) and deterministic schema diff engine in `@datatrust/engine`.
+- Added versioned IndexedDB persistence (`datatrust_db`), portable `.datatrust.json` bundle export/import, `ReconciliationPanel`, and `SchemaContractPanel` in `@datatrust/web` with Playwright E2E coverage.
+
 ### Added (Phase 2)
 - Added `Rule`, `RulePack`, `RuleResult`, `RunSnapshot`, `DimensionScore`, and `QualityScorecard` schemas in `@datatrust/contracts`.
 - Added ZIP-bomb-guarded XLSX (`fflate` + `read-excel-file`), depth/prototype-safe JSON & NDJSON, and `PAR1`-validated Parquet (self-hosted `@duckdb/duckdb-wasm`) adapters in `@datatrust/connectors`.

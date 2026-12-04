@@ -12,9 +12,21 @@ import {
   parseNdjsonText,
   parseXlsxBytes,
 } from '@datatrust/connectors';
-import type { Column, FileFormat, ImportConfig, Profile, RulePack } from '@datatrust/contracts';
+import type {
+  Column,
+  FileFormat,
+  ImportConfig,
+  Profile,
+  ReconcileConfig,
+  RulePack,
+} from '@datatrust/contracts';
 import { WorkerMessageSchema } from '@datatrust/contracts';
-import { computeQualityScorecard, executeRulePack, profileDataset } from '@datatrust/engine';
+import {
+  computeQualityScorecard,
+  executeRulePack,
+  profileDataset,
+  reconcileDatasets,
+} from '@datatrust/engine';
 
 const activeControllers = new Map<string, AbortController>();
 let duckDbPromise: Promise<duckdb.AsyncDuckDB> | null = null;
@@ -239,6 +251,26 @@ self.onmessage = async (event: MessageEvent) => {
 
       activeControllers.delete(msg.jobId);
       postSafe({ type: 'RESULT', jobId: msg.jobId, result: { run, scorecard } });
+      return;
+    }
+
+    if (msg.operation === 'RECONCILE') {
+      postSafe({
+        type: 'PROGRESS',
+        jobId: msg.jobId,
+        phase: 'Reconciling source and target datasets',
+      });
+      const result = reconcileDatasets({
+        sourceFingerprint: msg.config.sourceFingerprint as string,
+        targetFingerprint: msg.config.targetFingerprint as string,
+        sourceSchema: msg.config.sourceSchema as Column[],
+        targetSchema: msg.config.targetSchema as Column[],
+        sourceRows: msg.config.sourceRows as string[][],
+        targetRows: msg.config.targetRows as string[][],
+        config: msg.config.reconcileConfig as ReconcileConfig,
+      });
+      activeControllers.delete(msg.jobId);
+      postSafe({ type: 'RESULT', jobId: msg.jobId, result });
       return;
     }
   } catch (err) {

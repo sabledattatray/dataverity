@@ -4,3 +4,6 @@ export * from './worker.js';
 export * from './rules.js';
 export * from './run.js';
 export * from './scoring.js';
+export * from './reconcile.js';
+export * from './schemaDiff.js';
+export * from './project.js';

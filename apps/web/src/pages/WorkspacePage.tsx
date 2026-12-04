@@ -2,19 +2,27 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { Download, FileSpreadsheet, Play, RotateCcw, Upload, XCircle } from 'lucide-react';
 import { detectFormat, type ParsedTable } from '@datatrust/connectors';
-import type {
-  Column,
-  FileFormat,
-  LogicalType,
-  Profile,
-  QualityScorecard,
-  RulePack,
-  RunSnapshot,
+import {
+  createSignedManifest,
+  verifyAndParseManifest,
+  type Column,
+  type FileFormat,
+  type LogicalType,
+  type Profile,
+  type ProjectMetadata,
+  type QualityScorecard,
+  type ReconcileConfig,
+  type ReconcileResult,
+  type RulePack,
+  type RunSnapshot,
 } from '@datatrust/contracts';
 import { serializeRowsToCsv } from '@datatrust/engine';
-import { RETAIL_ORDERS_FIXTURE } from '@datatrust/fixtures';
+import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@datatrust/fixtures';
 import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@datatrust/ui';
+import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
+import { SchemaContractPanel } from '../components/SchemaContractPanel.js';
+import { deleteProject, listProjects, saveProject } from '../storage/idb.js';
 
 type Stage = 'empty' | 'preview' | 'analyzed';
 
@@ -38,7 +46,12 @@ export function WorkspacePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [runSnapshot, setRunSnapshot] = useState<RunSnapshot | null>(null);
   const [scorecard, setScorecard] = useState<QualityScorecard | null>(null);
-  const [activeTab, setActiveTab] = useState<'profile' | 'rules' | 'explorer'>('profile');
+  const [reconcileResult, setReconcileResult] = useState<ReconcileResult | null>(null);
+  const [projects, setProjects] = useState<ProjectMetadata[]>([]);
+  const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
+  const [activeTab, setActiveTab] = useState<
+    'profile' | 'rules' | 'reconcile' | 'schema' | 'explorer'
+  >('profile');
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
 
@@ -63,6 +76,13 @@ export function WorkspacePage() {
     return () => window.clearInterval(id);
   }, [busyPhase]);
 
+  useEffect(() => {
+    void listProjects().then((list) => {
+      setProjects(list);
+      if (list[0]) setActiveProject(list[0]);
+    });
+  }, []);
+
   const ensureWorker = useCallback(() => {
     if (!workerRef.current) {
       workerRef.current = new Worker(
@@ -82,7 +102,7 @@ export function WorkspacePage() {
 
   const runWorkerJob = useCallback(
     <T,>(
-      operation: 'INGEST' | 'PROFILE' | 'RUN_RULES',
+      operation: 'INGEST' | 'PROFILE' | 'RUN_RULES' | 'RECONCILE',
       config: Record<string, unknown>,
       transfer?: Transferable[]
     ): Promise<T> => {
@@ -288,12 +308,108 @@ export function WorkspacePage() {
     }
   };
 
+  const handleRunReconcile = async (targetTable: ParsedTable, config: ReconcileConfig) => {
+    if (!parsed) return;
+    setErrorMsg(null);
+    setBusyPhase('Reconciling datasets in Web Worker...');
+    try {
+      const res = await runWorkerJob<ReconcileResult>('RECONCILE', {
+        sourceFingerprint: parsed.fingerprint,
+        targetFingerprint: targetTable.fingerprint,
+        sourceSchema: schemaOverrides,
+        targetSchema: targetTable.schema,
+        sourceRows: parsed.rows,
+        targetRows: targetTable.rows,
+        reconcileConfig: config,
+      });
+      setReconcileResult(res);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Reconciliation failed.');
+    }
+  };
+
+  const handleSaveCurrentProject = async () => {
+    const now = new Date().toISOString();
+    const proj: ProjectMetadata = activeProject
+      ? { ...activeProject, updatedAt: now }
+      : {
+          id: `proj_${Date.now()}`,
+          name: datasetName || 'Untitled Project',
+          description: 'Local DataTrust project',
+          createdAt: now,
+          updatedAt: now,
+          archived: false,
+          datasetIds: profile ? [profile.datasetId] : [],
+        };
+    await saveProject(proj);
+    setActiveProject(proj);
+    setProjects(await listProjects());
+  };
+
+  const handleExportManifest = async () => {
+    const now = new Date().toISOString();
+    const proj: ProjectMetadata = activeProject ?? {
+      id: `proj_${Date.now()}`,
+      name: datasetName || 'DataTrust Project',
+      description: '',
+      createdAt: now,
+      updatedAt: now,
+      archived: false,
+      datasetIds: [],
+    };
+    const manifest = await createSignedManifest({
+      schemaVersion: '1.0.0',
+      exportedAt: now,
+      project: proj,
+      datasets: [],
+      profiles: profile ? [profile] : [],
+      rulePacks: [],
+      runs: runSnapshot ? [runSnapshot] : [],
+      reconciliations: reconcileResult ? [reconcileResult] : [],
+      schemaBaselines: [],
+    });
+    const blob = new Blob([JSON.stringify(manifest, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${proj.name.replace(/\s+/g, '_')}.datatrust.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportManifest = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg(null);
+    try {
+      const manifest = await verifyAndParseManifest(await file.text());
+      await saveProject(manifest.payload.project);
+      setActiveProject(manifest.payload.project);
+      setProjects(await listProjects());
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to import project manifest.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteActiveProject = async () => {
+    if (!activeProject) return;
+    await deleteProject(activeProject.id);
+    const remaining = await listProjects();
+    setProjects(remaining);
+    setActiveProject(remaining[0] ?? null);
+  };
+
   const resetWorkspace = () => {
     setStage('empty');
     setParsed(null);
     setProfile(null);
     setRunSnapshot(null);
     setScorecard(null);
+    setReconcileResult(null);
     setRawTextCache(null);
     setErrorMsg(null);
     setSelectedRow(null);
@@ -317,7 +433,30 @@ export function WorkspacePage() {
               Ephemeral browser-local session — raw data is not transmitted or saved across reloads.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-[var(--color-text-muted)]">
+              Projects ({projects.length}): {activeProject ? activeProject.name : 'None'}
+            </span>
+            <Button variant="secondary" size="sm" onClick={() => void handleSaveCurrentProject()}>
+              Save Project
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void handleExportManifest()}>
+              Export Bundle
+            </Button>
+            <label className="px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--color-border)] bg-[var(--color-bg-surface)] cursor-pointer hover:bg-[var(--color-bg-muted)]">
+              Import Bundle
+              <input
+                type="file"
+                accept=".json"
+                onChange={(e) => void handleImportManifest(e)}
+                className="sr-only"
+              />
+            </label>
+            {activeProject ? (
+              <Button variant="danger" size="sm" onClick={() => void handleDeleteActiveProject()}>
+                Delete Project
+              </Button>
+            ) : null}
             {isDemo && stage !== 'empty' ? (
               <Status tone="warning" label="Synthetic Demo Data" />
             ) : null}
@@ -522,6 +661,24 @@ export function WorkspacePage() {
                 </Button>
                 <Button
                   role="tab"
+                  aria-selected={activeTab === 'reconcile'}
+                  variant={activeTab === 'reconcile' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('reconcile')}
+                >
+                  Reconciliation
+                </Button>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === 'schema'}
+                  variant={activeTab === 'schema' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('schema')}
+                >
+                  Schema Contract
+                </Button>
+                <Button
+                  role="tab"
                   aria-selected={activeTab === 'explorer'}
                   variant={activeTab === 'explorer' ? 'primary' : 'secondary'}
                   size="sm"
@@ -694,6 +851,20 @@ export function WorkspacePage() {
                 runSnapshot={runSnapshot}
                 scorecard={scorecard}
                 busy={Boolean(busyPhase)}
+              />
+            ) : activeTab === 'reconcile' ? (
+              <ReconciliationPanel
+                sourceName={datasetName}
+                sourceSchema={schemaOverrides}
+                onRunReconcile={handleRunReconcile}
+                result={reconcileResult}
+                busy={Boolean(busyPhase)}
+              />
+            ) : activeTab === 'schema' ? (
+              <SchemaContractPanel
+                datasetName={datasetName}
+                currentColumns={schemaOverrides}
+                rules={STARTER_RULE_PACKS[0]!.rules}
               />
             ) : (
               <div className="space-y-4">

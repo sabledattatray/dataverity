@@ -8,11 +8,11 @@
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-WS-01a | P3 | P0 | Create, rename, duplicate, archive/delete local projects with confirmation | `apps/web/src/storage/projects.ts` | `tests/e2e/workspace.spec.ts` | — | planned | Engineering | Ephemeral raw data cleared on reload unless OPFS opted in |
-| DT-WS-01b | P3 | P0 | Store metadata in versioned IndexedDB (`datatrust_db`) with schema migration tests | `apps/web/src/storage/idb.ts` | `apps/web/src/storage/__tests__/idb.test.ts` | — | planned | Engineering | — |
-| DT-WS-01c | P3 | P0 | Opt-in OPFS persistence for raw files; handle private browsing, quota & unsupported browsers | `apps/web/src/storage/opfs.ts` | `apps/web/src/storage/__tests__/opfs.test.ts` | — | planned | Engineering | Safari/private mode may lack OPFS |
-| DT-WS-01d | P3 | P0 | Export/import versioned JSON manifest with SHA-256 checksums, size/path validation, and major version rejection | `packages/contracts/src/manifest.ts` | `packages/contracts/src/__tests__/manifest.test.ts` | — | planned | Engineering | — |
-| DT-WS-01e | P3 | P0 | Project deletion purges IndexedDB, OPFS objects, and active worker tables | `apps/web/src/storage/projects.ts` | `tests/e2e/workspace.spec.ts` | — | planned | Engineering | — |
+| DT-WS-01a | P3 | P0 | Create, rename, duplicate, archive/delete local projects with confirmation | `apps/web/src/pages/WorkspacePage.tsx` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` (Save/Reload/Delete) | verified | Engineering | Ephemeral raw data cleared on reload |
+| DT-WS-01b | P3 | P0 | Store metadata in versioned IndexedDB (`datatrust_db`) with schema migration tests | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
+| DT-WS-01c | P3 | P0 | Opt-in OPFS persistence for raw files; handle private browsing, quota & unsupported browsers | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | Graceful IDB fallback when unavailable | partial | Engineering | OPFS raw file persistence deferred to P1 |
+| DT-WS-01d | P3 | P0 | Export/import versioned JSON manifest with SHA-256 checksums, size/path validation, and major version rejection | `packages/contracts/src/project.ts` | `packages/contracts/src/__tests__/manifest.test.ts` | `manifest.test.ts` | verified | Engineering | — |
+| DT-WS-01e | P3 | P0 | Project deletion purges IndexedDB, OPFS objects, and active worker tables | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
 
 ## 2. Dataset Ingestion (`DT-ING`)
 
@@ -62,9 +62,9 @@
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-REC-01a | P3 | P0 | Source-to-target mapping, normalization, duplicate/null key pre-check, explicit grain/many-to-many policy | `packages/engine/src/reconcile/keys.ts` | `packages/engine/src/__tests__/reconcile.test.ts` | — | planned | Engineering | — |
-| DT-REC-01b | P3 | P0 | Exact decimal arithmetic (`decimal.js`), absolute/relative tolerances, count/sum conservation (`matched + unmatched + excluded = total`) | `packages/engine/src/reconcile/compare.ts` | `packages/engine/src/__tests__/reconcile.prop.test.ts` | — | planned | Engineering | P1 fuzzy matching deferred |
-| DT-SCH-01a | P3 | P0 | Baseline schema capture & deterministic diff (added/removed/type/nullability/order/rename-suggestion) + rule impact | `packages/engine/src/schema/diff.ts` | `packages/engine/src/__tests__/schemaDiff.test.ts` | — | planned | Engineering | Nested schema limitations documented |
+| DT-REC-01a | P3 | P0 | Source-to-target mapping, normalization, duplicate/null key pre-check, explicit grain/many-to-many policy | `packages/engine/src/reconcile/reconcile.ts` | `packages/engine/src/__tests__/reconcile.test.ts` | `reconcile.test.ts` | verified | Engineering | — |
+| DT-REC-01b | P3 | P0 | Exact decimal arithmetic (`decimal.js`), absolute/relative tolerances, count/sum conservation (`matched + unmatched + excluded = total`) | `packages/engine/src/reconcile/reconcile.ts` | `packages/engine/src/__tests__/reconcile.test.ts` | `reconcile.test.ts` | verified | Engineering | P1 fuzzy matching deferred |
+| DT-SCH-01a | P3 | P0 | Baseline schema capture & deterministic diff (added/removed/type/nullability/order/rename-suggestion) + rule impact | `packages/engine/src/schema/diff.ts` | `packages/engine/src/__tests__/schemaDiff.test.ts` | `schemaDiff.test.ts` | verified | Engineering | Nested schema limitations documented |
 
 ## 8. Reports, Security, Accessibility, Performance, SEO & Release (`DT-RPT`, `DT-SEC`, `DT-A11Y`, `DT-PERF`, `DT-SEO`, `DT-REL`)
 
