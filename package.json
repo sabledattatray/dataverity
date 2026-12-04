@@ -1,0 +1,22 @@
+{
+  "name": "datatrust",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "DataTrust — Local-first open-source Data Quality, Profiling, Reconciliation & Observability Workbench",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "build": "pnpm -r --if-present build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
