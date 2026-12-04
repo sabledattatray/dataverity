@@ -1,0 +1,130 @@
+import type { ReportModel } from '@datatrust/contracts';
+import { serializeRowsToCsv, type CsvExportOptions } from '@datatrust/engine';
+
+export function exportReportJson(report: ReportModel): string {
+  return JSON.stringify(report, null, 2);
+}
+
+export function exportIssuesCsv(
+  report: ReportModel,
+  options: CsvExportOptions = {}
+): string {
+  const headers = ['rule_id', 'rule_name', 'severity', 'status', 'row_number', 'reason', 'sample_values'];
+  const rows: string[][] = [];
+  const mask = report.redactionConfig.maskSampleValues;
+
+  if (report.runSnapshot) {
+    for (const r of report.runSnapshot.results) {
+      if (r.status === 'PASS' || r.status === 'SKIPPED') continue;
+      if (r.failureSamples.length === 0) {
+        rows.push([r.ruleId, r.ruleName, r.severity, r.status, '', r.reason, '']);
+      } else {
+        for (const fs of r.failureSamples) {
+          rows.push([
+            r.ruleId,
+            r.ruleName,
+            r.severity,
+            r.status,
+            String(fs.rowNumber),
+            fs.reason,
+            mask ? '[MASKED]' : JSON.stringify(fs.values),
+          ]);
+        }
+      }
+    }
+  }
+
+  return serializeRowsToCsv(headers, rows, options);
+}
+
+export function exportReportMarkdown(report: ReportModel): string {
+  const p = report.profile;
+  const lines: string[] = [
+    `# DataTrust Quality Report — ${report.datasetName}`,
+    '',
+    `- **Report ID:** \`${report.id}\``,
+    `- **Generated UTC:** ${report.createdAt}`,
+    `- **Dataset Fingerprint:** \`${report.datasetFingerprint}\``,
+    `- **App / Engine:** ${report.appVersion} / ${report.engineVersion}`,
+    `- **Sampling:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
+    '',
+    '## Executive Summary',
+    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | Null Cells: **${p.totalNullCells}** | Duplicate Groups: **${p.duplicateRowGroups}**`,
+  ];
+
+  if (report.scorecard) {
+    const sc = report.scorecard;
+    lines.push(
+      '',
+      '## Quality Scorecard',
+      `- **Composite Score:** ${sc.compositeScore !== null ? `${sc.compositeScore}%` : 'N/A'}`,
+      `- **Coverage:** ${sc.assessedDimensions}/${sc.totalDimensions} dimensions`,
+      `- **Release Blocked:** ${sc.releaseBlocked ? 'YES' : 'NO'}`,
+      '',
+      '| Dimension | Score | Num / Denom | Notes |',
+      '|---|---:|---:|---|',
+      ...sc.dimensions.map(
+        (d) =>
+          `| ${d.dimension} | ${d.score !== null ? `${d.score}%` : 'N/A'} | ${d.numerator}/${d.denominator} | ${d.exclusionNotes} |`
+      )
+    );
+  }
+
+  if (report.runSnapshot) {
+    lines.push(
+      '',
+      '## Rule Results',
+      '| Rule | Status | Severity | Passed / Evaluated | Failed |',
+      '|---|---|---|---:|---:|',
+      ...report.runSnapshot.results.map(
+        (r) => `| ${r.ruleName} | ${r.status} | ${r.severity} | ${r.passedCount}/${r.evaluatedCount} | ${r.failedCount} |`
+      )
+    );
+  }
+
+  lines.push('', '---', '*Independent open-source report generated locally by DataTrust.*');
+  return lines.join('\n');
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function exportReportHtml(report: ReportModel): string {
+  const p = report.profile;
+  const dimRows = report.scorecard
+    ? report.scorecard.dimensions
+        .map(
+          (d) =>
+            `<tr><td>${escapeHtml(d.dimension)}</td><td>${d.score !== null ? `${d.score}%` : 'N/A'}</td><td>${d.numerator}/${d.denominator}</td><td>${escapeHtml(d.exclusionNotes)}</td></tr>`
+        )
+        .join('\n')
+    : '';
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DataTrust Report — ${escapeHtml(report.datasetName)}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#0f172a}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style>
+</head>
+<body>
+<main>
+<h1>DataTrust Quality Report: ${escapeHtml(report.datasetName)}</h1>
+<p><strong>Report ID:</strong> <code>${escapeHtml(report.id)}</code> | <strong>UTC:</strong> ${escapeHtml(report.createdAt)}</p>
+<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>Null Cells:</strong> ${p.totalNullCells}</p>
+${
+  report.scorecard
+    ? `<h2>Quality Dimensions</h2><table><thead><tr><th>Dimension</th><th>Score</th><th>Num/Denom</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`
+    : ''
+}
+<footer><p><small>Generated locally by DataTrust (MIT). Not a regulatory certification.</small></p></footer>
+</main>
+</body>
+</html>`;
+}

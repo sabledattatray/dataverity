@@ -1,0 +1,24 @@
+{
+  "name": "@datatrust/reports",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@datatrust/contracts": "workspace:*",
+    "@datatrust/engine": "workspace:*",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@datatrust/connectors": "workspace:*",
+    "@datatrust/fixtures": "workspace:*",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

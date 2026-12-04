@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 4)
+- Added `ReportModel` contract in `@datatrust/contracts` and `@datatrust/reports` package (`generateExecutivePdf` A4 portrait via `pdf-lib` with dynamic pagination, repeating table headers, page numbers, WinAnsi safety, and masked samples by default; plus JSON, formula-safe CSV, Markdown, and accessible HTML exporters).
+- Added `apps/web/scripts/postbuild-seo.mjs` generating `sitemap.xml`, `robots.txt`, `404.html`, `build-info.json`, and `_headers` (CSP + `application/wasm` MIME type).
+- Added `ReportsPanel` tab in `@datatrust/web` and 100k-row profiling benchmark (`181.7 ms`).
+
 ### Added (Phase 3)
 - Added `ReconcileConfig`, `ReconcileResult`, `SchemaBaseline`, `SchemaDiffResult`, `ProjectMetadata`, and SHA-256-signed `ProjectManifest` contracts in `@datatrust/contracts`.
 - Added source-to-target reconciliation engine (`decimal.js` exact arithmetic, duplicate/null key pre-check, 1:1 ambiguity blocking, `aggregate_sum`/`first_occurrence`, conservation verified) and deterministic schema diff engine in `@datatrust/engine`.

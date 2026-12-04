@@ -20,6 +20,7 @@ import { serializeRowsToCsv } from '@datatrust/engine';
 import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@datatrust/fixtures';
 import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@datatrust/ui';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
+import { ReportsPanel } from '../components/ReportsPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
 import { SchemaContractPanel } from '../components/SchemaContractPanel.js';
 import { deleteProject, listProjects, saveProject } from '../storage/idb.js';
@@ -50,7 +51,7 @@ export function WorkspacePage() {
   const [projects, setProjects] = useState<ProjectMetadata[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
   const [activeTab, setActiveTab] = useState<
-    'profile' | 'rules' | 'reconcile' | 'schema' | 'explorer'
+    'profile' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
   >('profile');
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
@@ -679,6 +680,15 @@ export function WorkspacePage() {
                 </Button>
                 <Button
                   role="tab"
+                  aria-selected={activeTab === 'reports'}
+                  variant={activeTab === 'reports' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('reports')}
+                >
+                  Reports &amp; Export
+                </Button>
+                <Button
+                  role="tab"
                   aria-selected={activeTab === 'explorer'}
                   variant={activeTab === 'explorer' ? 'primary' : 'secondary'}
                   size="sm"
@@ -865,6 +875,15 @@ export function WorkspacePage() {
                 datasetName={datasetName}
                 currentColumns={schemaOverrides}
                 rules={STARTER_RULE_PACKS[0]!.rules}
+              />
+            ) : activeTab === 'reports' ? (
+              <ReportsPanel
+                datasetName={datasetName}
+                datasetFingerprint={parsed.fingerprint}
+                profile={profile}
+                runSnapshot={runSnapshot}
+                scorecard={scorecard}
+                reconciliation={reconcileResult}
               />
             ) : (
               <div className="space-y-4">

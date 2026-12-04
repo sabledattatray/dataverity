@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild-seo.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
@@ -16,6 +16,7 @@
     "@datatrust/contracts": "workspace:*",
     "@datatrust/engine": "workspace:*",
     "@datatrust/fixtures": "workspace:*",
+    "@datatrust/reports": "workspace:*",
     "@datatrust/ui": "workspace:*",
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
     "apache-arrow": "^21.2.0",
