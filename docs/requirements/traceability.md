@@ -18,29 +18,29 @@
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-ING-01a | P1 | P0 | Format detection by extension + magic-byte signature (not MIME alone) | `packages/connectors/src/detect.ts` | `packages/connectors/src/__tests__/detect.test.ts` | — | planned | Engineering | — |
-| DT-ING-01b | P1 | P0 | Streaming CSV/TSV adapter (delimiter, quote, escape, BOM, encoding, header, multiline, malformed rows) | `packages/connectors/src/csv.ts` | `packages/connectors/src/__tests__/csv.test.ts` | — | planned | Engineering | — |
+| DT-ING-01a | P1 | P0 | Format detection by extension + magic-byte signature (not MIME alone) | `packages/connectors/src/detect.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (magic bytes & `.xlsm` rejection) | verified | Engineering | — |
+| DT-ING-01b | P1 | P0 | Streaming CSV/TSV adapter (delimiter, quote, escape, BOM, encoding, header, multiline, malformed rows) | `packages/connectors/src/csv.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (BOM, multiline, malformed row refs) | verified | Engineering | — |
 | DT-ING-01c | P2 | P0 | Safe XLSX adapter (sheet selection, header row, blank rows, cached values only, Excel serial dates; no macros/formulas) | `packages/connectors/src/xlsx.ts` | `packages/connectors/src/__tests__/xlsx.test.ts` | — | planned | Engineering | `.xlsm` rejected |
 | DT-ING-01d | P2 | P0 | JSON (array or explicit nested path, depth limit) & NDJSON (line-level errors) adapters | `packages/connectors/src/json.ts` | `packages/connectors/src/__tests__/json.test.ts` | — | planned | Engineering | — |
 | DT-ING-01e | P2 | P0 | Parquet adapter via DuckDB-Wasm (schema, nullable types, row groups) | `packages/connectors/src/parquet.ts` | `packages/connectors/src/__tests__/parquet.test.ts` | — | planned | Engineering | — |
-| DT-ING-01f | P1 | P0 | Bounded row preview, schema inference with ambiguity warnings, user type/locale/null-token overrides, leading-zero preservation | `packages/connectors/src/infer.ts` | `packages/connectors/src/__tests__/infer.test.ts` | — | planned | Engineering | — |
-| DT-ING-01g | P1 | P0 | Track accepted/rejected counts, original row refs, resource budgets, and worker cancellation | `packages/engine/src/worker/protocol.ts` | `packages/engine/src/__tests__/worker.test.ts` | — | planned | Engineering | — |
+| DT-ING-01f | P1 | P0 | Bounded row preview, schema inference with ambiguity warnings, user type/locale/null-token overrides, leading-zero preservation | `packages/connectors/src/infer.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` + `phase1.spec.ts` | verified | Engineering | Locale decimal separator overrides in Phase 2 |
+| DT-ING-01g | P1 | P0 | Track accepted/rejected counts, original row refs, resource budgets, and worker cancellation | `apps/web/src/workers/analytics.worker.ts` | `packages/connectors/src/__tests__/connectors.test.ts` | `connectors.test.ts` (`RESOURCE_LIMIT`, `CANCELLED`) | verified | Engineering | — |
 
 ## 3. Data Explorer (`DT-EXP`)
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-EXP-01a | P1 | P0 | Virtualized grid (`@tanstack/react-virtual`) without materializing large datasets in DOM | `packages/ui/src/components/DataGrid.tsx` | `tests/e2e/explorer.spec.ts` | — | planned | Engineering | — |
-| DT-EXP-01b | P1 | P0 | Column search, sort/filter, column visibility, type badges, null highlighting, row inspector | `apps/web/src/features/explorer/` | `tests/e2e/explorer.spec.ts` | — | planned | Engineering | — |
-| DT-EXP-01c | P1 | P0 | Display total/filtered/rejected counts and exactness; export selected/filtered with confirmation & CSV injection protection | `packages/reports/src/csv.ts` | `packages/reports/src/__tests__/csv.test.ts` | — | planned | Engineering | — |
+| DT-EXP-01a | P1 | P0 | Virtualized grid (`@tanstack/react-virtual`) without materializing large datasets in DOM | `packages/ui/src/components/DataGrid.tsx` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` | verified | Engineering | — |
+| DT-EXP-01b | P1 | P0 | Column search, sort/filter, column visibility, type badges, null highlighting, row inspector | `packages/ui/src/components/DataGrid.tsx` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` (search/filter/inspector) | partial | Engineering | Column visibility toggle in Phase 2 |
+| DT-EXP-01c | P1 | P0 | Display total/filtered/rejected counts and exactness; export selected/filtered with confirmation & CSV injection protection | `packages/engine/src/csvExport.ts` | `packages/engine/src/__tests__/profiler.prop.test.ts` | `profiler.prop.test.ts` (OWASP CSV triggers) | verified | Engineering | — |
 
 ## 4. Profiling Engine (`DT-PRO`)
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-PRO-01a | P1 | P0 | Dataset summary (rows, cols, accepted/rejected, null cells, duplicate row groups, measured time/memory) | `packages/engine/src/profiler/dataset.ts` | `packages/engine/src/__tests__/profiler.test.ts` | — | planned | Engineering | — |
-| DT-PRO-01b | P1 | P0 | Per-column metrics (null/blank, distinct, uniqueness, top-K, min/max, mean/median/stddev/quantiles, histogram, lengths/patterns, dates, invalid conversions) | `packages/engine/src/profiler/column.ts` | `packages/engine/src/__tests__/profiler.golden.test.ts` | — | planned | Engineering | Returns `N/A` for inapplicable types |
-| DT-PRO-01c | P1 | P0 | Exact vs. deterministic-seeded sampling disclosure (seed, sample size, method, estimator, limitations) | `packages/engine/src/profiler/sampling.ts` | `packages/engine/src/__tests__/sampling.test.ts` | — | planned | Engineering | — |
+| DT-PRO-01a | P1 | P0 | Dataset summary (rows, cols, accepted/rejected, null cells, duplicate row groups, measured time/memory) | `packages/engine/src/profiler.ts` | `packages/engine/src/__tests__/profiler.golden.test.ts` | `profiler.golden.test.ts` | verified | Engineering | — |
+| DT-PRO-01b | P1 | P0 | Per-column metrics (null/blank, distinct, uniqueness, top-K, min/max, mean/median/stddev/quantiles, histogram, lengths/patterns, dates, invalid conversions) | `packages/engine/src/profiler.ts` | `packages/engine/src/__tests__/profiler.golden.test.ts` | `profiler.golden.test.ts` + `profiler.prop.test.ts` | verified | Engineering | Pattern regex clustering in Phase 2 |
+| DT-PRO-01c | P1 | P0 | Exact vs. deterministic-seeded sampling disclosure (seed, sample size, method, estimator, limitations) | `packages/engine/src/sampling.ts` | `packages/engine/src/__tests__/profiler.prop.test.ts` | `profiler.prop.test.ts` + `phase1.spec.ts` | verified | Engineering | — |
 
 ## 5. Quality Dimensions & Score Contract (`DT-SCO`)
 

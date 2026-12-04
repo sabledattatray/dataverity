@@ -1,0 +1,676 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Download, FileSpreadsheet, Play, RotateCcw, Upload, XCircle } from 'lucide-react';
+import { detectFormat, type ParsedTable } from '@datatrust/connectors';
+import type { Column, LogicalType, Profile } from '@datatrust/contracts';
+import { serializeRowsToCsv } from '@datatrust/engine';
+import { RETAIL_ORDERS_FIXTURE } from '@datatrust/fixtures';
+import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@datatrust/ui';
+
+type Stage = 'empty' | 'preview' | 'analyzed';
+
+const LOGICAL_TYPES: LogicalType[] = [
+  'string',
+  'integer',
+  'decimal',
+  'boolean',
+  'date',
+  'datetime',
+];
+
+export function WorkspacePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [stage, setStage] = useState<Stage>('empty');
+  const [datasetName, setDatasetName] = useState('');
+  const [isDemo, setIsDemo] = useState(false);
+  const [trimWhitespace, setTrimWhitespace] = useState(false);
+  const [parsed, setParsed] = useState<ParsedTable | null>(null);
+  const [schemaOverrides, setSchemaOverrides] = useState<Column[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [activeTab, setActiveTab] = useState<'profile' | 'explorer'>('profile');
+  const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
+  const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
+
+  const [busyPhase, setBusyPhase] = useState<string | null>(null);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [rawTextCache, setRawTextCache] = useState<string | null>(null);
+  const [allowFormulasOnExport, setAllowFormulasOnExport] = useState(false);
+
+  const workerRef = useRef<Worker | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!busyPhase) {
+      setElapsedMs(0);
+      return;
+    }
+    const start = performance.now();
+    const id = window.setInterval(() => {
+      setElapsedMs(Math.round(performance.now() - start));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [busyPhase]);
+
+  const ensureWorker = useCallback(() => {
+    if (!workerRef.current) {
+      workerRef.current = new Worker(
+        new URL('../workers/analytics.worker.ts', import.meta.url),
+        { type: 'module' }
+      );
+    }
+    return workerRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
+  }, []);
+
+  const runWorkerJob = useCallback(
+    <T,>(operation: 'INGEST' | 'PROFILE', config: Record<string, unknown>): Promise<T> => {
+      return new Promise((resolve, reject) => {
+        const worker = ensureWorker();
+        const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        activeJobIdRef.current = jobId;
+
+        const handleMessage = (ev: MessageEvent) => {
+          const msg = ev.data;
+          if (!msg || msg.jobId !== jobId) return;
+
+          if (msg.type === 'PROGRESS') {
+            setBusyPhase(msg.phase);
+          } else if (msg.type === 'RESULT') {
+            worker.removeEventListener('message', handleMessage);
+            activeJobIdRef.current = null;
+            setBusyPhase(null);
+            resolve(msg.result as T);
+          } else if (msg.type === 'ERROR') {
+            worker.removeEventListener('message', handleMessage);
+            activeJobIdRef.current = null;
+            setBusyPhase(null);
+            reject(new Error(`${msg.code}: ${msg.safeMessage}`));
+          }
+        };
+
+        worker.addEventListener('message', handleMessage);
+        worker.postMessage({ type: 'START', jobId, operation, config });
+      });
+    },
+    [ensureWorker]
+  );
+
+  const cancelActiveJob = () => {
+    if (activeJobIdRef.current && workerRef.current) {
+      workerRef.current.postMessage({ type: 'CANCEL', jobId: activeJobIdRef.current });
+    }
+  };
+
+  const ingestText = useCallback(
+    async (name: string, text: string, format: 'csv' | 'tsv', syntheticDemo: boolean) => {
+      setErrorMsg(null);
+      setBusyPhase('Parsing file locally...');
+      try {
+        const table = await runWorkerJob<ParsedTable>('INGEST', {
+          rawText: text,
+          importConfig: { format, trimWhitespace },
+        });
+        setRawTextCache(text);
+        setDatasetName(name);
+        setIsDemo(syntheticDemo);
+        setParsed(table);
+        setSchemaOverrides(table.schema);
+        setProfile(null);
+        setSelectedRow(null);
+        setStage('preview');
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Failed to parse dataset.');
+      }
+    },
+    [runWorkerJob, trimWhitespace]
+  );
+
+  const loadDemo = useCallback(async () => {
+    await ingestText(
+      RETAIL_ORDERS_FIXTURE.name,
+      RETAIL_ORDERS_FIXTURE.csvContent,
+      'csv',
+      true
+    );
+  }, [ingestText]);
+
+  useEffect(() => {
+    if (searchParams.get('demo') === 'retail-orders' && stage === 'empty' && !busyPhase) {
+      void loadDemo();
+    }
+  }, [searchParams, stage, busyPhase, loadDemo]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg(null);
+    try {
+      const headerSlice = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+      const format = detectFormat(file.name, headerSlice);
+      if (format !== 'csv' && format !== 'tsv') {
+        setErrorMsg(
+          `Format "${format.toUpperCase()}" is scheduled for Phase 2. Phase 1 supports CSV and TSV.`
+        );
+        return;
+      }
+      const text = await file.text();
+      await ingestText(file.name, text, format, false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid or unsupported file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleTypeOverride = (colId: string, nextType: LogicalType) => {
+    setSchemaOverrides((prev) =>
+      prev.map((c) => (c.id === colId ? { ...c, logicalType: nextType } : c))
+    );
+  };
+
+  const runProfile = async () => {
+    if (!parsed) return;
+    setErrorMsg(null);
+    setBusyPhase('Running profiler in Web Worker...');
+    try {
+      const res = await runWorkerJob<Profile>('PROFILE', {
+        datasetId: isDemo ? RETAIL_ORDERS_FIXTURE.id : `local_${Date.now()}`,
+        schema: schemaOverrides,
+        rows: parsed.rows,
+        acceptedCount: parsed.acceptedCount,
+        rejectedCount: parsed.rejectedCount,
+      });
+      setProfile(res);
+      setSelectedColumnId(res.columns[0]?.columnId ?? null);
+      setStage('analyzed');
+      setActiveTab('profile');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Profiling failed.');
+    }
+  };
+
+  const handleReIngestWithTrim = async (nextTrim: boolean) => {
+    setTrimWhitespace(nextTrim);
+    if (!rawTextCache || !parsed) return;
+    setBusyPhase('Re-parsing with updated whitespace setting...');
+    try {
+      const table = await runWorkerJob<ParsedTable>('INGEST', {
+        rawText: rawTextCache,
+        importConfig: { format: 'csv', trimWhitespace: nextTrim },
+      });
+      setParsed(table);
+      setSchemaOverrides(table.schema);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Re-parse failed.');
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!parsed) return;
+    const csv = serializeRowsToCsv(
+      schemaOverrides.map((c) => c.name),
+      parsed.rows,
+      { allowFormulas: allowFormulasOnExport }
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${datasetName.replace(/\.[^.]+$/, '') || 'datatrust_export'}_clean.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const resetWorkspace = () => {
+    setStage('empty');
+    setParsed(null);
+    setProfile(null);
+    setRawTextCache(null);
+    setErrorMsg(null);
+    setSelectedRow(null);
+    if (searchParams.has('demo')) {
+      setSearchParams({});
+    }
+  };
+
+  const selectedColProfile = useMemo(
+    () => profile?.columns.find((c) => c.columnId === selectedColumnId) ?? null,
+    [profile, selectedColumnId]
+  );
+
+  return (
+    <ErrorBoundary fallbackTitle="Workspace encountered an unexpected error">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-4">
+          <div>
+            <h1 className="text-2xl font-bold">Local Workbench</h1>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Ephemeral browser-local session — raw data is not transmitted or saved across reloads.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {isDemo && stage !== 'empty' ? (
+              <Status tone="warning" label="Synthetic Demo Data" />
+            ) : null}
+            {stage !== 'empty' ? (
+              <Button variant="secondary" size="sm" onClick={resetWorkspace}>
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden={true} />
+                <span>New Dataset</span>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {errorMsg ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-bg)] p-4 text-sm text-[var(--color-danger)] flex items-center justify-between gap-3"
+          >
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg(null)}
+              className="text-xs underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        {busyPhase ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 flex items-center justify-between gap-4"
+          >
+            <div className="text-sm">
+              <span className="font-medium">{busyPhase}</span>{' '}
+              <span className="text-xs font-mono text-[var(--color-text-muted)] tabular-nums">
+                ({elapsedMs} ms)
+              </span>
+            </div>
+            <Button variant="danger" size="sm" onClick={cancelActiveJob}>
+              <XCircle className="w-4 h-4" aria-hidden={true} />
+              <span>Cancel</span>
+            </Button>
+          </div>
+        ) : null}
+
+        {stage === 'empty' && !busyPhase ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <label
+              htmlFor="csv-upload"
+              className="rounded-lg border-2 border-dashed border-[var(--color-border)] bg-[var(--color-bg-surface)] p-8 flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-[var(--color-primary)] transition-colors"
+            >
+              <Upload className="w-8 h-8 text-[var(--color-primary)]" aria-hidden={true} />
+              <div className="font-semibold">Import local CSV or TSV file</div>
+              <p className="text-xs text-[var(--color-text-muted)] max-w-sm">
+                Processed 100% locally in a Web Worker. Magic-byte verified; leading zeros preserved.
+              </p>
+              <input
+                id="csv-upload"
+                type="file"
+                accept=".csv,.tsv,.tab,.txt"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+              <span className="px-4 py-2 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
+                Choose File
+              </span>
+            </label>
+
+            <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-8 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  <FileSpreadsheet className="w-5 h-5 text-[var(--color-accent)]" aria-hidden={true} />
+                  <span>Try Synthetic Demo Dataset</span>
+                </div>
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  {RETAIL_ORDERS_FIXTURE.description}
+                </p>
+                <ul className="list-disc pl-5 text-xs text-[var(--color-text-muted)] space-y-1">
+                  {RETAIL_ORDERS_FIXTURE.knownDefects.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <Button variant="secondary" onClick={() => void loadDemo()}>
+                  Load Retail Orders Demo
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {stage === 'preview' && parsed ? (
+          <section className="space-y-6" aria-label="Schema and parsing preview">
+            <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1 flex-1 min-w-[220px] max-w-md">
+                  <label htmlFor="ds-name" className="block text-xs font-medium text-[var(--color-text-secondary)]">
+                    Dataset Name
+                  </label>
+                  <input
+                    id="ds-name"
+                    type="text"
+                    value={datasetName}
+                    onChange={(e) => setDatasetName(e.target.value)}
+                    className="w-full px-3 py-1.5 text-sm rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+                  />
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={trimWhitespace}
+                    onChange={(e) => void handleReIngestWithTrim(e.target.checked)}
+                  />
+                  <span>Trim surrounding whitespace</span>
+                </label>
+
+                <Button onClick={() => void runProfile()}>
+                  <Play className="w-4 h-4" aria-hidden={true} />
+                  <span>Confirm Schema &amp; Profile</span>
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap gap-4 text-xs text-[var(--color-text-secondary)]">
+                <span>
+                  Delimiter: <code className="font-mono">{parsed.detectedDelimiter === '\t' ? '\\t' : parsed.detectedDelimiter}</code>
+                </span>
+                <span>Accepted rows: <strong className="tabular-nums">{parsed.acceptedCount.toLocaleString()}</strong></span>
+                <span>Rejected rows: <strong className="tabular-nums">{parsed.rejectedCount.toLocaleString()}</strong></span>
+                <span>Fingerprint: <code className="font-mono">{parsed.fingerprint.slice(0, 20)}…</code></span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-[var(--color-bg-muted)] border-b border-[var(--color-border)]">
+                  <tr>
+                    <th className="px-3 py-2">Column</th>
+                    <th className="px-3 py-2">Inferred</th>
+                    <th className="px-3 py-2">Override Type</th>
+                    <th className="px-3 py-2">Confidence</th>
+                    <th className="px-3 py-2">Warnings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {schemaOverrides.map((col) => (
+                    <tr key={col.id} className="border-b border-[var(--color-border-subtle)]">
+                      <td className="px-3 py-2 font-mono font-medium">{col.name}</td>
+                      <td className="px-3 py-2 font-mono text-[var(--color-text-muted)]">{col.inferredType}</td>
+                      <td className="px-3 py-2">
+                        <select
+                          aria-label={`Logical type for ${col.name}`}
+                          value={col.logicalType}
+                          onChange={(e) =>
+                            handleTypeOverride(col.id, e.target.value as LogicalType)
+                          }
+                          className="px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-xs"
+                        >
+                          {LOGICAL_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">{Math.round(col.confidence * 100)}%</td>
+                      <td className="px-3 py-2 text-[var(--color-warning)]">
+                        {col.warnings.join(' ') || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+
+        {stage === 'analyzed' && profile && parsed ? (
+          <section className="space-y-6" aria-label="Dataset profile and explorer">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div role="tablist" aria-label="Workspace views" className="flex items-center gap-2">
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === 'profile'}
+                  variant={activeTab === 'profile' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('profile')}
+                >
+                  Profile Summary
+                </Button>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === 'explorer'}
+                  variant={activeTab === 'explorer' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('explorer')}
+                >
+                  Data Explorer ({parsed.acceptedCount.toLocaleString()} rows)
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Status
+                  tone={profile.sampling.exactness === 'EXACT' ? 'success' : 'warning'}
+                  label={
+                    profile.sampling.exactness === 'EXACT'
+                      ? 'EXACT (100% Full Scan)'
+                      : `SAMPLED (${profile.sampling.sampleSize.toLocaleString()} rows, seed=${profile.sampling.seed})`
+                  }
+                />
+              </div>
+            </div>
+
+            {activeTab === 'profile' ? (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                  <MetricCard label="Rows" value={profile.rowCount.toLocaleString()} sublabel={profile.sampling.exactness} />
+                  <MetricCard label="Columns" value={profile.columnCount} />
+                  <MetricCard label="Null Cells" value={profile.totalNullCells.toLocaleString()} />
+                  <MetricCard
+                    label="Duplicate Groups"
+                    value={profile.duplicateRowGroups}
+                    sublabel={`${profile.excessDuplicateRows} excess rows`}
+                  />
+                  <MetricCard label="Rejected Rows" value={profile.rejectedCount} />
+                  <MetricCard label="Compute Time" value={`${profile.durationMs} ms`} />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-[var(--color-bg-muted)] border-b border-[var(--color-border)]">
+                        <tr>
+                          <th className="px-3 py-2">Column</th>
+                          <th className="px-3 py-2">Type</th>
+                          <th className="px-3 py-2 text-right">Nulls</th>
+                          <th className="px-3 py-2 text-right">Blanks</th>
+                          <th className="px-3 py-2 text-right">Distinct</th>
+                          <th className="px-3 py-2 text-right">Invalid</th>
+                          <th className="px-3 py-2">Min / Max</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {profile.columns.map((col) => {
+                          const selected = col.columnId === selectedColumnId;
+                          return (
+                            <tr
+                              key={col.columnId}
+                              onClick={() => setSelectedColumnId(col.columnId)}
+                              className={`border-b border-[var(--color-border-subtle)] cursor-pointer ${
+                                selected
+                                  ? 'bg-[var(--color-bg-muted)]'
+                                  : 'hover:bg-[var(--color-bg-muted)]/50'
+                              }`}
+                            >
+                              <td className="px-3 py-2 font-mono font-medium">{col.columnName}</td>
+                              <td className="px-3 py-2 font-mono">{col.logicalType}</td>
+                              <td className="px-3 py-2 text-right tabular-nums">{col.nullCount}</td>
+                              <td className="px-3 py-2 text-right tabular-nums">{col.blankCount}</td>
+                              <td className="px-3 py-2 text-right tabular-nums">{col.distinctCount}</td>
+                              <td className="px-3 py-2 text-right tabular-nums">
+                                {col.invalidConversionCount > 0 ? (
+                                  <span className="text-[var(--color-danger)] font-semibold">
+                                    {col.invalidConversionCount}
+                                  </span>
+                                ) : (
+                                  '0'
+                                )}
+                              </td>
+                              <td className="px-3 py-2 font-mono truncate max-w-[160px]">
+                                {col.min !== null ? `${col.min} … ${col.max}` : 'N/A'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 space-y-4">
+                    {selectedColProfile ? (
+                      <>
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="font-mono font-semibold text-sm">
+                            {selectedColProfile.columnName}
+                          </h2>
+                          <span className="text-xs font-mono text-[var(--color-text-muted)]">
+                            {selectedColProfile.logicalType}
+                          </span>
+                        </div>
+
+                        {selectedColProfile.mean !== null ? (
+                          <dl className="grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <dt className="text-[var(--color-text-muted)]">Mean</dt>
+                              <dd className="font-mono tabular-nums">
+                                {selectedColProfile.mean.toFixed(4)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[var(--color-text-muted)]">Median</dt>
+                              <dd className="font-mono tabular-nums">
+                                {selectedColProfile.median?.toFixed(4) ?? 'N/A'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[var(--color-text-muted)]">StdDev (Sample)</dt>
+                              <dd className="font-mono tabular-nums">
+                                {selectedColProfile.stddevSample?.toFixed(4) ?? 'N/A'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-[var(--color-text-muted)]">P25 / P75</dt>
+                              <dd className="font-mono tabular-nums">
+                                {selectedColProfile.p25?.toFixed(2) ?? 'N/A'} /{' '}
+                                {selectedColProfile.p75?.toFixed(2) ?? 'N/A'}
+                              </dd>
+                            </div>
+                          </dl>
+                        ) : null}
+
+                        <BarChart
+                          title={
+                            selectedColProfile.histogram.length > 0
+                              ? 'Numeric Histogram'
+                              : 'Top Values'
+                          }
+                          data={
+                            selectedColProfile.histogram.length > 0
+                              ? selectedColProfile.histogram.map((b) => ({
+                                  label: b.label,
+                                  count: b.count,
+                                }))
+                              : selectedColProfile.topValues.map((tv) => ({
+                                  label: tv.value,
+                                  count: tv.count,
+                                }))
+                          }
+                        />
+
+                        {selectedColProfile.warnings.length > 0 ? (
+                          <div className="space-y-1 pt-2 border-t border-[var(--color-border-subtle)]">
+                            <div className="text-xs font-semibold text-[var(--color-warning)]">
+                              Warnings
+                            </div>
+                            <ul className="list-disc pl-4 text-xs text-[var(--color-text-secondary)] space-y-0.5">
+                              {selectedColProfile.warnings.map((w) => (
+                                <li key={w}>{w}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={allowFormulasOnExport}
+                      onChange={(e) => setAllowFormulasOnExport(e.target.checked)}
+                    />
+                    <span>Allow raw spreadsheet formulas on export (unsafe for untrusted data)</span>
+                  </label>
+
+                  <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+                    <Download className="w-3.5 h-3.5" aria-hidden={true} />
+                    <span>Export CSV</span>
+                  </Button>
+                </div>
+
+                <DataGrid
+                  columns={schemaOverrides}
+                  rows={parsed.rows}
+                  onSelectRow={(index, row) => setSelectedRow({ index, row })}
+                />
+
+                {selectedRow ? (
+                  <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold">
+                        Row #{selectedRow.index + 1} Inspector
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRow(null)}
+                        className="text-xs underline cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      {schemaOverrides.map((col, idx) => (
+                        <div key={col.id} className="p-2 rounded bg-[var(--color-bg-muted)]">
+                          <dt className="font-mono text-[var(--color-text-muted)]">{col.name}</dt>
+                          <dd className="font-mono mt-0.5 break-all">
+                            {selectedRow.row[idx] ?? ''}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </section>
+        ) : null}
+      </div>
+    </ErrorBoundary>
+  );
+}
