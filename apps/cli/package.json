@@ -1,0 +1,26 @@
+{
+  "name": "@datatrust/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "datatrust": "./src/bin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@datatrust/connectors": "workspace:*",
+    "@datatrust/contracts": "workspace:*",
+    "@datatrust/engine": "workspace:*",
+    "@datatrust/reports": "workspace:*"
+  },
+  "devDependencies": {
+    "@datatrust/fixtures": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

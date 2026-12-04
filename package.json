@@ -13,7 +13,8 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
-    "build": "pnpm -r --if-present build"
+    "build": "pnpm -r --if-present build",
+    "sbom": "node scripts/generate-sbom.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
