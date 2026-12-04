@@ -1,0 +1,106 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-04T16:06:30.409Z",
+    "component": {
+      "type": "application",
+      "name": "datatrust",
+      "version": "0.1.0-alpha.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "@duckdb/duckdb-wasm",
+      "version": "1.33.1-dev57.0",
+      "purl": "pkg:npm/%40duckdb/duckdb-wasm@1.33.1-dev57.0"
+    },
+    {
+      "type": "library",
+      "name": "@tanstack/react-virtual",
+      "version": "3.14.32",
+      "purl": "pkg:npm/%40tanstack/react-virtual@3.14.32"
+    },
+    {
+      "type": "library",
+      "name": "apache-arrow",
+      "version": "21.2.0",
+      "purl": "pkg:npm/apache-arrow@21.2.0"
+    },
+    {
+      "type": "library",
+      "name": "decimal.js",
+      "version": "10.6.0",
+      "purl": "pkg:npm/decimal.js@10.6.0"
+    },
+    {
+      "type": "library",
+      "name": "fflate",
+      "version": "0.8.3",
+      "purl": "pkg:npm/fflate@0.8.3"
+    },
+    {
+      "type": "library",
+      "name": "lucide-react",
+      "version": "1.87.0",
+      "purl": "pkg:npm/lucide-react@1.87.0"
+    },
+    {
+      "type": "library",
+      "name": "papaparse",
+      "version": "5.7.1",
+      "purl": "pkg:npm/papaparse@5.7.1"
+    },
+    {
+      "type": "library",
+      "name": "pdf-lib",
+      "version": "1.17.1",
+      "purl": "pkg:npm/pdf-lib@1.17.1"
+    },
+    {
+      "type": "library",
+      "name": "re2js",
+      "version": "2.10.0",
+      "purl": "pkg:npm/re2js@2.10.0"
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "19.3.1",
+      "purl": "pkg:npm/react@19.3.1"
+    },
+    {
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "purl": "pkg:npm/react-dom@19.3.1"
+    },
+    {
+      "type": "library",
+      "name": "react-router-dom",
+      "version": "7.18.7",
+      "purl": "pkg:npm/react-router-dom@7.18.7"
+    },
+    {
+      "type": "library",
+      "name": "read-excel-file",
+      "version": "9.3.20",
+      "purl": "pkg:npm/read-excel-file@9.3.20"
+    },
+    {
+      "type": "library",
+      "name": "zod",
+      "version": "4.6.7",
+      "purl": "pkg:npm/zod@4.6.7"
+    }
+  ]
+}

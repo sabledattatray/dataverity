@@ -77,7 +77,7 @@
 | DT-A11Y-01 | P1–P4 | P0 | WCAG 2.2 AA: keyboard nav, focus trap/restore, live regions, zoom 200%, axe-core + manual NVDA/VoiceOver checks | `packages/ui/` | `apps/web/tests/phase1.spec.ts` | `axe-core` 0 violations on home & workspace | partial | Engineering | Manual NVDA/VoiceOver check pending UAT |
 | DT-PERF-01 | P4 | P0 | Benchmarks for 10k/100k/1M rows on declared hardware; 100k CSV profile <= 10s target; Lighthouse >= 90 perf / >= 95 a11y+SEO | `packages/engine/src/__tests__/benchmark.test.ts` | `packages/engine/src/__tests__/benchmark.test.ts` | 100k rows x 3 cols = 181.7ms | partial | Engineering | 1M-row & Lighthouse lab runs in Phase 5 |
 | DT-SEO-01 | P4 | P0 | Prerendered public routes, unique meta/canonical, `sitemap.xml`, `robots.txt`, `noindex` workspace, real 404 | `apps/web/scripts/postbuild-seo.mjs` | `apps/web/tests/phase4.spec.ts` | `phase4.spec.ts` | verified | Engineering | — |
-| DT-REL-01 | P0–P5 | P0 | CI gates (typecheck, lint 0 warnings, unit/prop/E2E, `pnpm audit`, `build-info.json`, SBOM, rollback guide) | `.github/workflows/ci.yml` | `.github/workflows/ci.yml` | `build-info.json` + `pnpm audit` | partial | Engineering | Rollback guide & SBOM in Phase 5 |
+| DT-REL-01 | P0–P5 | P0 | CI gates (typecheck, lint 0 warnings, unit/prop/E2E, `pnpm audit`, `build-info.json`, SBOM, rollback guide) | `.github/workflows/ci.yml` | `.github/workflows/ci.yml` | `build-info.json`, `sbom.cdx.json`, `deployment-and-rollback.md`, `pnpm audit` | verified | Engineering | — |
 
 ## 9. Deferred P1 / P2 Scope
 

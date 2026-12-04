@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 5)
+- Added CycloneDX 1.5 SBOM generator (`scripts/generate-sbom.mjs`, `pnpm sbom` -> `docs/release/sbom.cdx.json`).
+- Added static deployment & rollback runbook (`docs/operations/deployment-and-rollback.md`) and v1.0 release evidence report (`docs/release/v1.0-release-evidence.md`).
+
 ### Added (Phase 4)
 - Added `ReportModel` contract in `@datatrust/contracts` and `@datatrust/reports` package (`generateExecutivePdf` A4 portrait via `pdf-lib` with dynamic pagination, repeating table headers, page numbers, WinAnsi safety, and masked samples by default; plus JSON, formula-safe CSV, Markdown, and accessible HTML exporters).
 - Added `apps/web/scripts/postbuild-seo.mjs` generating `sitemap.xml`, `robots.txt`, `404.html`, `build-info.json`, and `_headers` (CSP + `application/wasm` MIME type).
