@@ -83,9 +83,9 @@
 
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
-| DT-ANO-01 | P6 | P1 | IQR / robust z-score anomaly detection & freshness SLA | `apps/cli/` / `packages/engine/` | — | — | deferred | Engineering | P1 increment |
+| DT-ANO-01 | P6 | P1 | IQR / robust z-score anomaly detection & freshness SLA | `packages/engine/src/anomaly/analyze.ts` | `packages/engine/src/__tests__/anomaly.test.ts` | `anomaly.test.ts` | verified | Engineering | — |
 | DT-FIX-01 | P6 | P1 | Non-destructive transformation preview & reproducible recipe | `packages/engine/` | — | — | deferred | Engineering | P1 increment |
-| DT-CLI-01 | P6 | P1 | CLI (`profile`, `validate`, `reconcile`, `schema diff`, `report`) with exit codes 0/1/2 | `apps/cli/` | — | — | deferred | Engineering | P1 increment |
+| DT-CLI-01 | P6 | P1 | CLI (`profile`, `validate`, `reconcile`, `schema diff`, `report`) with exit codes 0/1/2 | `apps/cli/src/cli.ts` | `apps/cli/src/__tests__/cli.test.ts` | `cli.test.ts` (golden parity + exit codes 0/1/2) | verified | Engineering | Parquet requires browser DuckDB-Wasm runtime |
 | DT-DB-01 | P6 | P1 | Loopback-only read-only local DB agent (PostgreSQL, SQL Server) | `apps/agent/` | — | — | deferred | Engineering | P1 increment |
 | DT-MON-01 | P6 | P2 | Self-hosted scheduler, alerting, retention, tenant isolation | — | — | — | deferred | Engineering | P2 increment |
 | DT-FAB-01 | P6 | P2 | Microsoft Fabric / Power BI integration | — | — | — | deferred | Engineering | P2 increment |

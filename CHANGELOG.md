@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (Phase 6 — P1 Increments)
+- Added `apps/cli` (`datatrust` CLI with `profile`, `validate`, `reconcile`, `schema diff`, `report` commands, deterministic seed, JSON/human output, and stable exit codes `0`/`1`/`2`).
+- Added P1 numeric anomaly detection (IQR & robust MAD z-score with zero-variance/min-sample guards) and freshness SLA evaluation (`DT-ANO-01`) in `@datatrust/engine`.
+
 ### Added (Phase 5)
 - Added CycloneDX 1.5 SBOM generator (`scripts/generate-sbom.mjs`, `pnpm sbom` -> `docs/release/sbom.cdx.json`).
 - Added static deployment & rollback runbook (`docs/operations/deployment-and-rollback.md`) and v1.0 release evidence report (`docs/release/v1.0-release-evidence.md`).
