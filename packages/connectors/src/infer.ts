@@ -60,9 +60,13 @@ export function inferSchema(
   nullTokens: string[] = ['', 'NULL', 'null', 'NA', 'N/A', 'NaN']
 ): Column[] {
   const nullSet = new Set(nullTokens);
+  const seenNames = new Map<string, number>();
 
   return headers.map((rawHeader, colIdx) => {
-    const name = rawHeader.trim() || `column_${colIdx + 1}`;
+    const baseName = rawHeader.trim() || `column_${colIdx + 1}`;
+    const prevCount = seenNames.get(baseName) ?? 0;
+    seenNames.set(baseName, prevCount + 1);
+    const name = prevCount === 0 ? baseName : `${baseName}_${prevCount + 1}`;
     const counts = new Map<string, number>();
     let nonNullCount = 0;
     let nullCount = 0;
@@ -89,6 +93,9 @@ export function inferSchema(
     }
 
     const warnings: string[] = [];
+    if (prevCount > 0) {
+      warnings.push(`Duplicate column name "${baseName}" disambiguated to "${name}".`);
+    }
     if (sawLeadingZero) {
       warnings.push('Leading zeros detected; preserved as string to avoid corrupting identifiers.');
     }

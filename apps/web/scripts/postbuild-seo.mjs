@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const distDir = resolve(process.cwd(), 'dist');
@@ -13,19 +13,108 @@ try {
 }
 
 const SITE_ORIGIN = 'https://dataverity.dattasable.com';
-const PUBLIC_ROUTES = [
-  '/',
-  '/features',
-  '/tools',
-  '/docs',
-  '/privacy',
-  '/security',
-  '/about',
-  '/changelog',
-  '/roadmap',
-  '/licenses',
-];
+
+const PUBLIC_ROUTE_META = {
+  '/': {
+    title: 'DataVerity — Trust your data. Trust your decisions.',
+    description:
+      'Independent, local-first open-source Data Quality, Profiling, Reconciliation, and Schema Contract Workbench.',
+  },
+  '/features': {
+    title: 'Features & Capabilities — DataVerity',
+    description:
+      'Multi-format local ingestion, Welford profiling, 15 rule operators, exact-decimal reconciliation, schema diff, and A4 PDF reports.',
+  },
+  '/tools': {
+    title: 'Workbench Tools — DataVerity',
+    description:
+      'Data Profiler, Data Quality Rules, Source-to-Target Reconciliation, and Schema Drift tools running locally in Web Workers.',
+  },
+  '/docs': {
+    title: 'Documentation & Usage Guide — DataVerity',
+    description:
+      'Step-by-step guide to local profiling, null vs. blank semantics, quality score denominators, and the DataVerity CLI.',
+  },
+  '/privacy': {
+    title: 'Privacy Architecture — DataVerity',
+    description:
+      'Zero server uploads, zero external CDN requests, ephemeral raw data by default, and opt-in OPFS persistence.',
+  },
+  '/security': {
+    title: 'Security Model — DataVerity',
+    description:
+      'Magic-byte validation, ZIP-bomb guards, ReDoS-safe RE2 regex, OWASP CSV formula injection protection, and strict CSP.',
+  },
+  '/about': {
+    title: 'About — DataVerity',
+    description: 'Independent open-source data engineering workbench under the MIT license.',
+  },
+  '/changelog': {
+    title: 'Changelog — DataVerity',
+    description: 'Release history and engineering milestones for DataVerity.',
+  },
+  '/roadmap': {
+    title: 'Roadmap — DataVerity',
+    description: 'Implemented P0/P1 features and planned roadmap for DataVerity.',
+  },
+  '/licenses': {
+    title: 'Open-Source Licenses — DataVerity',
+    description: 'MIT license and production dependency notice for DataVerity.',
+  },
+};
+
+const PUBLIC_ROUTES = Object.keys(PUBLIC_ROUTE_META);
 const today = new Date().toISOString().slice(0, 10);
+
+// 0. Pre-render initial HTML metadata for all public routes (no JS required)
+const baseHtml = readFileSync(resolve(distDir, 'index.html'), 'utf8');
+
+function buildRouteHtml(route, meta) {
+  const canonical = `${SITE_ORIGIN}${route}`;
+  const jsonLd =
+    route === '/'
+      ? `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: 'DataVerity',
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Web Browser, Node.js',
+          url: SITE_ORIGIN,
+          license: 'https://opensource.org/licenses/MIT',
+          description: meta.description,
+        })}</script>`
+      : '';
+
+  let html = baseHtml
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)
+    .replace(
+      /<meta\s+name="description"[\s\S]*?\/>/,
+      `<meta name="description" content="${meta.description}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"[\s\S]*?\/>/,
+      `<meta property="og:title" content="${meta.title}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"[\s\S]*?\/>/,
+      `<meta property="og:description" content="${meta.description}" />`
+    );
+
+  const headInject = `\n    <link rel="canonical" href="${canonical}" />\n    <meta property="og:url" content="${canonical}" />${jsonLd}\n  </head>`;
+  html = html.replace('</head>', headInject);
+  return html;
+}
+
+for (const route of PUBLIC_ROUTES) {
+  const html = buildRouteHtml(route, PUBLIC_ROUTE_META[route]);
+  if (route === '/') {
+    writeFileSync(resolve(distDir, 'index.html'), html, 'utf8');
+  } else {
+    const dir = resolve(distDir, route.slice(1));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, 'index.html'), html, 'utf8');
+  }
+}
 
 // 1. sitemap.xml (public routes only; excludes /workspace and /datasets)
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -98,4 +187,6 @@ const headers = `/*
 `;
 writeFileSync(resolve(distDir, '_headers'), headers, 'utf8');
 
-console.log('Generated dist/sitemap.xml, robots.txt, 404.html, build-info.json, _headers');
+console.log(
+  `Pre-rendered ${PUBLIC_ROUTES.length} public SEO routes + sitemap.xml, robots.txt, 404.html, build-info.json, _headers`
+);

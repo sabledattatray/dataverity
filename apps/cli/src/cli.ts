@@ -5,6 +5,7 @@ import {
   parseCsvText,
   parseJsonText,
   parseNdjsonText,
+  parseParquetBytes,
   parseXlsxBytes,
   type ParsedTable,
 } from '@dataverity/connectors';
@@ -46,13 +47,16 @@ async function loadLocalFile(filePath: string): Promise<ParsedTable> {
   if (format === 'xlsx') {
     return parseXlsxBytes(bytes);
   }
+  if (format === 'parquet') {
+    return parseParquetBytes(bytes);
+  }
   const text = new TextDecoder('utf-8').decode(bytes);
   if (format === 'json') return parseJsonText(text);
   if (format === 'ndjson') return parseNdjsonText(text);
   if (format === 'csv' || format === 'tsv') {
     return parseCsvText(text, { format });
   }
-  throw new Error(`Format "${format}" requires DuckDB-Wasm browser runtime; use CSV/TSV/JSON/NDJSON/XLSX in CLI.`);
+  throw new Error(`Unsupported format "${format}".`);
 }
 
 export async function runCli(argv: string[]): Promise<CliResult> {

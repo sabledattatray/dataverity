@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build && node scripts/postbuild-seo.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run src",
     "lint": "eslint src --max-warnings=0",
     "test:e2e": "playwright test"
   },

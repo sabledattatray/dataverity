@@ -1,15 +1,9 @@
-import * as duckdb from '@duckdb/duckdb-wasm';
-import duckdbMvpWasm from '@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url';
-import duckdbMvpWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url';
-import duckdbEhWasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
-import duckdbEhWorker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
 import {
-  assertValidParquetBytes,
   ConnectorError,
-  parquetRecordsToParsedTable,
   parseCsvText,
   parseJsonText,
   parseNdjsonText,
+  parseParquetBytes,
   parseXlsxBytes,
 } from '@dataverity/connectors';
 import type {
@@ -29,49 +23,6 @@ import {
 } from '@dataverity/engine';
 
 const activeControllers = new Map<string, AbortController>();
-let duckDbPromise: Promise<duckdb.AsyncDuckDB> | null = null;
-let duckDbWorkerRef: Worker | null = null;
-
-async function resetDuckDb(): Promise<void> {
-  if (duckDbPromise) {
-    try {
-      const db = await duckDbPromise;
-      await db.terminate();
-    } catch {
-      // ignore termination errors
-    }
-    duckDbPromise = null;
-  }
-  if (duckDbWorkerRef) {
-    duckDbWorkerRef.terminate();
-    duckDbWorkerRef = null;
-  }
-}
-
-async function getSelfHostedDuckDb(): Promise<duckdb.AsyncDuckDB> {
-  if (!duckDbPromise) {
-    duckDbPromise = (async () => {
-      const bundles: duckdb.DuckDBBundles = {
-        mvp: {
-          mainModule: duckdbMvpWasm,
-          mainWorker: duckdbMvpWorker,
-        },
-        eh: {
-          mainModule: duckdbEhWasm,
-          mainWorker: duckdbEhWorker,
-        },
-      };
-      const bundle = await duckdb.selectBundle(bundles);
-      const worker = new Worker(bundle.mainWorker!);
-      duckDbWorkerRef = worker;
-      const logger = new duckdb.VoidLogger();
-      const db = new duckdb.AsyncDuckDB(logger, worker);
-      await db.instantiate(bundle.mainModule);
-      return db;
-    })();
-  }
-  return duckDbPromise;
-}
 
 function postSafe(msg: unknown): void {
   self.postMessage(msg);
@@ -88,7 +39,6 @@ self.onmessage = async (event: MessageEvent) => {
     const ctrl = activeControllers.get(msg.jobId);
     ctrl?.abort();
     activeControllers.delete(msg.jobId);
-    void resetDuckDb();
     postSafe({
       type: 'ERROR',
       jobId: msg.jobId,
@@ -150,36 +100,14 @@ self.onmessage = async (event: MessageEvent) => {
 
       if (format === 'parquet') {
         const bytes = new Uint8Array(msg.config.bytes as ArrayBuffer);
-        assertValidParquetBytes(bytes);
         postSafe({
           type: 'PROGRESS',
           jobId: msg.jobId,
-          phase: 'Reading Parquet via self-hosted DuckDB-Wasm',
+          phase: 'Parsing Parquet locally (zero network)',
         });
-        const db = await getSelfHostedDuckDb();
-        const fileName = `upload_${Date.now()}.parquet`;
-        await db.registerFileBuffer(fileName, bytes);
-        const conn = await db.connect();
-        try {
-          const arrowTable = await conn.query(`SELECT * FROM read_parquet('${fileName}') LIMIT 500000`);
-          const headers = arrowTable.schema.fields.map((f) => f.name);
-          const rows: string[][] = [];
-          for (let r = 0; r < arrowTable.numRows; r++) {
-            const rowObj = arrowTable.get(r);
-            rows.push(
-              headers.map((h) => {
-                const v = rowObj?.[h];
-                return v === null || v === undefined ? '' : String(v);
-              })
-            );
-          }
-          const table = await parquetRecordsToParsedTable(headers, rows, bytes.byteLength);
-          activeControllers.delete(msg.jobId);
-          postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
-        } finally {
-          await conn.close();
-          await db.dropFile(fileName);
-        }
+        const table = await parseParquetBytes(bytes, { signal: controller.signal });
+        activeControllers.delete(msg.jobId);
+        postSafe({ type: 'RESULT', jobId: msg.jobId, result: table });
         return;
       }
 

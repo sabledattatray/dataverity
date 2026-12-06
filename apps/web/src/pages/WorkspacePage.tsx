@@ -25,6 +25,7 @@ import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js'
 import { SchemaContractPanel } from '../components/SchemaContractPanel.js';
 import { deleteProject, listProjects, saveProject } from '../storage/idb.js';
 import { deleteProjectFromOpfs, isOpfsSupported, saveRawFileToOpfs } from '../storage/opfs.js';
+import { WorkerJobCoordinator, type WorkerOperation } from '../workers/workerClient.js';
 
 type Stage = 'empty' | 'preview' | 'analyzed';
 
@@ -65,8 +66,7 @@ export function WorkspacePage() {
   const [persistOpfs, setPersistOpfs] = useState(false);
   const opfsSupported = useMemo(() => isOpfsSupported(), []);
 
-  const workerRef = useRef<Worker | null>(null);
-  const activeJobIdRef = useRef<string | null>(null);
+  const coordinatorRef = useRef<WorkerJobCoordinator | null>(null);
 
   useEffect(() => {
     if (!busyPhase) return;
@@ -84,64 +84,46 @@ export function WorkspacePage() {
     });
   }, []);
 
-  const ensureWorker = useCallback(() => {
-    if (!workerRef.current) {
-      workerRef.current = new Worker(
-        new URL('../workers/analytics.worker.ts', import.meta.url),
-        { type: 'module' }
+  const getCoordinator = useCallback(() => {
+    if (!coordinatorRef.current) {
+      coordinatorRef.current = new WorkerJobCoordinator(
+        () =>
+          new Worker(new URL('../workers/analytics.worker.ts', import.meta.url), {
+            type: 'module',
+          })
       );
     }
-    return workerRef.current;
+    return coordinatorRef.current;
   }, []);
 
   useEffect(() => {
     return () => {
-      workerRef.current?.terminate();
-      workerRef.current = null;
+      coordinatorRef.current?.terminate();
+      coordinatorRef.current = null;
     };
   }, []);
 
   const runWorkerJob = useCallback(
-    <T,>(
-      operation: 'INGEST' | 'PROFILE' | 'RUN_RULES' | 'RECONCILE',
+    async <T,>(
+      operation: WorkerOperation,
       config: Record<string, unknown>,
       transfer?: Transferable[]
     ): Promise<T> => {
-      return new Promise((resolve, reject) => {
-        const worker = ensureWorker();
-        const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        activeJobIdRef.current = jobId;
-
-        const handleMessage = (ev: MessageEvent) => {
-          const msg = ev.data;
-          if (!msg || msg.jobId !== jobId) return;
-
-          if (msg.type === 'PROGRESS') {
-            setBusyPhase(msg.phase);
-          } else if (msg.type === 'RESULT') {
-            worker.removeEventListener('message', handleMessage);
-            activeJobIdRef.current = null;
-            setBusyPhase(null);
-            resolve(msg.result as T);
-          } else if (msg.type === 'ERROR') {
-            worker.removeEventListener('message', handleMessage);
-            activeJobIdRef.current = null;
-            setBusyPhase(null);
-            reject(new Error(`${msg.code}: ${msg.safeMessage}`));
-          }
-        };
-
-        worker.addEventListener('message', handleMessage);
-        worker.postMessage({ type: 'START', jobId, operation, config }, transfer ?? []);
-      });
+      try {
+        return await getCoordinator().runJob<T>(operation, config, {
+          ...(transfer ? { transfer } : {}),
+          onProgress: (phase) => setBusyPhase(phase),
+        });
+      } finally {
+        setBusyPhase(null);
+      }
     },
-    [ensureWorker]
+    [getCoordinator]
   );
 
   const cancelActiveJob = () => {
-    if (activeJobIdRef.current && workerRef.current) {
-      workerRef.current.postMessage({ type: 'CANCEL', jobId: activeJobIdRef.current });
-    }
+    coordinatorRef.current?.cancelActiveJob();
+    setBusyPhase(null);
   };
 
   const ingestText = useCallback(
@@ -413,6 +395,7 @@ export function WorkspacePage() {
   };
 
   const resetWorkspace = () => {
+    coordinatorRef.current?.terminate();
     setStage('empty');
     setParsed(null);
     setProfile(null);
