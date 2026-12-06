@@ -35,7 +35,7 @@
 | **Exact-Decimal Reconciliation** | Verified Complete | Duplicate/null key pre-checks, 1:1 ambiguity blocking (`aggregate_sum`/`first_occurrence`), absolute/relative tolerances, count conservation |
 | **Schema Contracts & Drift** | Verified Complete | Baseline capture, deterministic diff (`added`/`removed`/`type_changed`/`nullability`/`reordered`/advisory rename), impacted rules |
 | **Evidence Reports** | Verified Complete | Single `ReportModel` → A4 PDF (`pdf-lib`, repeating headers, page numbers, masked samples), JSON, formula-safe CSV, Markdown, HTML |
-| **Local Persistence & Bundles** | Verified Complete | IndexedDB (`dataverity_db`), opt-in OPFS (`dataverity_projects`), SHA-256-signed `.dataverity.json` manifests |
+| **Local Persistence & Bundles** | Verified Complete | IndexedDB (`dataverity_db`), opt-in OPFS (`dataverity_projects`), SHA-256 integrity-verified `.dataverity.json` manifests |
 | **CLI & Anomaly/Freshness** | Verified Complete | `dataverity` CLI (`profile`, `validate`, `reconcile`, `schema diff`, `report`) with exit codes `0`/`1`/`2`; IQR & MAD outlier detection |
 
 See [docs/FEATURE-MATURITY-MATRIX.md](./docs/FEATURE-MATURITY-MATRIX.md) for full details.
@@ -47,11 +47,10 @@ See [docs/FEATURE-MATURITY-MATRIX.md](./docs/FEATURE-MATURITY-MATRIX.md) for ful
 ```mermaid
 flowchart LR
   User["Browser UI (@dataverity/web + @dataverity/ui)"] -->|START / CANCEL| Worker["Web Worker (analytics.worker.ts)"]
-  Worker --> Connectors["@dataverity/connectors (CSV, XLSX, JSON, NDJSON, Parquet)"]
-  Worker --> DuckDB["Self-Hosted DuckDB-Wasm"]
+  Worker --> Connectors["@dataverity/connectors (CSV, XLSX, JSON, NDJSON, hyparquet)"]
   Worker --> Engine["@dataverity/engine (Profiler, Rules, Scorecard, Reconcile, Schema Diff, Anomaly)"]
-  Engine --> Contracts["@dataverity/contracts (Zod Schemas & Signed Manifests)"]
-  Engine --> Reports["@dataverity/reports (A4 PDF, JSON, CSV, MD, HTML)"]
+  Engine --> Contracts["@dataverity/contracts (Zod Schemas & SHA-256 Manifests)"]
+  User --> Reports["@dataverity/reports (Client-Side A4 PDF, JSON, CSV, MD, HTML)"]
   User --> Storage["IndexedDB (dataverity_db) + Opt-In OPFS (dataverity_projects)"]
   CLI["@dataverity/cli"] --> Connectors
   CLI --> Engine
@@ -62,7 +61,7 @@ flowchart LR
 
 ## Privacy & Security Model
 
-- **Zero Server Uploads:** All file parsing, profiling, validation, reconciliation, and PDF generation run locally in browser Web Workers. Automated Playwright tests assert zero external network requests during local workspace analysis.
+- **Local-First Processing (No Server Uploads):** File parsing, profiling, validation, and reconciliation run locally in browser Web Workers, and PDF generation (`pdf-lib`) runs client-side in your browser. Automated Playwright tests assert zero external network requests during local workspace analysis.
 - **Self-Hosted Analytical Assets:** All parsers (`hyparquet`, `papaparse`, `fflate`, `read-excel-file`) and Web Workers are bundled locally—no third-party CDN or extension calls.
 - **Ephemeral Raw Data by Default:** Imported rows stay in session memory and clear on reload unless you explicitly opt into local OPFS storage. Project deletion purges IndexedDB, OPFS, and active worker state.
 - **Hardened Parsing & Exports:** Rejects `.xlsm`/`.xls`, inspects ZIP headers before XLSX decompression, evaluates regex via `re2js` (ReDoS-safe), neutralizes CSV formula-injection triggers (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`) by default, and enforces strict CSP (`connect-src 'self'`, `object-src 'none'`).
@@ -128,7 +127,8 @@ Measured locally in Vitest (`packages/engine/src/__tests__/benchmark.test.ts`, N
 ## Known Limitations & Roadmap
 
 - Browser memory is bounded; resource limits (`150 MB` CSV/NDJSON/Parquet, `50 MB` compressed / `250 MB` uncompressed XLSX, `32` JSON depth) return `RESOURCE_LIMIT` rather than crashing the tab.
-- Manual NVDA/VoiceOver screen-reader walkthroughs and Lighthouse lab scores on a preview host remain pending before `v1.0.0`.
+- Parquet supports `UNCOMPRESSED` and `SNAPPY` codecs natively via pure-JS `hyparquet` (`GZIP`/`ZSTD`/`BROTLI`/`LZ4` are not bundled in `v0.1.0-alpha.1`).
+- Manual NVDA/VoiceOver/Narrator screen-reader walkthroughs and 200% zoom human UAT remain pending before `v1.0.0`.
 - See [docs/KNOWN-LIMITATIONS.md](./docs/KNOWN-LIMITATIONS.md) and [docs/roadmap.md](./docs/roadmap.md) for P1/P2 planned work (`DT-FIX-01` transformation recipes, `DT-DB-01` local read-only DB agent, `DT-MON-01`, `DT-FAB-01`, `DT-MCP-01`).
 
 ---
