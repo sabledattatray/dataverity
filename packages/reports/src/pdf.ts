@@ -1,5 +1,10 @@
 import { PDFDocument, PageSizes, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { ReportModel } from '@dataverity/contracts';
+import {
+  formatQualityScore,
+  getDimensionFailedCount,
+  getTotalFailedEvaluations,
+} from '@dataverity/engine';
 
 // Precision Blue PDF Palette (§24)
 const C_NAVY = rgb(11 / 255, 23 / 255, 57 / 255); // #0B1739
@@ -201,8 +206,13 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   );
   if (report.scorecard) {
     const sc = report.scorecard;
+    const totalFailed = getTotalFailedEvaluations(sc);
+    const formattedComposite =
+      sc.compositeScore !== null
+        ? formatQualityScore(sc.compositeScore, totalFailed)
+        : 'Not Assessed';
     drawWrapped(
-      `Quality Score: ${sc.compositeScore !== null ? `${sc.compositeScore}%` : 'Not Assessed'} (${sc.assessedDimensions}/${sc.totalDimensions} dimensions)  |  Release Blocked: ${sc.releaseBlocked ? 'YES (Critical Failure)' : 'NO'}`,
+      `Quality Score: ${formattedComposite} (${sc.assessedDimensions}/${sc.totalDimensions} dimensions, ${totalFailed.toLocaleString()} failed evals)  |  Release Blocked: ${sc.releaseBlocked ? 'YES (Critical Failure)' : 'NO'}`,
       { color: sc.releaseBlocked ? C_DANGER : C_SUCCESS, font: fontBold }
     );
   } else {
@@ -286,12 +296,16 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     ensureSpace(22);
     drawDimHeader();
     for (const d of report.scorecard.dimensions) {
+      const failed = getDimensionFailedCount(d);
       const noteLines = wrapText(d.exclusionNotes, fontRegular, 7.5, contentW - 280);
       const rowH = Math.max(1, noteLines.length) * 10 + 4;
       ensureSpace(rowH, drawDimHeader);
       page.drawText(toPdfSafeText(d.dimension), { x: marginX + 4, y, size: 8, font: fontRegular, color: C_NAVY });
-      page.drawText(d.score !== null ? `${d.score}%` : 'N/A', { x: marginX + 115, y, size: 8, font: fontMono, color: C_NAVY });
-      page.drawText(`${d.numerator}/${d.denominator}`, { x: marginX + 175, y, size: 8, font: fontMono, color: C_NAVY });
+      page.drawText(formatQualityScore(d.score, failed), { x: marginX + 115, y, size: 8, font: fontMono, color: C_NAVY });
+      page.drawText(
+        d.assessed ? `${d.numerator}/${d.denominator} (${failed} failed)` : `${d.numerator}/${d.denominator}`,
+        { x: marginX + 175, y, size: 7.5, font: fontMono, color: C_NAVY },
+      );
       noteLines.forEach((ln, li) => {
         page.drawText(ln, { x: marginX + 275, y: y - li * 10, size: 7.5, font: fontRegular, color: C_SECONDARY });
       });

@@ -23,6 +23,11 @@ import {
   type RuleSeverity,
   type RunSnapshot,
 } from '@dataverity/contracts';
+import {
+  formatQualityScore,
+  getDimensionFailedCount,
+  getTotalFailedEvaluations,
+} from '@dataverity/engine';
 import { STARTER_RULE_PACKS } from '@dataverity/fixtures';
 import { Alert, Button, MetricCard, Status } from '@dataverity/ui';
 import {
@@ -844,7 +849,10 @@ export function RulesAndScorecardPanel({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <MetricCard
               label="Composite Score"
-              value={scorecard.compositeScore !== null ? `${scorecard.compositeScore}%` : 'N/A'}
+              value={formatQualityScore(
+                scorecard.compositeScore,
+                getTotalFailedEvaluations(scorecard),
+              )}
               sublabel={`Formula v${scorecard.formulaVersion} (heuristic equal weights)`}
             />
             <MetricCard
@@ -878,25 +886,32 @@ export function RulesAndScorecardPanel({
                 <tr>
                   <th className="px-3 py-2">Dimension</th>
                   <th className="px-3 py-2 text-right">Score</th>
-                  <th className="px-3 py-2 text-right">Numerator / Denominator</th>
+                  <th className="px-3 py-2 text-right">Passed / Evaluated</th>
+                  <th className="px-3 py-2 text-right">Failed</th>
                   <th className="px-3 py-2">Notes</th>
                 </tr>
               </thead>
               <tbody>
-                {scorecard.dimensions.map((d) => (
-                  <tr key={d.dimension} className="border-b border-[var(--color-border-subtle)]">
-                    <td className="px-3 py-2 font-medium capitalize">{d.dimension}</td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {d.score !== null ? `${d.score}%` : 'N/A'}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {d.numerator.toLocaleString()} / {d.denominator.toLocaleString()}
-                    </td>
-                    <td className="px-3 py-2 text-[var(--color-text-secondary)]">
-                      {d.exclusionNotes}
-                    </td>
-                  </tr>
-                ))}
+                {scorecard.dimensions.map((d) => {
+                  const failed = getDimensionFailedCount(d);
+                  return (
+                    <tr key={d.dimension} className="border-b border-[var(--color-border-subtle)]">
+                      <td className="px-3 py-2 font-medium capitalize">{d.dimension}</td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        {formatQualityScore(d.score, failed)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        {d.numerator.toLocaleString()} / {d.denominator.toLocaleString()}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums">
+                        {d.assessed ? failed.toLocaleString() : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-[var(--color-text-secondary)]">
+                        {d.exclusionNotes}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

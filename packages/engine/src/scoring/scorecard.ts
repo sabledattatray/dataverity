@@ -75,7 +75,7 @@ export function computeQualityScorecard(input: ComputeScorecardInput): QualitySc
     }
 
     const assessed = denominator > 0;
-    const score = assessed ? Number(((numerator / denominator) * 100).toFixed(2)) : null;
+    const score = assessed ? (numerator / denominator) * 100 : null;
 
     dimensions.push({
       dimension: dim,
@@ -93,11 +93,7 @@ export function computeQualityScorecard(input: ComputeScorecardInput): QualitySc
   const weightSum = assessedList.reduce((acc, d) => acc + d.weight, 0);
   const compositeScore =
     assessedList.length > 0 && weightSum > 0
-      ? Number(
-          (
-            assessedList.reduce((acc, d) => acc + d.score! * d.weight, 0) / weightSum
-          ).toFixed(2)
-        )
+      ? assessedList.reduce((acc, d) => acc + d.score! * d.weight, 0) / weightSum
       : null;
 
   const missingDimensions = dimensions.filter((d) => !d.assessed).map((d) => d.dimension);
@@ -130,4 +126,41 @@ export function computeQualityScorecard(input: ComputeScorecardInput): QualitySc
     methodologyNote:
       'Default equal weights are a proposed heuristic, not a compliance standard. Composite score renormalizes only over assessed dimensions.',
   };
+}
+
+export function getDimensionFailedCount(dimension: Pick<DimensionScore, 'assessed' | 'numerator' | 'denominator'>): number {
+  if (!dimension.assessed) return 0;
+  return Math.max(0, dimension.denominator - dimension.numerator);
+}
+
+export function getTotalFailedEvaluations(scorecard: Pick<QualityScorecard, 'dimensions'>): number {
+  return scorecard.dimensions.reduce((acc, d) => acc + getDimensionFailedCount(d), 0);
+}
+
+/**
+ * Formats a quality score percentage for human-readable display.
+ * Reserves `100%` exclusively for scores with zero failed evaluations,
+ * using adaptive decimal precision whenever rounding would imply 100%.
+ */
+export function formatQualityScore(score: number | null, failedCount?: number): string {
+  if (score === null || Number.isNaN(score)) return 'N/A';
+  if (score <= 0) return '0%';
+
+  const hasFailures = failedCount !== undefined && failedCount > 0;
+  if (score >= 100) {
+    return hasFailures ? '<100%' : '100%';
+  }
+
+  for (let decimals = 2; decimals <= 6; decimals++) {
+    const candidate = score.toFixed(decimals);
+    if (Number(candidate) < 100) {
+      return `${Number(candidate)}%`;
+    }
+  }
+
+  const floored = Math.floor(score * 1_000_000) / 1_000_000;
+  if (floored < 100) {
+    return `${floored}%`;
+  }
+  return '<100%';
 }
