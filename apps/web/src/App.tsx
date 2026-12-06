@@ -18,6 +18,12 @@ import {
 const WorkspacePage = lazy(() =>
   import('./pages/WorkspacePage.js').then((m) => ({ default: m.WorkspacePage }))
 );
+const BlogIndexPage = lazy(() =>
+  import('./pages/BlogIndexPage.js').then((m) => ({ default: m.BlogIndexPage }))
+);
+const BlogPostPage = lazy(() =>
+  import('./pages/BlogPostPage.js').then((m) => ({ default: m.BlogPostPage }))
+);
 
 export function App() {
   return (
@@ -38,6 +44,8 @@ export function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/security" element={<SecurityPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/blog" element={<BlogIndexPage />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
             <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/licenses" element={<LicensesPage />} />
