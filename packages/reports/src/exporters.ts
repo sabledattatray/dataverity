@@ -39,6 +39,7 @@ export function exportIssuesCsv(
 
 export function exportReportMarkdown(report: ReportModel): string {
   const p = report.profile;
+  const scopePrefix = p.sampling.exactness === 'SAMPLED' ? 'Sample' : 'Full-Dataset';
   const lines: string[] = [
     `# DataVerity Quality Report — ${report.datasetName}`,
     '',
@@ -46,10 +47,10 @@ export function exportReportMarkdown(report: ReportModel): string {
     `- **Generated UTC:** ${report.createdAt}`,
     `- **Dataset Fingerprint:** \`${report.datasetFingerprint}\``,
     `- **App / Engine:** ${report.appVersion} / ${report.engineVersion}`,
-    `- **Sampling:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
+    `- **Profiling Scope:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
     '',
     '## Executive Summary',
-    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | Null Cells: **${p.totalNullCells}** | Duplicate Groups: **${p.duplicateRowGroups}**`,
+    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | ${scopePrefix} Null Cells: **${p.totalNullCells}** | ${scopePrefix} Blank Cells: **${p.totalBlankCells ?? 0}** | ${scopePrefix} Invalid Cells: **${p.totalInvalidCells ?? 0}** | ${scopePrefix} Duplicate Groups: **${p.duplicateRowGroups}**`,
   ];
 
   if (report.scorecard) {
@@ -101,6 +102,7 @@ function escapeHtml(raw: string): string {
 
 export function exportReportHtml(report: ReportModel): string {
   const p = report.profile;
+  const scopePrefix = p.sampling.exactness === 'SAMPLED' ? 'Sample' : 'Full-Dataset';
   const dimRows = report.scorecard
     ? report.scorecard.dimensions
         .map(
@@ -121,7 +123,7 @@ export function exportReportHtml(report: ReportModel): string {
 <main>
 <h1>DataVerity Quality Report: ${escapeHtml(report.datasetName)}</h1>
 <p><strong>Report ID:</strong> <code>${escapeHtml(report.id)}</code> | <strong>UTC:</strong> ${escapeHtml(report.createdAt)}</p>
-<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>Null Cells:</strong> ${p.totalNullCells}</p>
+<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>${scopePrefix} Null Cells:</strong> ${p.totalNullCells} | <strong>${scopePrefix} Blank Cells:</strong> ${p.totalBlankCells ?? 0} | <strong>${scopePrefix} Invalid Cells:</strong> ${p.totalInvalidCells ?? 0}</p>
 ${
   report.scorecard
     ? `<h2>Quality Dimensions</h2><table><thead><tr><th>Dimension</th><th>Score</th><th>Num/Denom</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`
