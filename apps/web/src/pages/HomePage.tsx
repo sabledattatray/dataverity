@@ -269,8 +269,8 @@ export function HomePage() {
             <img
               src="/images/hero-workbench.jpg"
               alt="DataVerity browser-local workbench on a laptop displaying column profiling, data quality scorecard, and validation rules"
-              width={724}
-              height={506}
+              width={1200}
+              height={896}
               loading="eager"
               decoding="async"
               className="w-full h-auto block"

@@ -171,6 +171,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', seo.description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', `${SITE_ORIGIN}${location.pathname}`);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', blogPost ? 'article' : 'website');
+    upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', seo.title);
+    upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', seo.description);
+    upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', `${SITE_ORIGIN}/og-image.png`);
     if (blogPost) {
       upsertMeta('meta[name="keywords"]', 'name', 'keywords', blogPost.keywords.join(', '));
     } else if (location.pathname === '/blog') {
