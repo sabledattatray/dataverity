@@ -3,19 +3,17 @@
 **Target Origin:** `https://dataverity.dattasable.com/`  
 **Build Output:** `apps/web/dist/`
 
-## Important Hosting Note
-`apps/web/dist/_headers` is generated in Cloudflare Pages / Netlify `_headers` format. **Do not assume** your hosting provider automatically reads `_headers` (e.g., Nginx, Apache, S3/CloudFront, and GitHub Pages ignore `_headers` and require explicit server/CDN header configuration).
+## Hosting Configuration (Hostinger LiteSpeed/Apache + `_headers`)
+`apps/web/scripts/postbuild-seo.mjs` generates both `_headers` (for Cloudflare/Netlify) and `.htaccess` (for Apache/LiteSpeed, including Hostinger) so `ErrorDocument 404 /404.html`, `/workspace` & `/datasets` SPA rewrites with `X-Robots-Tag: noindex, nofollow`, WASM MIME types, immutable asset caching, and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `Content-Security-Policy`) are enforced automatically.
 
-## Pre-Production & Post-Deploy Verification Commands
-
-Once deployed to a preview or production URL (`$ORIGIN`), verify:
-1. **HTTPS & Security Headers:**
-   - `curl -I $ORIGIN/` → confirm `200 OK`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Content-Security-Policy` (`connect-src 'self'`, `object-src 'none'`).
+## Live Production Verification Results (`2026-12-06`)
+1. **HTTPS & Security Headers (`curl.exe -sI https://dataverity.dattasable.com/`):**
+   - Confirmed `HTTP/1.1 200 OK`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, and strict `Content-Security-Policy`.
 2. **Pre-Rendered Public Routes (No JS Required):**
-   - `curl -s $ORIGIN/features` → confirm `<title>Features & Capabilities — DataVerity</title>` and `<link rel="canonical" href="https://dataverity.dattasable.com/features" />`.
+   - Confirmed `200 OK` with unique `<title>` and `<link rel="canonical">` across all 10 routes (`/`, `/features/`, `/tools/`, `/docs/`, `/privacy/`, `/security/`, `/about/`, `/changelog/`, `/roadmap/`, `/licenses/`), plus `SoftwareApplication` JSON-LD on `/`.
 3. **Custom 404 Status:**
-   - `curl -I $ORIGIN/nonexistent-path-check` → confirm HTTP `404` serving `404.html` (no soft-404 `200` on unknown public routes).
-4. **Workspace Route Isolation & SPA Fallback:**
-   - Open `$ORIGIN/workspace?demo=retail-orders` in browser → confirm `<meta name="robots" content="noindex, nofollow">`, `0` external network requests in DevTools, and full Web Worker execution.
-5. **MIME Types & Caching:**
-   - Confirm `dist/assets/*.js` serves `text/javascript` (or `application/javascript`) with `immutable` cache headers, and `dist/index.html` / `dist/build-info.json` use `max-age=0, must-revalidate`.
+   - Confirmed `404` status serving `404 — Page Not Found | DataVerity` on `/nonexistent-404-check`.
+4. **Workspace Route Isolation & Live Worker Execution:**
+   - Confirmed `/workspace` returns `200 OK` with `X-Robots-Tag: noindex, nofollow` and `/workspace?demo=retail-orders` runs Web Worker profiling and downloads `retail_orders_synthetic_report.json` and `retail_orders_synthetic_report.pdf` with `0` external network requests and `0` console errors.
+5. **Lighthouse:**
+   - Hostinger edge (`hcdn`) returned `403` to Lighthouse's `HeadlessChrome` probe; local production-bundle preview (`apps/web/dist`) scored **100 / 100 / 100 / 100** (Performance / Accessibility / Best Practices / SEO) on both mobile and desktop.

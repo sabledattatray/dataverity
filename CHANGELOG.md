@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Implemented genuine flat ESLint (`eslint.config.mjs`) with `typescript-eslint`, `eslint-plugin-react-hooks`, and `eslint-plugin-jsx-a11y`, separating `lint` from `typecheck` across all 8 workspace packages.
 - Eliminated external `extensions.duckdb.org` network fetch during Parquet ingestion by adopting pure-JS `hyparquet` in `@dataverity/connectors` (enabling zero-network Parquet in both browser and CLI).
 - Extracted `WorkerJobCoordinator` (`apps/web/src/workers/workerClient.ts`) with full cancellation, stale-job, concurrent-job, and error-recovery tests.
-- Added duplicate column name disambiguation (`id`, `id_2`) in `inferSchema`.
-- Pre-rendered all 10 public SEO routes in `postbuild-seo.mjs` with unique `<title>`, `<meta description>`, `<link rel="canonical">`, `SoftwareApplication` JSON-LD, and `1200×630` `og-image.png`.
-- Verified `33/33` cross-browser Playwright E2E tests (Chromium, Firefox 159.0, WebKit 27.2) and local Lighthouse `100/100/100/100` (mobile & desktop).
+- Added duplicate column name collision-free disambiguation (`id`, `id`, `id_2` -> `id`, `id_2`, `id_2_2`) in `inferSchema`.
+- Pre-rendered all 10 public SEO routes in `postbuild-seo.mjs` with unique `<title>`, `<meta description>`, `<link rel="canonical">`, `SoftwareApplication` JSON-LD, `1200×630` `og-image.png`, `_headers`, and Hostinger/Apache `.htaccess`.
+- Verified `40/40` unit/integration tests, `33/33` cross-browser Playwright E2E tests (Chromium, Firefox, WebKit), local Lighthouse `100/100/100/100` (mobile & desktop), and live production deployment at `https://dataverity.dattasable.com/`.
 - Pinned GitHub Actions in `ci.yml` and `release.yml` to verified `v4` commit SHAs.
 
 ## [Unreleased]

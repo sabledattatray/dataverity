@@ -187,6 +187,36 @@ const headers = `/*
 `;
 writeFileSync(resolve(distDir, '_headers'), headers, 'utf8');
 
+// 6. Apache / LiteSpeed host routing, custom 404 & security headers (.htaccess)
+const htaccess = `ErrorDocument 404 /404.html
+
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+  <If "%{REQUEST_URI} =~ m#^/(workspace|datasets)(/|$)#">
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </If>
+  <FilesMatch "\\.(js|css|wasm)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^workspace(/.*)?$ /index.html [L]
+  RewriteRule ^datasets(/.*)?$ /index.html [L]
+</IfModule>
+`;
+writeFileSync(resolve(distDir, '.htaccess'), htaccess, 'utf8');
+
 console.log(
-  `Pre-rendered ${PUBLIC_ROUTES.length} public SEO routes + sitemap.xml, robots.txt, 404.html, build-info.json, _headers`
+  `Pre-rendered ${PUBLIC_ROUTES.length} public SEO routes + sitemap.xml, robots.txt, 404.html, build-info.json, _headers, .htaccess`
 );
