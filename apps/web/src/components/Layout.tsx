@@ -296,6 +296,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-10 text-xs text-[var(--color-text-muted)]">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-6 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-6 border-b border-[var(--color-border-subtle)]">
+            <Link
+              to="/"
+              className="flex items-center gap-2 font-semibold text-base text-[var(--color-text-primary)] w-fit"
+            >
+              <ShieldCheck className="w-5 h-5 text-[var(--color-primary)]" aria-hidden={true} />
+              <span>DataVerity</span>
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-bg-muted)] text-[var(--color-text-muted)]">
+                {APP_VERSION}
+              </span>
+            </Link>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Trust your data. Trust your decisions.
+            </p>
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
             <div className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
