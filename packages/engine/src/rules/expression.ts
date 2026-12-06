@@ -18,6 +18,9 @@ export type ExprNode =
 
 const KEYWORDS = new Set(['AND', 'OR', 'NOT']);
 const ALLOWED_FNS = new Set(['ABS', 'ROUND']);
+const MAX_EXPR_LENGTH = 500;
+const MAX_TOKENS = 128;
+const MAX_AST_DEPTH = 32;
 
 function tokenize(expr: string): Token[] {
   const tokens: Token[] = [];
@@ -87,16 +90,19 @@ function tokenize(expr: string): Token[] {
     }
     throw new Error(`Unexpected character "${ch}" in expression.`);
   }
+  if (tokens.length > MAX_TOKENS) {
+    throw new Error(`Expression exceeds ${MAX_TOKENS}-token complexity limit.`);
+  }
   return tokens;
 }
 
 /**
  * Safe recursive-descent AST parser for cross-column business rules (PRD §25).
- * Never uses eval() or new Function().
+ * Enforces length, token count, and AST depth bounds. Never uses eval() or new Function().
  */
 export function parseExpression(expr: string): ExprNode {
-  if (expr.length > 500) {
-    throw new Error('Expression exceeds 500-character complexity limit.');
+  if (expr.length > MAX_EXPR_LENGTH) {
+    throw new Error(`Expression exceeds ${MAX_EXPR_LENGTH}-character complexity limit.`);
   }
   const tokens = tokenize(expr);
   if (tokens.length === 0) throw new Error('Empty expression.');
@@ -105,75 +111,95 @@ export function parseExpression(expr: string): ExprNode {
   const peek = () => tokens[pos];
   const consume = () => tokens[pos++];
 
-  function parseOr(): ExprNode {
-    let left = parseAnd();
+  function parseOr(depth = 0): ExprNode {
+    if (depth > MAX_AST_DEPTH) {
+      throw new Error(`Expression exceeds maximum nesting depth of ${MAX_AST_DEPTH}.`);
+    }
+    let left = parseAnd(depth + 1);
     while (peek()?.type === 'op' && peek()!.value === 'OR') {
       consume();
-      left = { kind: 'binary', op: 'OR', left, right: parseAnd() };
+      left = { kind: 'binary', op: 'OR', left, right: parseAnd(depth + 1) };
     }
     return left;
   }
 
-  function parseAnd(): ExprNode {
-    let left = parseNot();
+  function parseAnd(depth: number): ExprNode {
+    let left = parseNot(depth + 1);
     while (peek()?.type === 'op' && peek()!.value === 'AND') {
       consume();
-      left = { kind: 'binary', op: 'AND', left, right: parseNot() };
+      left = { kind: 'binary', op: 'AND', left, right: parseNot(depth + 1) };
     }
     return left;
   }
 
-  function parseNot(): ExprNode {
+  function parseNot(depth: number): ExprNode {
+    if (depth > MAX_AST_DEPTH) {
+      throw new Error(`Expression exceeds maximum nesting depth of ${MAX_AST_DEPTH}.`);
+    }
     if (peek()?.type === 'op' && peek()!.value === 'NOT') {
       consume();
-      return { kind: 'unary', op: 'NOT', arg: parseNot() };
+      return { kind: 'unary', op: 'NOT', arg: parseNot(depth + 1) };
     }
-    return parseComparison();
+    return parseComparison(depth + 1);
   }
 
-  function parseComparison(): ExprNode {
-    let left = parseAdditive();
+  function parseComparison(depth: number): ExprNode {
+    let left = parseAdditive(depth + 1);
     const p = peek();
     if (p?.type === 'op' && ['=', '!=', '<', '<=', '>', '>='].includes(p.value)) {
       consume();
-      left = { kind: 'binary', op: p.value, left, right: parseAdditive() };
+      left = { kind: 'binary', op: p.value, left, right: parseAdditive(depth + 1) };
     }
     return left;
   }
 
-  function parseAdditive(): ExprNode {
-    let left = parseMultiplicative();
+  function parseAdditive(depth: number): ExprNode {
+    let left = parseMultiplicative(depth + 1);
     while (peek()?.type === 'op' && (peek()!.value === '+' || peek()!.value === '-')) {
       const op = consume()!.value as string;
-      left = { kind: 'binary', op, left, right: parseMultiplicative() };
+      left = { kind: 'binary', op, left, right: parseMultiplicative(depth + 1) };
     }
     return left;
   }
 
-  function parseMultiplicative(): ExprNode {
-    let left = parseUnary();
+  function parseMultiplicative(depth: number): ExprNode {
+    let left = parseUnary(depth + 1);
     while (peek()?.type === 'op' && (peek()!.value === '*' || peek()!.value === '/')) {
       const op = consume()!.value as string;
-      left = { kind: 'binary', op, left, right: parseUnary() };
+      left = { kind: 'binary', op, left, right: parseUnary(depth + 1) };
     }
     return left;
   }
 
-  function parseUnary(): ExprNode {
+  function parseUnary(depth: number): ExprNode {
+    if (depth > MAX_AST_DEPTH) {
+      throw new Error(`Expression exceeds maximum nesting depth of ${MAX_AST_DEPTH}.`);
+    }
     if (peek()?.type === 'op' && peek()!.value === '-') {
       consume();
-      return { kind: 'unary', op: '-', arg: parseUnary() };
+      return { kind: 'unary', op: '-', arg: parseUnary(depth + 1) };
     }
-    return parsePrimary();
+    return parsePrimary(depth + 1);
   }
 
-  function parsePrimary(): ExprNode {
+  function parsePrimary(depth: number): ExprNode {
+    if (depth > MAX_AST_DEPTH) {
+      throw new Error(`Expression exceeds maximum nesting depth of ${MAX_AST_DEPTH}.`);
+    }
     const t = consume();
     if (!t) throw new Error('Unexpected end of expression.');
-    if (t.type === 'number') return { kind: 'number', value: new Decimal(t.value) };
+    if (t.type === 'number') {
+      try {
+        const d = new Decimal(t.value);
+        if (!d.isFinite()) throw new Error('Non-finite numeric literal.');
+        return { kind: 'number', value: d };
+      } catch {
+        throw new Error(`Invalid numeric literal "${t.value}".`);
+      }
+    }
     if (t.type === 'string') return { kind: 'string', value: t.value };
     if (t.type === 'paren' && t.value === '(') {
-      const inner = parseOr();
+      const inner = parseOr(depth + 1);
       const close = consume();
       if (!close || close.type !== 'paren' || close.value !== ')') {
         throw new Error('Expected closing parenthesis.');
@@ -189,10 +215,10 @@ export function parseExpression(expr: string): ExprNode {
         consume();
         const args: ExprNode[] = [];
         if (!(peek()?.type === 'paren' && peek()!.value === ')')) {
-          args.push(parseOr());
+          args.push(parseOr(depth + 1));
           while (peek()?.type === 'comma') {
             consume();
-            args.push(parseOr());
+            args.push(parseOr(depth + 1));
           }
         }
         const close = consume();
@@ -227,15 +253,31 @@ export function collectExpressionColumns(node: ExprNode, out = new Set<string>()
 
 type EvalValue = Decimal | string | boolean | null;
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isValidIsoCalendarDate(raw: string): boolean {
+  const m = ISO_DATE_RE.exec(raw);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
 
 function toDecimalIfNumeric(v: EvalValue): Decimal | null {
   if (v instanceof Decimal) return v;
   if (typeof v === 'string') {
     const trimmed = v.trim();
     if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
+      const expMatch = /[eE]([+-]?\d+)$/.exec(trimmed);
+      if (expMatch && Math.abs(Number(expMatch[1])) > 100) {
+        return null;
+      }
       try {
-        return new Decimal(trimmed);
+        const d = new Decimal(trimmed);
+        return d.isFinite() ? d : null;
       } catch {
         return null;
       }
@@ -332,7 +374,10 @@ export function evaluateExpressionAst(
 
       const ls = String(l);
       const rs = String(r);
-      if (ISO_DATE_RE.test(ls) && ISO_DATE_RE.test(rs)) {
+      if (ISO_DATE_RE.test(ls) || ISO_DATE_RE.test(rs)) {
+        if (!isValidIsoCalendarDate(ls) || !isValidIsoCalendarDate(rs)) {
+          throw new Error(`Invalid ISO calendar date in comparison ("${ls}" vs "${rs}").`);
+        }
         if (node.op === '=') return ls === rs;
         if (node.op === '!=') return ls !== rs;
         if (node.op === '<') return ls < rs;

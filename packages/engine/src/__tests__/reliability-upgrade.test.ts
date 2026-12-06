@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Column, RulePack } from '@dataverity/contracts';
-import { executeRulePack, profileDataset } from '../index.js';
+import { executeRulePack, parseExpression, profileDataset } from '../index.js';
 
 function makeCol(id: string, name: string, logicalType: Column['logicalType']): Column {
   return {
@@ -247,5 +247,71 @@ describe('Analytical Engine Reliability Upgrade (P0/P1)', () => {
     // Both failures happen on row 3 -> 2 violation events, 1 distinct affected row!
     expect(run.totalViolationEvents).toBe(2);
     expect(run.distinctAffectedRows).toBe(1);
+  });
+
+  it('rejects malicious, oversized, deeply nested expressions and invalid ISO dates safely', () => {
+    expect(() => parseExpression('window.alert(1)')).toThrow();
+    expect(() => parseExpression('__proto__.polluted')).toThrow();
+    expect(() => parseExpression('constructor("return 1")()')).toThrow();
+    expect(() => parseExpression('a = 1; b = 2')).toThrow();
+    expect(() => parseExpression('('.repeat(40) + '1' + ')'.repeat(40))).toThrow(/nesting depth/i);
+    expect(() => parseExpression('1 + '.repeat(130) + '1')).toThrow(/character|token/i);
+
+    const schema = [
+      makeCol('c0', 'Order_Date', 'date'),
+      makeCol('c1', 'Ship_Date', 'date'),
+      makeCol('c2', 'A', 'decimal'),
+      makeCol('c3', 'B', 'decimal'),
+    ];
+    const rows = [
+      ['2025-02-28', '2025-02-29', '0.1', '0.2'], // 2025-02-29 is invalid non-leap date!
+    ];
+    const pack: RulePack = {
+      schemaVersion: '1.0.0',
+      id: 'pack_sec',
+      name: 'Security + Date + Decimal',
+      description: '',
+      version: '1.0.0',
+      isSyntheticStarter: false,
+      rules: [
+        {
+          id: 'r_date',
+          name: 'Invalid date rejected',
+          description: '',
+          columns: ['Ship_Date'],
+          operator: 'cross_column_expression',
+          params: { expression: 'Ship_Date >= Order_Date' },
+          severity: 'error',
+          nullPolicy: 'fail_on_null',
+          enabled: true,
+          threshold: { maxFailureCount: 0 },
+          version: '1.0.0',
+        },
+        {
+          id: 'r_dec',
+          name: '0.1 + 0.2 = 0.3',
+          description: '',
+          columns: ['A'],
+          operator: 'cross_column_expression',
+          params: { expression: 'A + B = 0.3' },
+          severity: 'error',
+          nullPolicy: 'fail_on_null',
+          enabled: true,
+          threshold: { maxFailureCount: 0 },
+          version: '1.0.0',
+        },
+      ],
+    };
+
+    const run = executeRulePack({
+      runId: 'run_sec',
+      datasetId: 'ds_sec',
+      datasetFingerprint: 'sha256:sec',
+      schema,
+      rows,
+      rulePack: pack,
+    });
+    expect(run.results[0]!.failedCount).toBe(1);
+    expect(run.results[1]!.status).toBe('PASS');
   });
 });

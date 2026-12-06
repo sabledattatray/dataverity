@@ -313,6 +313,10 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
       const failureSamples: FailureSample[] = [];
 
       for (let rIdx = 0; rIdx < evaluatedRows.length; rIdx++) {
+        if (rIdx % 10_000 === 0 && input.signal?.aborted) {
+          cancelled = true;
+          break;
+        }
         const row = evaluatedRows[rIdx]!;
         const rowMap: Record<string, string> = {};
         for (const colName of refCols) {
@@ -417,6 +421,10 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
       let skippedCount = 0;
 
       for (let rIdx = 0; rIdx < evaluatedRows.length; rIdx++) {
+        if (rIdx % 10_000 === 0 && input.signal?.aborted) {
+          cancelled = true;
+          break;
+        }
         const row = evaluatedRows[rIdx]!;
         const detVals = detIdxs.map((ci) => row[ci!] ?? '');
         const depVal = row[depIdx] ?? '';
@@ -524,6 +532,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
           if (rule.nullPolicy === 'fail_on_null') {
             evaluatedCount++;
             failedCount++;
+            affectedRowsSet.add(rIdx + 1);
+            totalViolationEvents++;
             if (failureSamples.length < maxSamples) {
               failureSamples.push({
                 rowNumber: rIdx + 1,
@@ -550,14 +560,18 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
           // Excess duplicate occurrences fail
           const dupCount = rowList.length - 1;
           failedCount += dupCount;
-          for (let k = 1; k < rowList.length && failureSamples.length < maxSamples; k++) {
+          totalViolationEvents += dupCount;
+          for (let k = 1; k < rowList.length; k++) {
             const rIdx = rowList[k]!;
-            const row = evaluatedRows[rIdx]!;
-            failureSamples.push({
-              rowNumber: rIdx + 1,
-              values: Object.fromEntries(rule.columns.map((c, i) => [c, row[colIndices[i]!] ?? ''])),
-              reason: `Duplicate key occurrence (${rowList.length}x).`,
-            });
+            affectedRowsSet.add(rIdx + 1);
+            if (failureSamples.length < maxSamples) {
+              const row = evaluatedRows[rIdx]!;
+              failureSamples.push({
+                rowNumber: rIdx + 1,
+                values: Object.fromEntries(rule.columns.map((c, i) => [c, row[colIndices[i]!] ?? ''])),
+                reason: `Duplicate key occurrence (${rowList.length}x).`,
+              });
+            }
           }
         }
       }
@@ -721,6 +735,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         evaluatedCount++;
         if (isNull) {
           failedCount++;
+          affectedRowsSet.add(rIdx + 1);
+          totalViolationEvents++;
           if (failureSamples.length < maxSamples) {
             failureSamples.push({
               rowNumber: rIdx + 1,
@@ -738,6 +754,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         evaluatedCount++;
         if (isNull || raw.trim().length === 0) {
           failedCount++;
+          affectedRowsSet.add(rIdx + 1);
+          totalViolationEvents++;
           if (failureSamples.length < maxSamples) {
             failureSamples.push({
               rowNumber: rIdx + 1,
@@ -760,6 +778,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         evaluatedCount++;
         if (isNull || raw.trim().length === 0) {
           failedCount++;
+          affectedRowsSet.add(rIdx + 1);
+          totalViolationEvents++;
           if (failureSamples.length < maxSamples) {
             failureSamples.push({
               rowNumber: rIdx + 1,
@@ -783,6 +803,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         } else {
           evaluatedCount++;
           failedCount++;
+          affectedRowsSet.add(rIdx + 1);
+          totalViolationEvents++;
           if (failureSamples.length < maxSamples) {
             failureSamples.push({
               rowNumber: rIdx + 1,
