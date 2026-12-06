@@ -1098,6 +1098,39 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* 9c. Industry Rule Packs */}
+      <section
+        aria-labelledby="industry-packs-heading"
+        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+      >
+        <div className="space-y-2 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--dv-primary)]">
+            Industry Intelligence &amp; Smart Mapping
+          </p>
+          <h2 id="industry-packs-heading" className="text-xl sm:text-2xl font-semibold text-[var(--color-text-primary)]">
+            Your Industry. Your Data. Your Quality Rules.
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+            Use reusable validation templates for banking, logistics, retail, HR, finance and BI reporting. DataVerity helps map your dataset columns and configure rules around your business requirements.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            to="/industry-rule-packs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface)]"
+          >
+            <span>Explore Industry Packs</span>
+          </Link>
+          <Link
+            to="/workspace?demo=retail-orders"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold bg-[var(--dv-primary)] text-[var(--dv-primary-foreground)] hover:bg-[var(--dv-primary-hover)]"
+          >
+            <span>Launch Workbench</span>
+            <ArrowRight className="w-4 h-4" aria-hidden={true} />
+          </Link>
+        </div>
+      </section>
+
       {/* 10. Open-Source Transparency */}
       <section
         aria-labelledby="oss-heading"

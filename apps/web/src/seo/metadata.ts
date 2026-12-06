@@ -41,6 +41,13 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     breadcrumbName: 'Intelligent Rule Discovery',
     lastmod: '2026-12-06',
   },
+  '/industry-rule-packs': {
+    title: 'Industry Rule Packs & Smart Column Mapping — DataVerity',
+    description:
+      'Reusable data quality templates for Banking, Logistics, E-commerce, HR, Finance, and Power BI/MIS with smart column mapping in your browser.',
+    breadcrumbName: 'Industry Rule Packs',
+    lastmod: '2026-12-06',
+  },
   '/compare': {
     title: 'Compare DataVerity vs Great Expectations, Soda, Pandera & Power Query',
     description:

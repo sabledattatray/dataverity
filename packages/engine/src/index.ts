@@ -11,3 +11,5 @@ export * from './recommendations/patterns.js';
 export * from './recommendations/confidence.js';
 export * from './recommendations/semantic.js';
 export * from './recommendations/discover.js';
+export * from './industry/mapping.js';
+export * from './industry/compatibility.js';
