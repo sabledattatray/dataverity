@@ -228,4 +228,113 @@ describe('@dataverity/reports', () => {
     const loaded = await PDFDocument.load(pdfBytes);
     expect(loaded.getPageCount()).toBeGreaterThanOrEqual(2);
   });
+
+  it('preserves Marathi, Hindi, and CJK Unicode in machine-readable/HTML/MD exports and renders PDF safely', async () => {
+    const unicodeCsv = [
+      'order_id,customer_name,city,amount',
+      'ORD-1,प्रिया पाटील,पुणे,150.00',
+      'ORD-2,राहुल शर्मा,दिल्ली,250.50',
+      'ORD-3,佐藤健,東京,99.00',
+      'ORD-4,,मुंबई,0.00',
+    ].join('\n');
+
+    const parsed = await parseCsvText(unicodeCsv);
+    const profile = profileDataset({
+      datasetId: 'unicode-marathi-hindi',
+      schema: parsed.schema,
+      rows: parsed.rows,
+      acceptedCount: parsed.acceptedCount,
+      rejectedCount: parsed.rejectedCount,
+    });
+    const runSnapshot = executeRulePack({
+      runId: 'run-unicode-1',
+      datasetId: 'unicode-marathi-hindi',
+      datasetFingerprint: parsed.fingerprint,
+      schema: parsed.schema,
+      rows: parsed.rows,
+      rulePack: {
+        schemaVersion: '1.0.0',
+        id: 'pack-unicode',
+        name: 'Unicode Pack',
+        description: 'Synthetic Unicode validation pack.',
+        version: '1.0.0',
+        isSyntheticStarter: true,
+        rules: [
+          {
+            id: 'rule-name-required',
+            name: 'Customer Name Required',
+            description: 'Customer name must not be blank.',
+            dimension: 'completeness',
+            columns: ['customer_name'],
+            operator: 'not_blank',
+            params: {},
+            severity: 'error',
+            nullPolicy: 'fail_on_null',
+            enabled: true,
+            threshold: { maxFailureCount: 0 },
+            version: '1.0.0',
+          },
+        ],
+      },
+    });
+    const scorecard = computeQualityScorecard({ profile, run: runSnapshot });
+    const datasetName = 'मराठी_ग्राहक_डेटा_हिन्दी_बिक्री.csv';
+
+    const report: ReportModel = {
+      id: 'rpt-unicode-005',
+      reportVersion: '1.0.0',
+      createdAt: '2026-12-06T13:55:00.000Z',
+      appVersion: '0.1.0-alpha.6',
+      engineVersion: '0.1.0',
+      datasetName,
+      datasetFingerprint: parsed.fingerprint,
+      profile,
+      runSnapshot,
+      scorecard,
+      redactionConfig: { maskSampleValues: false },
+      limitationsNote: 'Devanagari (Marathi/Hindi) and CJK preservation check.',
+    };
+
+    const json = exportReportJson(report);
+    const parsedJson = JSON.parse(json) as ReportModel;
+    expect(parsedJson.datasetName).toBe(datasetName);
+
+    const md = exportReportMarkdown(report);
+    expect(md).toContain(datasetName);
+
+    const html = exportReportHtml(report);
+    expect(html).toContain(datasetName);
+
+    const issuesCsv = exportIssuesCsv(report);
+    expect(issuesCsv).toContain('Customer Name Required');
+
+    const pdfBytes = await generateExecutivePdf(report);
+    expect(new TextDecoder().decode(pdfBytes.slice(0, 5))).toBe('%PDF-');
+    const loaded = await PDFDocument.load(pdfBytes);
+    expect(loaded.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  it('locks RETAIL_ORDERS_CSV + SALES_STARTER_RULE_PACK deterministic scoring baseline', async () => {
+    const parsed = await parseCsvText(RETAIL_ORDERS_CSV);
+    const profile = profileDataset({
+      datasetId: 'baseline-retail',
+      schema: parsed.schema,
+      rows: parsed.rows,
+      acceptedCount: parsed.acceptedCount,
+      rejectedCount: parsed.rejectedCount,
+    });
+    const runSnapshot = executeRulePack({
+      runId: 'run-baseline',
+      datasetId: 'baseline-retail',
+      datasetFingerprint: parsed.fingerprint,
+      schema: parsed.schema,
+      rows: parsed.rows,
+      rulePack: SALES_STARTER_RULE_PACK,
+    });
+    const scorecard = computeQualityScorecard({ profile, run: runSnapshot });
+    expect(scorecard.compositeScore).toBeCloseTo(87.96296296296298, 10);
+    expect(scorecard.releaseBlocked).toBe(true);
+    expect(runSnapshot.distinctAffectedRows).toBe(7);
+    expect(runSnapshot.totalViolationEvents).toBe(7);
+  });
 });
