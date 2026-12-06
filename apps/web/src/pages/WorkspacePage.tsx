@@ -18,7 +18,11 @@ import {
   type SchemaBaseline,
   type SchemaDiffResult,
 } from '@dataverity/contracts';
-import { formatQualityScore, serializeRowsToCsv } from '@dataverity/engine';
+import {
+  computeNonBlankCompleteness,
+  formatQualityScore,
+  serializeRowsToCsv,
+} from '@dataverity/engine';
 import { RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
 import {
   EMPTY_CUSTOM_PACK,
@@ -869,12 +873,15 @@ export function WorkspacePage() {
                     sublabel={`${profile.sampling.exactness} (${((profile.coverageRatio ?? 1) * 100).toFixed(1)}% coverage)`}
                   />
                   <MetricCard
-                    label={`${scopePrefix} Completeness`}
+                    label={`${scopePrefix} Non-Null Completeness`}
                     value={formatQualityScore(
                       profile.completenessPercent ?? null,
                       profile.totalNullCells,
                     )}
-                    sublabel={`${profile.columnCount} columns · ${scopeSub}`}
+                    sublabel={`Non-blank: ${formatQualityScore(
+                      computeNonBlankCompleteness(profile),
+                      profile.totalNullCells + (profile.totalBlankCells ?? 0),
+                    )} · ${scopeSub}`}
                   />
                   <MetricCard
                     label={`${scopePrefix} Null Cells`}

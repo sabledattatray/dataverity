@@ -168,3 +168,34 @@ export function formatQualityScore(score: number | null, failedCount?: number): 
   }
   return '<100%';
 }
+
+/**
+ * Formats execution throughput from row count and unrounded durationMs.
+ * Returns `N/A` for zero or sub-millisecond durations where timer resolution is insufficient,
+ * and marks <10 ms estimates as unstable.
+ */
+export function formatThroughput(rowCount: number, durationMs: number): string {
+  if (!Number.isFinite(rowCount) || !Number.isFinite(durationMs) || rowCount <= 0 || durationMs <= 0) {
+    return 'N/A';
+  }
+  if (durationMs < 1) {
+    return 'N/A (<1 ms; timer resolution insufficient)';
+  }
+  const rowsPerSec = Math.round(rowCount / (durationMs / 1000));
+  if (durationMs < 10) {
+    return `~${rowsPerSec.toLocaleString('en-US')} rows/s (unstable <10 ms)`;
+  }
+  return `${rowsPerSec.toLocaleString('en-US')} rows/s`;
+}
+
+/**
+ * Computes non-null & non-blank cell completeness percentage, preserving raw numeric precision.
+ */
+export function computeNonBlankCompleteness(
+  profile: Pick<Profile, 'rowCount' | 'columnCount' | 'totalNullCells' | 'totalBlankCells'>,
+): number | null {
+  const totalCells = profile.rowCount * profile.columnCount;
+  if (totalCells <= 0) return null;
+  const missingAndBlank = profile.totalNullCells + (profile.totalBlankCells ?? 0);
+  return (Math.max(0, totalCells - missingAndBlank) / totalCells) * 100;
+}

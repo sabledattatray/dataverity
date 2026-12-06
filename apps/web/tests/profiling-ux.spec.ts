@@ -29,7 +29,7 @@ test.describe('Alpha.2 Profiling UI Corrections', () => {
     await expect(page.getByText('Full-Dataset Null Cells')).toBeVisible();
     await expect(page.getByText('Full-Dataset Blank Cells')).toBeVisible();
     await expect(page.getByText('Full-Dataset Invalid Cells')).toBeVisible();
-    await expect(page.getByText('Full-Dataset Completeness')).toBeVisible();
+    await expect(page.getByText('Full-Dataset Non-Null Completeness')).toBeVisible();
     await expect(page.getByText('Constant Columns')).toBeVisible();
 
     // DV-UX-003: Identifier & Candidate Key Analysis panel + toggleable frequency table

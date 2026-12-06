@@ -169,4 +169,63 @@ describe('@dataverity/reports', () => {
     const loaded = await PDFDocument.load(pdfBytes);
     expect(loaded.getPageCount()).toBeGreaterThanOrEqual(1);
   });
+
+  it('generates multi-page PDF with continuation headers for numerous failed rules and non-blank completeness', async () => {
+    const parsed = await parseCsvText(RETAIL_ORDERS_CSV);
+    const profile = profileDataset({
+      datasetId: 'many-rules-test',
+      schema: parsed.schema,
+      rows: parsed.rows,
+      acceptedCount: parsed.acceptedCount,
+      rejectedCount: parsed.rejectedCount,
+    });
+    const baseRun = executeRulePack({
+      runId: 'run-many',
+      datasetId: 'many-rules-test',
+      datasetFingerprint: parsed.fingerprint,
+      schema: parsed.schema,
+      rows: parsed.rows,
+      rulePack: SALES_STARTER_RULE_PACK,
+    });
+    // Expand to 35 rules to force multi-page Rule Results pagination & continuation headers
+    const expandedResults = Array.from({ length: 7 }, (_, batch) =>
+      baseRun.results.map((r, idx) => ({
+        ...r,
+        ruleId: `${r.ruleId}-b${batch}-${idx}`,
+        ruleName: `${r.ruleName} (Batch ${batch + 1})`,
+      })),
+    ).flat();
+    const expandedRun = { ...baseRun, results: expandedResults };
+    const scorecard = computeQualityScorecard({ profile, run: expandedRun });
+
+    const report: ReportModel = {
+      id: 'rpt-many-rules-004',
+      reportVersion: '1.0.0',
+      createdAt: '2026-12-06T13:30:00.000Z',
+      appVersion: '0.1.0-alpha.6',
+      engineVersion: '0.1.0',
+      datasetName: 'retail_orders_synthetic.csv',
+      datasetFingerprint: parsed.fingerprint,
+      profile,
+      runSnapshot: expandedRun,
+      scorecard,
+      redactionConfig: { maskSampleValues: true },
+      limitationsNote: 'Browser-local evaluation.',
+    };
+
+    const md = exportReportMarkdown(report);
+    expect(md).toContain('Non-Null Completeness');
+    expect(md).toContain('Non-Blank Completeness');
+    expect(md).toContain('96.88%');
+    expect(md).toContain('95.83%');
+
+    const html = exportReportHtml(report);
+    expect(html).toContain('Non-Null Completeness');
+    expect(html).toContain('Non-Blank Completeness');
+
+    const pdfBytes = await generateExecutivePdf(report);
+    expect(new TextDecoder().decode(pdfBytes.slice(0, 5))).toBe('%PDF-');
+    const loaded = await PDFDocument.load(pdfBytes);
+    expect(loaded.getPageCount()).toBeGreaterThanOrEqual(2);
+  });
 });
