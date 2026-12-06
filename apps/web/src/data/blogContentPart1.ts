@@ -109,7 +109,7 @@ export const BLOG_CONTENT_PART_1: BlogArticleBody[] = [
     relatedLinks: [
       { label: 'Try Retail Orders Synthetic Demo', href: '/workspace?demo=retail-orders', note: 'Test local-first profiling in your browser with zero uploads.' },
       { label: 'Privacy Architecture', href: '/privacy', note: 'Detailed session-memory and opt-in OPFS storage model.' },
-      { label: 'Datta Sable Engineering Blog', href: 'https://dattasable.com/blog', external: true, note: 'More BI, analytics, and automation articles on dattasable.com/blog.' },
+      { label: 'Data Governance & Purview Guide', href: 'https://dattasable.com/blog/microsoft-fabric-governance-purview-guide-2026', external: true, note: 'Enterprise data governance and compliance patterns on dattasable.com/blog.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Microsoft Fabric lakehouse and engineering guides.' },
     ],
   },
@@ -222,7 +222,7 @@ if (hasLeadingZero || exceedsSafeInteger) {
       { label: 'Launch Synthetic Demo', href: '/workspace?demo=retail-orders', note: 'Inspect leading-zero preservation on customer_code.' },
       { label: 'Documentation & Usage Guide', href: '/docs', note: 'Read schema override and null/blank rules.' },
       { label: 'Excel & MIS Platform', href: 'https://excel.dattasable.com/', external: true, note: 'Automated Excel dashboards and MIS reporting tools.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'BI, Power Query, and data modeling articles.' },
+      { label: 'Data Factory Ingestion & Migration', href: 'https://dattasable.com/blog/microsoft-fabric-data-factory-vs-azure-data-factory-feature-parity-cost-migration-strategy-in-2026', external: true, note: 'Data ingestion pipeline comparison on dattasable.com/blog.' },
     ],
   },
   {
@@ -353,7 +353,7 @@ if (hasLeadingZero || exceedsSafeInteger) {
       { label: 'Open Reconciliation Workbench', href: '/workspace', note: 'Compare source and target CSVs locally in a Web Worker.' },
       { label: 'Workbench Tools Overview', href: '/tools', note: 'See how Reconciliation pairs with Profiler and Schema Diff.' },
       { label: 'Excel & MIS Platform', href: 'https://excel.dattasable.com/', external: true, note: 'KPI reporting templates and spreadsheet automation.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'More articles on financial analytics and BI engineering.' },
+      { label: 'SQL Window Functions Deep Dive', href: 'https://dattasable.com/blog/sql-window-functions-explained-the-ultimate-guide-2026-rownumber-rank-denserank-over-deep-dive', external: true, note: 'ROW_NUMBER, RANK, and deduplication patterns on dattasable.com/blog.' },
     ],
   },
   {
@@ -490,7 +490,7 @@ if (evaluatedCount === 0) {
     relatedLinks: [
       { label: 'See Transparent Scorecard Live', href: '/workspace?demo=retail-orders', note: 'Inspect 3 / 6 score and Release Blocked status on synthetic data.' },
       { label: 'Documentation: Quality Score Contract', href: '/docs', note: 'Exact numerator/denominator rules.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Analytics governance and BI engineering guides.' },
+      { label: 'Data Governance & Quality Guide', href: 'https://dattasable.com/blog/microsoft-fabric-governance-purview-guide-2026', external: true, note: 'Governance and data quality controls on dattasable.com/blog.' },
     ],
   },
   {
@@ -617,7 +617,7 @@ if (evaluatedCount === 0) {
       { label: 'Features & Capabilities', href: '/features', note: 'Review Welford profiling and virtualized Data Explorer.' },
       { label: 'About DataVerity Benchmarks', href: '/about', note: 'See full verification gates and methodology.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Warehouse and lakehouse scale patterns in Microsoft Fabric.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Engineering deep dives on data performance.' },
+      { label: 'Columnstore Indexes & Query Tuning', href: 'https://dattasable.com/blog/sql-server-columnstore-indexes-optimization-guide', external: true, note: 'Performance optimization deep dive on dattasable.com/blog.' },
     ],
   },
 ];

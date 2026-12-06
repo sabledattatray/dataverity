@@ -167,6 +167,52 @@ export function BlogIndexPage() {
         )}
       </section>
 
+      {/* Cross-Domain Featured Deep Dives */}
+      <section aria-labelledby="cross-domain-blogs-heading" className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 id="cross-domain-blogs-heading" className="text-lg font-semibold text-[var(--color-text-primary)]">
+            Featured BI &amp; Data Engineering Guides on dattasable.com/blog
+          </h2>
+          <a
+            href="https://dattasable.com/blog"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-[var(--color-primary)] hover:underline"
+          >
+            Browse all 120+ articles →
+          </a>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+          <a
+            href="https://dattasable.com/blog/power-bi-calculation-groups-in-2026-enterprise-dax-architecture-dynamic-formatting-model-optimization"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] p-3.5 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-primary)]">Power BI Calculation Groups &amp; DAX</div>
+            <p className="text-xs text-[var(--color-text-secondary)]">Enterprise DAX architecture and semantic model optimization.</p>
+          </a>
+          <a
+            href="https://dattasable.com/blog/apache-iceberg-vs-delta-lake-uniform-guide-2026"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] p-3.5 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-primary)]">Apache Iceberg vs. Delta Lake</div>
+            <p className="text-xs text-[var(--color-text-secondary)]">Open Parquet-backed table formats and UniForm interoperability.</p>
+          </a>
+          <a
+            href="https://dattasable.com/blog/sql-window-functions-explained-the-ultimate-guide-2026-rownumber-rank-denserank-over-deep-dive"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] p-3.5 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-primary)]">SQL Window Functions Deep Dive</div>
+            <p className="text-xs text-[var(--color-text-secondary)]">ROW_NUMBER, RANK, DENSE_RANK, and analytical deduplication.</p>
+          </a>
+        </div>
+      </section>
+
       {/* Author Card */}
       <AuthorCard />
     </div>
