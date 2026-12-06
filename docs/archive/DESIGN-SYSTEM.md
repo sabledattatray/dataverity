@@ -28,7 +28,7 @@
 
 ### Light & Dark Theme Tokens
 
-All tokens are defined in [`packages/ui/src/styles/tokens.css`](../packages/ui/src/styles/tokens.css) and [`packages/ui/src/styles/themes.css`](../packages/ui/src/styles/themes.css) using `--dv-*` CSS custom properties, with backward-compatible `--color-*` aliases:
+All tokens are defined in [`packages/ui/src/styles/tokens.css`](../../packages/ui/src/styles/tokens.css) and [`packages/ui/src/styles/themes.css`](../../packages/ui/src/styles/themes.css) using `--dv-*` CSS custom properties, with backward-compatible `--color-*` aliases:
 
 - **Light (`:root`):** `--dv-background: #ffffff`, `--dv-background-secondary: #f8fafc`, `--dv-surface: #ffffff`, `--dv-text-primary: #0b1739`, `--dv-border: #e2e8f0`, `--dv-primary: #2457e6`
 - **Dark (`[data-theme="dark"]`):** `--dv-background: #080f20`, `--dv-background-secondary: #0f172a`, `--dv-surface: #111c31`, `--dv-surface-elevated: #152039`, `--dv-text-primary: #f1f5f9`, `--dv-border: #263550`, `--dv-primary: #6b91ff`

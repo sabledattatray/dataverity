@@ -210,11 +210,21 @@ pnpm audit --prod --audit-level=high
 
 ## Known Limitations & Alpha Status
 
-DataVerity (`v0.1.0-alpha.4`) is an **alpha prerelease**:
+DataVerity (`v0.2.0-alpha.3`) is an **alpha prerelease**:
 - Browser memory is bounded (`150 MB` CSV/NDJSON/Parquet, `50 MB` compressed / `250 MB` uncompressed XLSX, `32` JSON depth).
 - Parquet supports `UNCOMPRESSED` and `SNAPPY` codecs only; XLSX reads cached values only.
-- Manual screen-reader UAT (NVDA, VoiceOver, Narrator) and full expected-results manifest verification for private banking QA fixtures remain pending before `v1.0.0`.
-- See [docs/KNOWN-LIMITATIONS.md](./docs/KNOWN-LIMITATIONS.md) for full details.
+- Manual screen-reader UAT (NVDA, VoiceOver, Narrator), private 250,000-row banking regression, and remaining manual UAT steps (`Step 34+`) remain pending before `v1.0.0`.
+- See [docs/KNOWN-LIMITATIONS.md](./docs/KNOWN-LIMITATIONS.md) and [docs/testing/UAT-TRACKER.md](./docs/testing/UAT-TRACKER.md) for full details.
+
+---
+
+## Documentation
+
+- **Documentation Index:** [docs/README.md](./docs/README.md)
+- **Authoritative Audits:** [docs/audits/README.md](./docs/audits/README.md)
+- **Versioned Release Evidence:** [docs/releases/README.md](./docs/releases/README.md)
+- **Centralized UAT Tracker:** [docs/testing/UAT-TRACKER.md](./docs/testing/UAT-TRACKER.md)
+- **Historical Archive:** [docs/archive/README.md](./docs/archive/README.md)
 
 ---
 
