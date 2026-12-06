@@ -42,8 +42,9 @@ test.describe('Alpha.3 Workspace, Validation Integrity & Evidence Reporting', ()
     ).toBeVisible();
     await page.getByRole('button', { name: /Apply Safe Case-Insensitive Mapping/i }).click();
 
-    // Switch back to Custom Rule Pack and add an AST cross-column expression rule
+    // Switch back to Custom Rule Pack and confirm replacement, then add an AST cross-column expression rule
     await page.getByLabel('Rule Pack:').selectOption('custom-pack');
+    await page.getByRole('button', { name: /Confirm Replace/i }).click();
     await page.getByLabel('Operator').selectOption('cross_column_expression');
     await page
       .getByLabel(/Expression/i)

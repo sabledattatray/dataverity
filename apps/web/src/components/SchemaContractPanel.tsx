@@ -14,15 +14,27 @@ export interface SchemaContractPanelProps {
   datasetName: string;
   currentColumns: Column[];
   rules: Rule[];
+  baseline?: SchemaBaseline | null;
+  diff?: SchemaDiffResult | null;
+  onBaselineChange?: (baseline: SchemaBaseline | null) => void;
+  onDiffChange?: (diff: SchemaDiffResult | null) => void;
 }
 
 export function SchemaContractPanel({
   datasetName,
   currentColumns,
   rules,
+  baseline: controlledBaseline,
+  diff: controlledDiff,
+  onBaselineChange,
+  onDiffChange,
 }: SchemaContractPanelProps) {
-  const [baseline, setBaseline] = useState<SchemaBaseline | null>(null);
-  const [diff, setDiff] = useState<SchemaDiffResult | null>(null);
+  const [internalBaseline, setInternalBaseline] = useState<SchemaBaseline | null>(null);
+  const [internalDiff, setInternalDiff] = useState<SchemaDiffResult | null>(null);
+  const baseline = controlledBaseline !== undefined ? controlledBaseline : internalBaseline;
+  const diff = controlledDiff !== undefined ? controlledDiff : internalDiff;
+  const setBaseline = onBaselineChange ?? setInternalBaseline;
+  const setDiff = onDiffChange ?? setInternalDiff;
   const [importError, setImportError] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 

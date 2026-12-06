@@ -1,5 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, Play, Plus, ShieldAlert, Trash2, Upload, Wand2 } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Save,
+  ShieldAlert,
+  Trash2,
+  Upload,
+  Wand2,
+  X,
+} from 'lucide-react';
 import {
   RulePackSchema,
   type Column,
@@ -10,12 +23,32 @@ import {
   type RuleSeverity,
   type RunSnapshot,
 } from '@dataverity/contracts';
-import { collectExpressionColumns, parseExpression } from '@dataverity/engine';
 import { STARTER_RULE_PACKS } from '@dataverity/fixtures';
 import { Alert, Button, MetricCard, Status } from '@dataverity/ui';
+import {
+  EMPTY_CUSTOM_PACK,
+  assessRuleCompatibility,
+  createUniqueRuleId,
+  formatRuleParameters,
+  validateRuleDraft,
+} from '../utils/rulePackHelpers.js';
+
+export type ValidationLifecycleState =
+  | 'not_assessed'
+  | 'running'
+  | 'completed'
+  | 'stale'
+  | 'failed';
 
 export interface RulesAndScorecardPanelProps {
   schema: Column[];
+  pack: RulePack;
+  onPackChange: (nextPack: RulePack) => void;
+  onResetPackToDefault: () => void;
+  validationState: ValidationLifecycleState;
+  validationError?: string | null;
+  datasetChangeNotice?: string | null;
+  onDismissDatasetNotice?: () => void;
   onRunRulePack: (pack: RulePack) => Promise<void>;
   runSnapshot: RunSnapshot | null;
   scorecard: QualityScorecard | null;
@@ -34,102 +67,35 @@ const SIMPLE_OPERATORS: Array<{ value: RuleOperator; label: string }> = [
   { value: 'functional_dependency', label: 'Functional Dependency (A -> B)' },
 ];
 
-const EMPTY_CUSTOM_PACK: RulePack = {
-  schemaVersion: '1.0.0',
-  id: 'custom-pack',
-  name: 'Custom Rule Pack',
-  description: 'User-defined custom rule pack',
-  version: '1.0.0',
-  isSyntheticStarter: false,
-  rules: [],
-};
-
-type RuleCompatibilityStatus = 'Compatible' | 'Requires mapping' | 'Missing column' | 'Disabled';
-
-interface RuleCompatibility {
-  status: RuleCompatibilityStatus;
-  referencedColumns: string[];
-  missingColumns: string[];
-  mappableColumns: Array<{ from: string; to: string }>;
-}
-
-function normalizeColKey(name: string): string {
-  return name.toLowerCase().replace(/[\s_-]+/g, '');
-}
-
-function getRuleReferencedColumns(rule: Rule): string[] {
-  const cols = new Set<string>(rule.columns);
-  if (rule.operator === 'cross_column_expression' && rule.params.expression) {
-    try {
-      for (const c of collectExpressionColumns(parseExpression(rule.params.expression))) {
-        cols.add(c);
-      }
-    } catch {
-      // Invalid expression is reported during execution; keep explicit rule.columns
-    }
-  }
-  if (rule.operator === 'functional_dependency') {
-    for (const c of rule.params.determinantColumns ?? []) cols.add(c);
-    if (rule.params.dependentColumn) cols.add(rule.params.dependentColumn);
-  }
-  return Array.from(cols);
-}
-
-function assessRuleCompatibility(rule: Rule, schemaNames: string[]): RuleCompatibility {
-  const referencedColumns = getRuleReferencedColumns(rule);
-  const missingColumns: string[] = [];
-  const mappableColumns: Array<{ from: string; to: string }> = [];
-
-  for (const col of referencedColumns) {
-    if (schemaNames.includes(col)) continue;
-    const norm = normalizeColKey(col);
-    const matches = schemaNames.filter((s) => normalizeColKey(s) === norm);
-    if (matches.length === 1) {
-      mappableColumns.push({ from: col, to: matches[0]! });
-    } else {
-      missingColumns.push(col);
-    }
-  }
-
-  let status: RuleCompatibilityStatus = 'Compatible';
-  if (!rule.enabled) {
-    status = 'Disabled';
-  } else if (missingColumns.length > 0) {
-    status = 'Missing column';
-  } else if (mappableColumns.length > 0) {
-    status = 'Requires mapping';
-  }
-
-  return { status, referencedColumns, missingColumns, mappableColumns };
-}
-
-function isPackFullyCompatible(candidate: RulePack, schemaNames: string[]): boolean {
-  return candidate.rules.every((r) => {
-    const compat = assessRuleCompatibility(r, schemaNames);
-    return compat.status === 'Compatible' || compat.status === 'Disabled';
-  });
-}
-
 export function RulesAndScorecardPanel({
   schema,
+  pack,
+  onPackChange,
+  onResetPackToDefault,
+  validationState,
+  validationError,
+  datasetChangeNotice,
+  onDismissDatasetNotice,
   onRunRulePack,
   runSnapshot,
   scorecard,
   busy,
 }: RulesAndScorecardPanelProps) {
   const schemaNames = useMemo(() => schema.map((c) => c.name), [schema]);
-  const [pack, setPack] = useState<RulePack>(() => {
-    const starter = STARTER_RULE_PACKS[0];
-    if (starter && isPackFullyCompatible(starter, schema.map((c) => c.name))) {
-      return structuredClone(starter);
-    }
-    return structuredClone(EMPTY_CUSTOM_PACK);
-  });
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [ruleNameInput, setRuleNameInput] = useState('');
   const [newCol, setNewCol] = useState(schema[0]?.name ?? '');
   const [newOp, setNewOp] = useState<RuleOperator>('not_null');
   const [newSeverity, setNewSeverity] = useState<RuleSeverity>('error');
+  const [minStr, setMinStr] = useState('');
+  const [maxStr, setMaxStr] = useState('');
   const [newParam, setNewParam] = useState('');
+  const [toleranceStr, setToleranceStr] = useState('0.01');
+  const [dependentCol, setDependentCol] = useState(schema[1]?.name ?? schema[0]?.name ?? '');
+  const [builderError, setBuilderError] = useState<string | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
+  const [pendingPackReplace, setPendingPackReplace] = useState<RulePack | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ rule: Rule; index: number } | null>(null);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
 
@@ -137,7 +103,10 @@ export function RulesAndScorecardPanel({
     if (schema.length > 0 && !schema.some((c) => c.name === newCol)) {
       setNewCol(schema[0]!.name);
     }
-  }, [schema, newCol]);
+    if (schema.length > 0 && !schema.some((c) => c.name === dependentCol)) {
+      setDependentCol(schema[1]?.name ?? schema[0]!.name);
+    }
+  }, [schema, newCol, dependentCol]);
 
   const ruleCompatibilities = useMemo(
     () => new Map(pack.rules.map((r) => [r.id, assessRuleCompatibility(r, schemaNames)])),
@@ -158,21 +127,44 @@ export function RulesAndScorecardPanel({
     [pack.rules, ruleCompatibilities],
   );
 
+  const resetForm = () => {
+    setEditingRuleId(null);
+    setRuleNameInput('');
+    setMinStr('');
+    setMaxStr('');
+    setNewParam('');
+    setToleranceStr('0.01');
+    setBuilderError(null);
+  };
+
   const handleSelectStarter = (packId: string) => {
     setPackError(null);
-    if (packId === EMPTY_CUSTOM_PACK.id) {
-      setPack(structuredClone(EMPTY_CUSTOM_PACK));
+    const targetPack =
+      packId === EMPTY_CUSTOM_PACK.id
+        ? structuredClone(EMPTY_CUSTOM_PACK)
+        : STARTER_RULE_PACKS.find((p) => p.id === packId);
+    if (!targetPack) return;
+
+    if (pack.rules.length > 0 && pack.id !== targetPack.id) {
+      setPendingPackReplace(structuredClone(targetPack));
       return;
     }
-    const found = STARTER_RULE_PACKS.find((p) => p.id === packId);
-    if (found) setPack(structuredClone(found));
+    onPackChange(structuredClone(targetPack));
+    resetForm();
+  };
+
+  const confirmPackReplace = () => {
+    if (!pendingPackReplace) return;
+    onPackChange(structuredClone(pendingPackReplace));
+    setPendingPackReplace(null);
+    resetForm();
   };
 
   const applySafeMapping = () => {
-    setPack((prev) => ({
-      ...prev,
+    onPackChange({
+      ...pack,
       isSyntheticStarter: false,
-      rules: prev.rules.map((r) => {
+      rules: pack.rules.map((r) => {
         const compat = assessRuleCompatibility(r, schemaNames);
         if (compat.mappableColumns.length === 0) return r;
         const mapByFrom = new Map(compat.mappableColumns.map((m) => [m.from, m.to]));
@@ -192,7 +184,7 @@ export function RulesAndScorecardPanel({
           params: nextParams,
         };
       }),
-    }));
+    });
   };
 
   const exportPackJson = () => {
@@ -213,87 +205,141 @@ export function RulesAndScorecardPanel({
       const parsed = JSON.parse(await file.text()) as unknown;
       const validated = RulePackSchema.safeParse(parsed);
       if (!validated.success) {
-        setPackError(`Invalid rule pack JSON: ${validated.error.issues[0]?.message ?? 'schema mismatch'}`);
+        setPackError(
+          `Invalid rule pack JSON: ${validated.error.issues[0]?.message ?? 'schema mismatch'}`,
+        );
         return;
       }
       setPackError(null);
-      setPack(validated.data);
+      onPackChange(validated.data);
+      resetForm();
     } catch (err) {
       setPackError(err instanceof Error ? err.message : 'Failed to parse rule pack JSON');
     }
   };
 
+  const startEditRule = (rule: Rule) => {
+    setBuilderError(null);
+    setEditingRuleId(rule.id);
+    setRuleNameInput(rule.name);
+    setNewOp(rule.operator);
+    setNewSeverity(rule.severity);
+    const col = rule.columns[0] ?? schema[0]?.name ?? '';
+    setNewCol(col);
+    setMinStr(rule.params.min !== undefined ? String(rule.params.min) : '');
+    setMaxStr(rule.params.max !== undefined ? String(rule.params.max) : '');
+    setToleranceStr(rule.params.tolerance ?? '0.01');
+    if (rule.operator === 'regex') {
+      setNewParam(rule.params.pattern ?? '');
+    } else if (rule.operator === 'accepted_values') {
+      setNewParam((rule.params.values ?? []).join(', '));
+    } else if (rule.operator === 'cross_column_expression') {
+      setNewParam(rule.params.expression ?? '');
+    } else {
+      setNewParam('');
+    }
+    if (rule.operator === 'functional_dependency') {
+      setNewCol(rule.params.determinantColumns?.[0] ?? col);
+      setDependentCol(rule.params.dependentColumn ?? schema[1]?.name ?? col);
+    }
+  };
+
   const duplicateRule = (rule: Rule) => {
-    setPack((prev) => ({
-      ...prev,
+    onPackChange({
+      ...pack,
       isSyntheticStarter: false,
       rules: [
-        ...prev.rules,
+        ...pack.rules,
         {
           ...structuredClone(rule),
-          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: createUniqueRuleId(),
           name: `${rule.name} (Copy)`,
         },
       ],
-    }));
+    });
   };
 
   const deleteRule = (ruleId: string) => {
-    setPack((prev) => ({
-      ...prev,
+    const idx = pack.rules.findIndex((r) => r.id === ruleId);
+    if (idx === -1) return;
+    const deleted = pack.rules[idx]!;
+    setLastDeleted({ rule: deleted, index: idx });
+    if (editingRuleId === ruleId) resetForm();
+    onPackChange({
+      ...pack,
       isSyntheticStarter: false,
-      rules: prev.rules.filter((r) => r.id !== ruleId),
-    }));
+      rules: pack.rules.filter((r) => r.id !== ruleId),
+    });
+  };
+
+  const undoDelete = () => {
+    if (!lastDeleted) return;
+    const nextRules = [...pack.rules];
+    nextRules.splice(Math.min(lastDeleted.index, nextRules.length), 0, lastDeleted.rule);
+    onPackChange({
+      ...pack,
+      isSyntheticStarter: false,
+      rules: nextRules,
+    });
+    setLastDeleted(null);
   };
 
   const toggleRule = (ruleId: string) => {
-    setPack((prev) => ({
-      ...prev,
-      rules: prev.rules.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r)),
-    }));
+    onPackChange({
+      ...pack,
+      rules: pack.rules.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r)),
+    });
   };
 
-  const addCustomRule = (e: React.FormEvent) => {
+  const handleSubmitRule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCol) return;
-    const params: Rule['params'] = {};
-    if (newOp === 'regex' && newParam) params.pattern = newParam;
-    if (newOp === 'numeric_range' && newParam) {
-      const [minS, maxS] = newParam.split(',').map((s) => s.trim());
-      if (minS !== undefined && minS !== '' && !Number.isNaN(Number(minS))) params.min = Number(minS);
-      if (maxS !== undefined && maxS !== '' && !Number.isNaN(Number(maxS))) params.max = Number(maxS);
+    const draft = validateRuleDraft({
+      operator: newOp,
+      primaryColumn: newCol,
+      schema,
+      minStr,
+      maxStr,
+      paramText: newParam,
+      dependentColumn: dependentCol,
+      toleranceStr,
+    });
+
+    if (!draft.valid) {
+      setBuilderError(draft.error ?? 'Invalid rule configuration.');
+      return;
     }
-    if (newOp === 'accepted_values' && newParam) {
-      params.values = newParam.split(',').map((s) => s.trim()).filter(Boolean);
-    }
-    if (newOp === 'type_check') {
-      const colObj = schema.find((c) => c.name === newCol);
-      params.targetType = colObj?.logicalType ?? 'string';
-    }
-    let ruleColumns: string[] = [newCol];
-    if (newOp === 'cross_column_expression' && newParam) {
-      params.expression = newParam;
-      params.tolerance = '0.01';
-      try {
-        const exprCols = Array.from(collectExpressionColumns(parseExpression(newParam)));
-        if (exprCols.length > 0) ruleColumns = exprCols;
-      } catch {
-        // Let rule engine report parse error on execution
-      }
-    }
-    if (newOp === 'functional_dependency' && newParam) {
-      params.determinantColumns = [newCol];
-      params.dependentColumn = newParam.trim();
-      ruleColumns = [newCol, newParam.trim()];
+
+    setBuilderError(null);
+    const trimmedName = ruleNameInput.trim();
+
+    if (editingRuleId) {
+      onPackChange({
+        ...pack,
+        isSyntheticStarter: false,
+        rules: pack.rules.map((r) =>
+          r.id === editingRuleId
+            ? {
+                ...r,
+                name: trimmedName || draft.defaultName,
+                columns: draft.columns,
+                operator: newOp,
+                params: draft.params,
+                severity: newSeverity,
+              }
+            : r,
+        ),
+      });
+      resetForm();
+      return;
     }
 
     const rule: Rule = {
-      id: `custom-${Date.now()}`,
-      name: `${ruleColumns.join(', ')}: ${newOp}`,
+      id: createUniqueRuleId(),
+      name: trimmedName || draft.defaultName,
       description: 'User-defined rule',
-      columns: ruleColumns,
+      columns: draft.columns,
       operator: newOp,
-      params,
+      params: draft.params,
       severity: newSeverity,
       nullPolicy: 'fail_on_null',
       enabled: true,
@@ -301,16 +347,34 @@ export function RulesAndScorecardPanel({
       version: '1.0.0',
     };
 
-    setPack((prev) => ({
-      ...prev,
+    onPackChange({
+      ...pack,
       isSyntheticStarter: false,
-      rules: [...prev.rules, rule],
-    }));
-    setNewParam('');
+      rules: [...pack.rules, rule],
+    });
+    resetForm();
   };
 
   return (
     <div className="space-y-6">
+      {datasetChangeNotice ? (
+        <Alert tone="info" title="Session Rules Retained for New Dataset">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{datasetChangeNotice}</span>
+            <div className="flex items-center gap-2">
+              {onDismissDatasetNotice ? (
+                <Button variant="secondary" size="sm" onClick={onDismissDatasetNotice}>
+                  Keep Current Rules
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="sm" onClick={onResetPackToDefault}>
+                Reset to Default Pack
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
+
       {/* Rule Pack Controls */}
       <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -371,6 +435,25 @@ export function RulesAndScorecardPanel({
           </Button>
         </div>
 
+        {pendingPackReplace ? (
+          <Alert tone="warning" title="Confirm Rule Pack Replacement">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                Switching to <strong>{pendingPackReplace.name}</strong> will replace your{' '}
+                {pack.rules.length} current rule(s).
+              </span>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={confirmPackReplace}>
+                  Confirm Replace
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setPendingPackReplace(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </Alert>
+        ) : null}
+
         {packError ? (
           <Alert tone="danger" title="Rule Pack Error">
             {packError}
@@ -385,11 +468,47 @@ export function RulesAndScorecardPanel({
           </Alert>
         ) : null}
 
-        {/* Add Custom Rule */}
-        <form onSubmit={addCustomRule} className="flex flex-wrap items-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
+        {lastDeleted ? (
+          <Alert tone="info" title="Rule Deleted">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                Removed <strong>{lastDeleted.rule.name}</strong>.
+              </span>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={undoDelete}>
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden={true} />
+                  <span>Undo Delete</span>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setLastDeleted(null)}>
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          </Alert>
+        ) : null}
+
+        {/* Add / Edit Custom Rule */}
+        <form
+          onSubmit={handleSubmitRule}
+          className="flex flex-wrap items-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]"
+        >
+          <div className="space-y-1 min-w-[160px]">
+            <label htmlFor="rule-name" className="block text-[11px] text-[var(--color-text-muted)]">
+              Rule Name (optional)
+            </label>
+            <input
+              id="rule-name"
+              type="text"
+              value={ruleNameInput}
+              onChange={(e) => setRuleNameInput(e.target.value)}
+              placeholder="Auto-generated if blank"
+              className="w-full px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+            />
+          </div>
+
           <div className="space-y-1">
             <label htmlFor="rule-col" className="block text-[11px] text-[var(--color-text-muted)]">
-              Column
+              {newOp === 'functional_dependency' ? 'Determinant (A)' : 'Column'}
             </label>
             <select
               id="rule-col"
@@ -412,7 +531,10 @@ export function RulesAndScorecardPanel({
             <select
               id="rule-op"
               value={newOp}
-              onChange={(e) => setNewOp(e.target.value as RuleOperator)}
+              onChange={(e) => {
+                setNewOp(e.target.value as RuleOperator);
+                setBuilderError(null);
+              }}
               className="px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
             >
               {SIMPLE_OPERATORS.map((op) => (
@@ -440,22 +562,72 @@ export function RulesAndScorecardPanel({
             </select>
           </div>
 
+          {newOp === 'numeric_range' ? (
+            <>
+              <div className="space-y-1 w-28">
+                <label htmlFor="rule-min" className="block text-[11px] text-[var(--color-text-muted)]">
+                  Minimum
+                </label>
+                <input
+                  id="rule-min"
+                  type="number"
+                  step="any"
+                  value={minStr}
+                  onChange={(e) => setMinStr(e.target.value)}
+                  placeholder="e.g. 0"
+                  className="w-full px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+                />
+              </div>
+              <div className="space-y-1 w-28">
+                <label htmlFor="rule-max" className="block text-[11px] text-[var(--color-text-muted)]">
+                  Maximum
+                </label>
+                <input
+                  id="rule-max"
+                  type="number"
+                  step="any"
+                  value={maxStr}
+                  onChange={(e) => setMaxStr(e.target.value)}
+                  placeholder="e.g. 1000"
+                  className="w-full px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+                />
+              </div>
+            </>
+          ) : null}
+
+          {newOp === 'functional_dependency' ? (
+            <div className="space-y-1">
+              <label
+                htmlFor="rule-dependent-col"
+                className="block text-[11px] text-[var(--color-text-muted)]"
+              >
+                Dependent (B)
+              </label>
+              <select
+                id="rule-dependent-col"
+                value={dependentCol}
+                onChange={(e) => setDependentCol(e.target.value)}
+                className="px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+              >
+                {schema.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
           {newOp === 'regex' ||
-          newOp === 'numeric_range' ||
           newOp === 'accepted_values' ||
-          newOp === 'cross_column_expression' ||
-          newOp === 'functional_dependency' ? (
-            <div className="space-y-1 flex-1 min-w-[200px]">
+          newOp === 'cross_column_expression' ? (
+            <div className="space-y-1 flex-1 min-w-[220px]">
               <label htmlFor="rule-param" className="block text-[11px] text-[var(--color-text-muted)]">
                 {newOp === 'regex'
                   ? 'Pattern'
-                  : newOp === 'numeric_range'
-                    ? 'Min, Max (e.g. 0, 100)'
-                    : newOp === 'accepted_values'
-                      ? 'Values (comma-separated)'
-                      : newOp === 'cross_column_expression'
-                        ? 'Expression (e.g. Total == Qty * Price)'
-                        : 'Dependent Column (B in A -> B)'}
+                  : newOp === 'accepted_values'
+                    ? 'Values (comma-separated)'
+                    : 'Expression (e.g. Total == Qty * Price)'}
               </label>
               <input
                 id="rule-param"
@@ -465,20 +637,63 @@ export function RulesAndScorecardPanel({
                 placeholder={
                   newOp === 'cross_column_expression'
                     ? 'e.g. Total_Amount == Quantity * Unit_Price'
-                    : newOp === 'functional_dependency'
-                      ? 'e.g. Product_Name'
-                      : ''
+                    : newOp === 'regex'
+                      ? 'e.g. ^[A-Z]{2}-\\d+$'
+                      : 'e.g. USD, EUR, INR'
                 }
                 className="w-full px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
               />
             </div>
           ) : null}
 
-          <Button type="submit" variant="secondary" size="sm">
-            <Plus className="w-3.5 h-3.5" aria-hidden={true} />
-            <span>Add Rule</span>
-          </Button>
+          {newOp === 'cross_column_expression' ? (
+            <div className="space-y-1 w-24">
+              <label
+                htmlFor="rule-tolerance"
+                className="block text-[11px] text-[var(--color-text-muted)]"
+              >
+                Tolerance
+              </label>
+              <input
+                id="rule-tolerance"
+                type="number"
+                step="any"
+                min="0"
+                value={toleranceStr}
+                onChange={(e) => setToleranceStr(e.target.value)}
+                className="w-full px-2 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
+              />
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-2">
+            <Button type="submit" variant="secondary" size="sm">
+              {editingRuleId ? (
+                <>
+                  <Save className="w-3.5 h-3.5" aria-hidden={true} />
+                  <span>Save Rule</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" aria-hidden={true} />
+                  <span>Add Rule</span>
+                </>
+              )}
+            </Button>
+            {editingRuleId ? (
+              <Button type="button" variant="ghost" size="sm" onClick={resetForm}>
+                <X className="w-3.5 h-3.5" aria-hidden={true} />
+                <span>Cancel</span>
+              </Button>
+            ) : null}
+          </div>
         </form>
+
+        {builderError ? (
+          <Alert tone="danger" title="Invalid Rule Configuration">
+            {builderError}
+          </Alert>
+        ) : null}
 
         {/* Rule List */}
         <div className="overflow-x-auto">
@@ -489,6 +704,7 @@ export function RulesAndScorecardPanel({
                 <th className="px-2 py-1.5">Rule</th>
                 <th className="px-2 py-1.5">Columns</th>
                 <th className="px-2 py-1.5">Operator</th>
+                <th className="px-2 py-1.5">Parameters</th>
                 <th className="px-2 py-1.5">Severity</th>
                 <th className="px-2 py-1.5">Compatibility</th>
                 <th className="px-2 py-1.5 text-right">Actions</th>
@@ -497,7 +713,7 @@ export function RulesAndScorecardPanel({
             <tbody>
               {pack.rules.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-3 py-4 text-center text-[var(--color-text-muted)]">
+                  <td colSpan={8} className="px-3 py-4 text-center text-[var(--color-text-muted)]">
                     No rules in this pack yet. Add a custom rule above, import a JSON pack, or
                     select a starter pack.
                   </td>
@@ -526,12 +742,24 @@ export function RulesAndScorecardPanel({
                       <td className="px-2 py-1.5 font-medium">{r.name}</td>
                       <td className="px-2 py-1.5 font-mono">{r.columns.join(', ') || 'dataset'}</td>
                       <td className="px-2 py-1.5 font-mono">{r.operator}</td>
+                      <td className="px-2 py-1.5 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                        {formatRuleParameters(r)}
+                      </td>
                       <td className="px-2 py-1.5 font-mono">{r.severity}</td>
                       <td className="px-2 py-1.5">
                         <Status tone={compatTone} label={compat?.status ?? 'Compatible'} />
                       </td>
                       <td className="px-2 py-1.5 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditRule(r)}
+                            aria-label={`Edit ${r.name}`}
+                            title="Edit rule"
+                            className="p-1 rounded hover:bg-[var(--color-bg-muted)] text-[var(--color-text-secondary)]"
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden={true} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => duplicateRule(r)}
@@ -561,14 +789,31 @@ export function RulesAndScorecardPanel({
         </div>
       </div>
 
-      {/* Quality Scorecard */}
-      {!scorecard ? (
+      {/* Validation Lifecycle & Quality Scorecard */}
+      {validationState === 'running' ? (
+        <Alert tone="info" title="Validation Running">
+          Evaluating {pack.rules.filter((r) => r.enabled).length} active rule(s) across the full
+          dataset in the local Web Worker...
+        </Alert>
+      ) : validationState === 'failed' ? (
+        <Alert tone="danger" title="Validation Failed">
+          {validationError || 'Rule validation did not complete.'} Your configured rules have been
+          preserved.
+        </Alert>
+      ) : validationState === 'stale' ? (
+        <Alert tone="warning" title="Validation Results Stale — Re-run Required">
+          Rule configuration or schema changed after the previous run. Click Run Rules to compute an
+          updated Quality Score. Previous results are hidden so stale scores are never presented as
+          current.
+        </Alert>
+      ) : !scorecard ? (
         <Alert tone="info" title="Quality Score: Not Assessed">
           No validation rule pack has been executed on this dataset yet. Profiling alone does not
           generate a quality score — add or select compatible rules above and click Run Rules.
         </Alert>
       ) : null}
-      {scorecard ? (
+
+      {validationState === 'completed' && scorecard ? (
         <div className="space-y-4">
           {scorecard.releaseBlocked ? (
             <div
@@ -646,7 +891,7 @@ export function RulesAndScorecardPanel({
       ) : null}
 
       {/* Immutable Run Results */}
-      {runSnapshot ? (
+      {validationState === 'completed' && runSnapshot ? (
         <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[var(--color-bg-muted)] border-b border-[var(--color-border)]">

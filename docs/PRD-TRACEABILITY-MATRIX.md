@@ -16,3 +16,5 @@
 | Alpha.3 Rule Compatibility & Builder | `assessRuleCompatibility`, `applySafeMapping`, AST/FD params, `Not Assessed` (`RulesAndScorecardPanel.tsx`) | `apps/web/tests/alpha3-integrity.spec.ts` | Implemented |
 | Alpha.3 Evidence PDF & Dynamic Version | Sequential sections, `wrapText()`, Precision Blue palette, `package.json` version (`pdf.ts`, `ReportsPanel.tsx`, `cli.ts`) | `packages/reports/src/__tests__/reports.test.ts`, `alpha3-integrity.spec.ts` | Implemented |
 | Alpha.3 Reconciliation & Schema Portability | `aggregateDiffs` display, mismatch CSV export, baseline JSON import/export (`ReconciliationPanel.tsx`, `SchemaContractPanel.tsx`) | Typecheck + Build | Implemented |
+| P0 Rule State Persistence & Lifecycle | Session-lifted `rulePack`, `validationState`, dataset-change retention, `hidden` tab retention (`WorkspacePage.tsx`) | `apps/web/tests/rule-state-persistence.spec.ts` | Verified complete |
+| Rule Builder Integrity & Bounds | `validateRuleDraft`, `createUniqueRuleId`, separate min/max, Edit/Duplicate/Undo Delete (`rulePackHelpers.ts`, `RulesAndScorecardPanel.tsx`) | `rulePackHelpers.test.ts`, `rule-state-persistence.spec.ts` | Verified complete |

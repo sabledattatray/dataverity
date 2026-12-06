@@ -15,9 +15,15 @@ import {
   type ReconcileResult,
   type RulePack,
   type RunSnapshot,
+  type SchemaBaseline,
+  type SchemaDiffResult,
 } from '@dataverity/contracts';
 import { serializeRowsToCsv } from '@dataverity/engine';
-import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@dataverity/fixtures';
+import { RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
+import {
+  EMPTY_CUSTOM_PACK,
+  selectDefaultRulePackForSchema,
+} from '../utils/rulePackHelpers.js';
 import { Alert, Badge, BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
 import { ReportsPanel } from '../components/ReportsPanel.js';
@@ -47,9 +53,17 @@ export function WorkspacePage() {
   const [parsed, setParsed] = useState<ParsedTable | null>(null);
   const [schemaOverrides, setSchemaOverrides] = useState<Column[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [rulePack, setRulePack] = useState<RulePack>(() => structuredClone(EMPTY_CUSTOM_PACK));
+  const [validationState, setValidationState] = useState<
+    'not_assessed' | 'running' | 'completed' | 'stale' | 'failed'
+  >('not_assessed');
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [datasetChangeNotice, setDatasetChangeNotice] = useState<string | null>(null);
   const [runSnapshot, setRunSnapshot] = useState<RunSnapshot | null>(null);
   const [scorecard, setScorecard] = useState<QualityScorecard | null>(null);
   const [reconcileResult, setReconcileResult] = useState<ReconcileResult | null>(null);
+  const [schemaBaseline, setSchemaBaseline] = useState<SchemaBaseline | null>(null);
+  const [schemaDiff, setSchemaDiff] = useState<SchemaDiffResult | null>(null);
   const [projects, setProjects] = useState<ProjectMetadata[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
   const [activeTab, setActiveTab] = useState<
@@ -151,6 +165,18 @@ export function WorkspacePage() {
         setProfile(null);
         setRunSnapshot(null);
         setScorecard(null);
+        setValidationError(null);
+        setValidationState('not_assessed');
+        setRulePack((prev) => {
+          if (prev.rules.length > 0) {
+            setDatasetChangeNotice(
+              `Retained ${prev.rules.length} existing rule(s) from your session and revalidated compatibility against "${name}".`,
+            );
+            return prev;
+          }
+          setDatasetChangeNotice(null);
+          return selectDefaultRulePackForSchema(table.schema);
+        });
         setSelectedRow(null);
         setStage('preview');
       } catch (err) {
@@ -202,6 +228,18 @@ export function WorkspacePage() {
         setProfile(null);
         setRunSnapshot(null);
         setScorecard(null);
+        setValidationError(null);
+        setValidationState('not_assessed');
+        setRulePack((prev) => {
+          if (prev.rules.length > 0) {
+            setDatasetChangeNotice(
+              `Retained ${prev.rules.length} existing rule(s) from your session and revalidated compatibility against "${file.name}".`,
+            );
+            return prev;
+          }
+          setDatasetChangeNotice(null);
+          return selectDefaultRulePackForSchema(table.schema);
+        });
         setSelectedRow(null);
         setStage('preview');
         return;
@@ -219,6 +257,9 @@ export function WorkspacePage() {
     setSchemaOverrides((prev) =>
       prev.map((c) => (c.id === colId ? { ...c, logicalType: nextType } : c))
     );
+    if (runSnapshot || scorecard) {
+      setValidationState('stale');
+    }
   };
 
   const runProfile = async (overrideLimit?: number | 'exact') => {
@@ -280,9 +321,36 @@ export function WorkspacePage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleRulePackChange = useCallback(
+    (nextPack: RulePack) => {
+      setRulePack(nextPack);
+      setValidationError(null);
+      if (
+        runSnapshot !== null ||
+        scorecard !== null ||
+        validationState === 'completed' ||
+        validationState === 'failed'
+      ) {
+        setValidationState('stale');
+      }
+    },
+    [runSnapshot, scorecard, validationState],
+  );
+
+  const handleResetRulePackToDefault = useCallback(() => {
+    setRulePack(selectDefaultRulePackForSchema(schemaOverrides));
+    setRunSnapshot(null);
+    setScorecard(null);
+    setValidationError(null);
+    setValidationState('not_assessed');
+    setDatasetChangeNotice(null);
+  }, [schemaOverrides]);
+
   const handleRunRulePack = async (pack: RulePack) => {
     if (!parsed || !profile) return;
     setErrorMsg(null);
+    setValidationError(null);
+    setValidationState('running');
     setBusyPhase('Evaluating rules in Web Worker...');
     try {
       const res = await runWorkerJob<{ run: RunSnapshot; scorecard: QualityScorecard }>(
@@ -298,8 +366,12 @@ export function WorkspacePage() {
       );
       setRunSnapshot(res.run);
       setScorecard(res.scorecard);
+      setValidationState('completed');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Rule execution failed.');
+      const msg = err instanceof Error ? err.message : 'Rule execution failed.';
+      setErrorMsg(msg);
+      setValidationError(msg);
+      setValidationState('failed');
     }
   };
 
@@ -361,10 +433,10 @@ export function WorkspacePage() {
       project: proj,
       datasets: [],
       profiles: profile ? [profile] : [],
-      rulePacks: [],
+      rulePacks: rulePack.rules.length > 0 ? [rulePack] : [],
       runs: runSnapshot ? [runSnapshot] : [],
       reconciliations: reconcileResult ? [reconcileResult] : [],
-      schemaBaselines: [],
+      schemaBaselines: schemaBaseline ? [schemaBaseline] : [],
     });
     const blob = new Blob([JSON.stringify(manifest, null, 2)], {
       type: 'application/json',
@@ -409,7 +481,12 @@ export function WorkspacePage() {
     setProfile(null);
     setRunSnapshot(null);
     setScorecard(null);
+    setValidationError(null);
+    setValidationState('not_assessed');
+    setDatasetChangeNotice(null);
     setReconcileResult(null);
+    setSchemaBaseline(null);
+    setSchemaDiff(null);
     setRawTextCache(null);
     setErrorMsg(null);
     setSelectedRow(null);
@@ -1047,15 +1124,24 @@ export function WorkspacePage() {
                 </div>
               </div>
               );
-            })() : activeTab === 'rules' ? (
+            })() : null}
+            <div className={activeTab === 'rules' ? '' : 'hidden'}>
               <RulesAndScorecardPanel
                 schema={schemaOverrides}
+                pack={rulePack}
+                onPackChange={handleRulePackChange}
+                onResetPackToDefault={handleResetRulePackToDefault}
+                validationState={validationState}
+                validationError={validationError}
+                datasetChangeNotice={datasetChangeNotice}
+                onDismissDatasetNotice={() => setDatasetChangeNotice(null)}
                 onRunRulePack={handleRunRulePack}
-                runSnapshot={runSnapshot}
-                scorecard={scorecard}
+                runSnapshot={validationState === 'completed' ? runSnapshot : null}
+                scorecard={validationState === 'completed' ? scorecard : null}
                 busy={Boolean(busyPhase)}
               />
-            ) : activeTab === 'reconcile' ? (
+            </div>
+            <div className={activeTab === 'reconcile' ? '' : 'hidden'}>
               <ReconciliationPanel
                 sourceName={datasetName}
                 sourceSchema={schemaOverrides}
@@ -1063,22 +1149,27 @@ export function WorkspacePage() {
                 result={reconcileResult}
                 busy={Boolean(busyPhase)}
               />
-            ) : activeTab === 'schema' ? (
+            </div>
+            {activeTab === 'schema' ? (
               <SchemaContractPanel
                 datasetName={datasetName}
                 currentColumns={schemaOverrides}
-                rules={STARTER_RULE_PACKS[0]!.rules}
+                rules={rulePack.rules}
+                baseline={schemaBaseline}
+                diff={schemaDiff}
+                onBaselineChange={setSchemaBaseline}
+                onDiffChange={setSchemaDiff}
               />
             ) : activeTab === 'reports' ? (
               <ReportsPanel
                 datasetName={datasetName}
                 datasetFingerprint={parsed.fingerprint}
                 profile={profile}
-                runSnapshot={runSnapshot}
-                scorecard={scorecard}
+                runSnapshot={validationState === 'completed' ? runSnapshot : null}
+                scorecard={validationState === 'completed' ? scorecard : null}
                 reconciliation={reconcileResult}
               />
-            ) : (
+            ) : activeTab === 'explorer' ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
@@ -1129,7 +1220,7 @@ export function WorkspacePage() {
                   </div>
                 ) : null}
               </div>
-            )}
+            ) : null}
           </section>
         ) : null}
       </div>
