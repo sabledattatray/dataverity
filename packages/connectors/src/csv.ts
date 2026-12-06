@@ -9,6 +9,8 @@ export interface ParsedTable {
   schema: Column[];
   acceptedCount: number;
   rejectedCount: number;
+  skippedCount?: number;
+  totalLogicalRecords?: number;
   rejectedSamples: RejectedRowRef[];
   detectedDelimiter: string;
   fingerprint: string;
@@ -164,7 +166,14 @@ export async function parseCsvText(
   }
 
   const nullTokens = config.nullTokens ?? ['', 'NULL', 'null', 'NA', 'N/A', 'NaN'];
-  const schema = inferSchema(rawHeaders, acceptedRows.slice(0, 500), nullTokens);
+  const inspectLimit = Math.min(acceptedRows.length, 10_000);
+  const inferenceScope = acceptedRows.length <= 10_000 ? 'full' : 'sample';
+  const schema = inferSchema(
+    rawHeaders,
+    acceptedRows.slice(0, inspectLimit),
+    nullTokens,
+    inferenceScope
+  );
   const fingerprint = await computeFingerprint(text);
 
   return {
@@ -173,6 +182,8 @@ export async function parseCsvText(
     schema,
     acceptedCount: acceptedRows.length,
     rejectedCount,
+    skippedCount: 0,
+    totalLogicalRecords: acceptedRows.length + rejectedCount,
     rejectedSamples,
     detectedDelimiter: parsed.meta.delimiter || ',',
     fingerprint,

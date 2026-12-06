@@ -14,6 +14,11 @@ import type {
 } from '@dataverity/contracts';
 import { ENGINE_VERSION } from '../profiler.js';
 import { selectEvaluatedRows } from '../sampling.js';
+import {
+  collectExpressionColumns,
+  evaluateExpressionAst,
+  parseExpression,
+} from './expression.js';
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -43,6 +48,8 @@ function defaultDimensionForOperator(op: Rule['operator']): QualityDimensionName
     case 'duplicate_rows':
       return 'uniqueness';
     case 'cross_column_comparison':
+    case 'cross_column_expression':
+    case 'functional_dependency':
     case 'foreign_key':
     case 'aggregate_reconciliation':
       return 'consistency';
@@ -76,7 +83,9 @@ function matchesLogicalType(raw: string, target: LogicalType): boolean {
     return /^[+-]?\d+$/.test(trimmed);
   }
   if (target === 'decimal') {
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(trimmed);
+    return (
+      /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed) && Number.isFinite(Number(trimmed))
+    );
   }
   if (target === 'boolean') {
     return ['true', 'false', '0', '1', 'yes', 'no'].includes(trimmed.toLowerCase());
@@ -131,9 +140,10 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
 
   const nullSet = new Set(input.nullTokens ?? ['', 'NULL', 'null', 'NA', 'N/A', 'NaN']);
   const maxSamples = input.maxFailureSamples ?? 25;
+  // P0 Fix: Business-rule validation defaults to 100% of rows unless explicitly sampled (PRD §22)
   const { evaluatedRows, sampling } = selectEvaluatedRows(
     input.rows,
-    input.sampleLimit ?? 100_000,
+    input.sampleLimit ?? input.rows.length,
     input.seed ?? 20261204
   );
 
@@ -141,6 +151,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
   input.schema.forEach((c, idx) => colIndexMap.set(c.name, idx));
 
   const results: RuleResult[] = [];
+  const affectedRowsSet = new Set<number>();
+  let totalViolationEvents = 0;
   let cancelled = false;
 
   for (const rule of input.rulePack.rules) {
@@ -230,6 +242,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         if (prev === 1) dupGroups++;
         if (prev >= 1) {
           excessRows++;
+          affectedRowsSet.add(i + 1);
+          totalViolationEvents++;
           if (failureSamples.length < maxSamples) {
             failureSamples.push({
               rowNumber: i + 1,
@@ -259,6 +273,227 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         reason: ok
           ? `${dupGroups} duplicate row group(s) within limit ${maxDupGroups}.`
           : `${dupGroups} duplicate row group(s) (${excessRows} excess rows) exceed limit ${maxDupGroups}.`,
+        failureSamples,
+      });
+      continue;
+    }
+
+    // Safe AST Cross-Column Expression Validation (PRD §25)
+    if (rule.operator === 'cross_column_expression') {
+      const exprText = rule.params.expression?.trim();
+      if (!exprText) {
+        results.push(makeError('cross_column_expression requires expression parameter.'));
+        continue;
+      }
+      let ast;
+      try {
+        ast = parseExpression(exprText);
+      } catch (err) {
+        results.push(makeError(err instanceof Error ? err.message : 'Invalid expression syntax.'));
+        continue;
+      }
+      const refCols = Array.from(collectExpressionColumns(ast));
+      const missing = refCols.filter((c) => !colIndexMap.has(c));
+      if (missing.length > 0) {
+        results.push(makeError(`Expression references unknown column(s): ${missing.join(', ')}.`));
+        continue;
+      }
+      let tolDec: Decimal;
+      try {
+        tolDec = new Decimal(rule.params.tolerance ?? '0');
+      } catch {
+        results.push(makeError('Invalid tolerance decimal in cross_column_expression.'));
+        continue;
+      }
+
+      let evaluatedCount = 0;
+      let passedCount = 0;
+      let failedCount = 0;
+      let skippedCount = 0;
+      const failureSamples: FailureSample[] = [];
+
+      for (let rIdx = 0; rIdx < evaluatedRows.length; rIdx++) {
+        const row = evaluatedRows[rIdx]!;
+        const rowMap: Record<string, string> = {};
+        for (const colName of refCols) {
+          rowMap[colName] = row[colIndexMap.get(colName)!] ?? '';
+        }
+        try {
+          const val = evaluateExpressionAst(ast, rowMap, nullSet, tolDec);
+          if (val === null) {
+            if (rule.nullPolicy === 'ignore_null') {
+              skippedCount++;
+              continue;
+            }
+            evaluatedCount++;
+            if (rule.nullPolicy === 'pass_on_null') {
+              passedCount++;
+            } else {
+              failedCount++;
+              affectedRowsSet.add(rIdx + 1);
+              totalViolationEvents++;
+              if (failureSamples.length < maxSamples) {
+                failureSamples.push({
+                  rowNumber: rIdx + 1,
+                  values: rowMap,
+                  reason: 'Null value in expression under fail_on_null policy.',
+                });
+              }
+            }
+            continue;
+          }
+          evaluatedCount++;
+          if (val === true) {
+            passedCount++;
+          } else {
+            failedCount++;
+            affectedRowsSet.add(rIdx + 1);
+            totalViolationEvents++;
+            if (failureSamples.length < maxSamples) {
+              failureSamples.push({
+                rowNumber: rIdx + 1,
+                values: rowMap,
+                reason: `Expression "${exprText}" evaluated to false.`,
+              });
+            }
+          }
+        } catch (err) {
+          evaluatedCount++;
+          failedCount++;
+          affectedRowsSet.add(rIdx + 1);
+          totalViolationEvents++;
+          if (failureSamples.length < maxSamples) {
+            failureSamples.push({
+              rowNumber: rIdx + 1,
+              values: rowMap,
+              reason: err instanceof Error ? err.message : 'Expression evaluation error.',
+            });
+          }
+        }
+      }
+
+      const { passed, failureRate } = evaluateThreshold(failedCount, evaluatedCount, rule);
+      results.push({
+        ruleId: rule.id,
+        ruleName: rule.name,
+        ruleVersion: rule.version,
+        operator: rule.operator,
+        severity: rule.severity,
+        dimension,
+        status: passed ? 'PASS' : 'FAIL',
+        evaluatedCount,
+        passedCount,
+        failedCount,
+        skippedCount,
+        failureRate,
+        durationMs: Number((performance.now() - rStart).toFixed(2)),
+        reason: passed
+          ? `Expression passed (${passedCount}/${evaluatedCount} evaluated).`
+          : `Expression failed (${failedCount}/${evaluatedCount} evaluated).`,
+        failureSamples,
+      });
+      continue;
+    }
+
+    // Functional Dependency Validation: Determinant(s) -> Dependent (PRD §28)
+    if (rule.operator === 'functional_dependency') {
+      const detCols = rule.params.determinantColumns?.length
+        ? rule.params.determinantColumns
+        : rule.columns.slice(0, -1);
+      const depCol = rule.params.dependentColumn ?? rule.columns[rule.columns.length - 1];
+      if (detCols.length === 0 || !depCol) {
+        results.push(makeError('functional_dependency requires determinantColumns and dependentColumn.'));
+        continue;
+      }
+      const detIdxs = detCols.map((c) => colIndexMap.get(c));
+      const depIdx = colIndexMap.get(depCol);
+      if (detIdxs.some((i) => i === undefined) || depIdx === undefined) {
+        results.push(makeError('functional_dependency references missing column(s).'));
+        continue;
+      }
+
+      const groups = new Map<string, Map<string, number[]>>();
+      let evaluatedCount = 0;
+      let skippedCount = 0;
+
+      for (let rIdx = 0; rIdx < evaluatedRows.length; rIdx++) {
+        const row = evaluatedRows[rIdx]!;
+        const detVals = detIdxs.map((ci) => row[ci!] ?? '');
+        const depVal = row[depIdx] ?? '';
+        if (detVals.some((v) => isNullCell(v, nullSet)) || isNullCell(depVal, nullSet)) {
+          skippedCount++;
+          continue;
+        }
+        evaluatedCount++;
+        const detKey = JSON.stringify(detVals);
+        let depMap = groups.get(detKey);
+        if (!depMap) {
+          depMap = new Map<string, number[]>();
+          groups.set(detKey, depMap);
+        }
+        const rowsForDep = depMap.get(depVal) ?? [];
+        rowsForDep.push(rIdx);
+        depMap.set(depVal, rowsForDep);
+      }
+
+      let failedCount = 0;
+      let conflictingGroups = 0;
+      const failureSamples: FailureSample[] = [];
+
+      for (const [detKey, depMap] of groups.entries()) {
+        if (depMap.size > 1) {
+          conflictingGroups++;
+          const observedValues = Array.from(depMap.keys()).slice(0, 4).join(', ');
+          // All rows in conflicting groups beyond the dominant value count as conflicts
+          let maxGroupSize = 0;
+          let groupTotal = 0;
+          for (const idxs of depMap.values()) {
+            groupTotal += idxs.length;
+            if (idxs.length > maxGroupSize) maxGroupSize = idxs.length;
+          }
+          const conflictRowsInGroup = groupTotal - maxGroupSize;
+          failedCount += conflictRowsInGroup;
+
+          for (const idxs of depMap.values()) {
+            if (idxs.length === maxGroupSize) continue;
+            for (const rIdx of idxs) {
+              affectedRowsSet.add(rIdx + 1);
+              totalViolationEvents++;
+              if (failureSamples.length < maxSamples) {
+                const row = evaluatedRows[rIdx]!;
+                failureSamples.push({
+                  rowNumber: rIdx + 1,
+                  values: {
+                    determinant: detKey,
+                    [depCol]: row[depIdx] ?? '',
+                  },
+                  reason: `Functional dependency ${detCols.join('+')} -> ${depCol} conflict (observed: ${observedValues}).`,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      const passedCount = Math.max(0, evaluatedCount - failedCount);
+      const { passed, failureRate } = evaluateThreshold(failedCount, evaluatedCount, rule);
+      results.push({
+        ruleId: rule.id,
+        ruleName: rule.name,
+        ruleVersion: rule.version,
+        operator: rule.operator,
+        severity: rule.severity,
+        dimension,
+        status: passed ? 'PASS' : 'FAIL',
+        evaluatedCount,
+        passedCount,
+        failedCount,
+        skippedCount,
+        failureRate,
+        durationMs: Number((performance.now() - rStart).toFixed(2)),
+        reason: passed
+          ? `Dependency ${detCols.join('+')} -> ${depCol} held across ${groups.size} determinant group(s).`
+          : `${conflictingGroups} conflicting determinant group(s) (${failedCount} conflicting rows) for ${detCols.join('+')} -> ${depCol}.`,
         failureSamples,
       });
       continue;
@@ -619,6 +854,23 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
           if (isNullCell(otherRaw, nullSet)) {
             rowPassed = false;
             failReason = `Comparison target ${rule.params.otherColumn} is null.`;
+          } else if (isValidIsoDate(raw.trim()) && isValidIsoDate(otherRaw.trim())) {
+            const aDate = raw.trim();
+            const bDate = otherRaw.trim();
+            const op = rule.params.comparisonOp!;
+            rowPassed =
+              op === 'eq'
+                ? aDate === bDate
+                : op === 'neq'
+                  ? aDate !== bDate
+                  : op === 'lt'
+                    ? aDate < bDate
+                    : op === 'lte'
+                      ? aDate <= bDate
+                      : op === 'gt'
+                        ? aDate > bDate
+                        : aDate >= bDate;
+            failReason = `${aDate} is not ${op} ${bDate}.`;
           } else {
             try {
               const a = new Decimal(raw.trim());
@@ -643,6 +895,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
         passedCount++;
       } else {
         failedCount++;
+        affectedRowsSet.add(rIdx + 1);
+        totalViolationEvents++;
         if (failureSamples.length < maxSamples) {
           failureSamples.push({
             rowNumber: rIdx + 1,
@@ -698,6 +952,8 @@ export function executeRulePack(input: RunRulesInput): RunSnapshot {
     durationMs: Number((performance.now() - startMs).toFixed(2)),
     sampling,
     results,
+    distinctAffectedRows: affectedRowsSet.size,
+    totalViolationEvents,
     warnings:
       sampling.exactness === 'SAMPLED'
         ? [sampling.limitations]

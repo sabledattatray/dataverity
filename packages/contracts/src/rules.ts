@@ -34,6 +34,8 @@ export const RuleOperatorSchema = z.enum([
   'type_check',
   'length_range',
   'cross_column_comparison',
+  'cross_column_expression',
+  'functional_dependency',
   'conditional_required',
   'row_count_bounds',
   'duplicate_rows',
@@ -65,6 +67,9 @@ export const RuleParamsSchema = z.object({
   aggregateFn: z.enum(['sum', 'count', 'avg']).optional(),
   expectedAggregate: z.string().optional(), // decimal string for exactness
   tolerance: z.string().optional(), // decimal string
+  expression: z.string().optional(), // safe AST cross-column expression
+  determinantColumns: z.array(z.string()).optional(),
+  dependentColumn: z.string().optional(),
 });
 export type RuleParams = z.infer<typeof RuleParamsSchema>;
 

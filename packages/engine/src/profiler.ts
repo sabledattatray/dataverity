@@ -1,8 +1,11 @@
 import type {
+  BooleanSummary,
+  CardinalityClass,
   Column,
   ColumnProfile,
   HistogramBin,
   Profile,
+  ProfilingMode,
   TopValue,
 } from '@dataverity/contracts';
 import { selectEvaluatedRows } from './sampling.js';
@@ -71,6 +74,7 @@ export interface ProfileDatasetInput {
   rejectedCount: number;
   nullTokens?: string[];
   sampleLimit?: number;
+  profilingMode?: ProfilingMode;
   seed?: number;
   topK?: number;
   signal?: AbortSignal;
@@ -129,6 +133,9 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
     let maxStr: string | null = null;
     let minLen: number | null = null;
     let maxLen: number | null = null;
+    let boolTrue = 0;
+    let boolFalse = 0;
+    let boolInvalid = 0;
 
     const isNumericType = col.logicalType === 'integer' || col.logicalType === 'decimal';
 
@@ -179,6 +186,18 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
           if (minStr === null || raw < minStr) minStr = raw;
           if (maxStr === null || raw > maxStr) maxStr = raw;
         }
+      } else if (col.logicalType === 'boolean') {
+        const lower = raw.trim().toLowerCase();
+        if (lower === 'true' || lower === 'yes' || lower === '1') {
+          boolTrue++;
+        } else if (lower === 'false' || lower === 'no' || lower === '0') {
+          boolFalse++;
+        } else {
+          boolInvalid++;
+          invalidConversionCount++;
+        }
+        if (minStr === null || raw < minStr) minStr = raw;
+        if (maxStr === null || raw > maxStr) maxStr = raw;
       } else {
         if (minStr === null || raw < minStr) minStr = raw;
         if (maxStr === null || raw > maxStr) maxStr = raw;
@@ -234,6 +253,34 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
       warnings.push(`${invalidConversionCount} value(s) failed ${col.logicalType} conversion.`);
     }
 
+    const cardinalityClass: CardinalityClass =
+      distinctCount <= 1
+        ? 'constant'
+        : uniquenessRatio !== null && uniquenessRatio >= 0.99 && distinctCount > 20
+          ? 'unique_identifier'
+          : distinctCount <= 20
+            ? 'low'
+            : uniquenessRatio !== null && uniquenessRatio >= 0.5
+              ? 'high'
+              : 'medium';
+
+    const isCandidateKey =
+      nonNullCount > 0 &&
+      nullCount === 0 &&
+      blankCount === 0 &&
+      distinctCount === nonNullCount;
+
+    const candidateKeyNote = isCandidateKey
+      ? sampling.exactness === 'EXACT'
+        ? 'Verified candidate key (100% full scan: 0 nulls, 0 blanks, 100% unique).'
+        : 'Potential candidate key — requires full-dataset verification.'
+      : undefined;
+
+    const booleanSummary: BooleanSummary | undefined =
+      col.logicalType === 'boolean'
+        ? { trueCount: boolTrue, falseCount: boolFalse, invalidCount: boolInvalid }
+        : undefined;
+
     return {
       columnId: col.id,
       columnName: col.name,
@@ -257,11 +304,23 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
       minLength: minLen,
       maxLength: maxLen,
       invalidConversionCount,
+      ...(booleanSummary ? { booleanSummary } : {}),
+      cardinalityClass,
+      isCandidateKey,
+      ...(candidateKeyNote ? { candidateKeyNote } : {}),
       warnings,
     };
   });
 
   const durationMs = Number((performance.now() - start).toFixed(2));
+  const totalPop = Math.max(1, sampling.totalRows);
+  const coverageRatio = Number((rowCount / totalPop).toFixed(6));
+  const secs = Math.max(0.001, durationMs / 1000);
+  const effectiveRowsPerSec = Math.round(rowCount / secs);
+  const effectiveCellsPerSec = Math.round((rowCount * input.schema.length) / secs);
+  const profilingMode: ProfilingMode =
+    input.profilingMode ?? (sampling.exactness === 'EXACT' ? 'exact' : 'sampled');
+
   const warnings: string[] = [];
   if (rowCount === 0) {
     warnings.push('Dataset contains zero data rows.');
@@ -274,6 +333,10 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
     datasetId: input.datasetId,
     engineVersion: ENGINE_VERSION,
     sampling,
+    profilingMode,
+    coverageRatio,
+    effectiveRowsPerSec,
+    effectiveCellsPerSec,
     rowCount,
     columnCount: input.schema.length,
     acceptedCount: input.acceptedCount,

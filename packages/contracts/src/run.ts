@@ -43,6 +43,8 @@ export const RunSnapshotSchema = z.object({
   durationMs: z.number().nonnegative(),
   sampling: SamplingInfoSchema,
   results: z.array(RuleResultSchema),
+  distinctAffectedRows: z.number().int().nonnegative().optional(),
+  totalViolationEvents: z.number().int().nonnegative().optional(),
   warnings: z.array(z.string()),
 });
 export type RunSnapshot = z.infer<typeof RunSnapshotSchema>;
