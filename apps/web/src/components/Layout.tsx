@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Moon, ShieldCheck, Sun } from 'lucide-react';
+import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import type { ThemeMode } from '@dataverity/ui';
+import rootPkg from '../../../../package.json';
 
 const SITE_ORIGIN = 'https://dataverity.dattasable.com';
+const REPO_URL = 'https://github.com/sabledattatray/dataverity';
+const APP_VERSION = `v${rootPkg.version}`;
 
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/': {
-    title: 'DataVerity — Trust your data. Trust your decisions.',
+    title: 'DataVerity — Open-Source Data Quality & Reconciliation',
     description:
-      'Independent, local-first open-source Data Quality, Profiling, Reconciliation, and Schema Contract Workbench.',
+      'Profile, validate and reconcile CSV, Excel, JSON and Parquet data locally in your browser with DataVerity, an open-source data quality workbench.',
   },
   '/features': {
     title: 'Features & Capabilities — DataVerity',
@@ -37,9 +40,9 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
       'Magic-byte validation, ZIP-bomb guards, ReDoS-safe RE2 regex, OWASP CSV formula injection protection, and strict CSP.',
   },
   '/about': {
-    title: 'About — DataVerity',
+    title: 'About DataVerity — Local-First Open-Source Data Quality Platform',
     description:
-      'Independent open-source data engineering workbench under the MIT license.',
+      'Learn about DataVerity, its local-first engineering principles, technology stack, verification evidence, and creator Datta Sable.',
   },
   '/changelog': {
     title: 'Changelog — DataVerity',
@@ -73,7 +76,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
     return 'light';
   });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -116,23 +124,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
     canonicalLink.setAttribute('href', `${SITE_ORIGIN}${location.pathname}`);
 
-    if (location.pathname === '/') {
+    if (location.pathname === '/' || location.pathname === '/about') {
       if (!ldScript) {
         ldScript = document.createElement('script');
         ldScript.id = 'dataverity-jsonld';
         ldScript.setAttribute('type', 'application/ld+json');
         document.head.appendChild(ldScript);
       }
-      ldScript.textContent = JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: 'DataVerity',
-        applicationCategory: 'DeveloperApplication',
-        operatingSystem: 'Web Browser, Node.js',
-        url: SITE_ORIGIN,
-        license: 'https://opensource.org/licenses/MIT',
-        description: seo.description,
-      });
+      if (location.pathname === '/') {
+        ldScript.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: 'DataVerity',
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Web Browser, Node.js',
+          url: SITE_ORIGIN,
+          license: 'https://opensource.org/licenses/MIT',
+          description: seo.description,
+        });
+      } else {
+        ldScript.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'AboutPage',
+          name: seo.title,
+          url: `${SITE_ORIGIN}/about`,
+          description: seo.description,
+          mainEntity: {
+            '@type': 'Person',
+            name: 'Datta Sable',
+            jobTitle: 'Independent BI & Automation Consultant',
+            url: 'https://dattasable.com/',
+            sameAs: [
+              'https://github.com/sabledattatray',
+              'https://www.linkedin.com/in/dattasable',
+            ],
+          },
+        });
+      }
     } else {
       ldScript?.remove();
     }
@@ -157,7 +185,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <ShieldCheck className="w-5 h-5 text-[var(--color-primary)]" aria-hidden={true} />
               <span>DataVerity</span>
               <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-bg-muted)] text-[var(--color-text-muted)]">
-                v0.1.0-alpha
+                {APP_VERSION}
               </span>
             </Link>
 
@@ -177,10 +205,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link to="/about" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
                 About
               </Link>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              >
+                GitHub
+              </a>
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
@@ -196,34 +232,129 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <Link
               to="/workspace"
-              className="px-3.5 py-1.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
+              className="px-3 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)] whitespace-nowrap"
             >
               Open DataVerity
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-primary-nav"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="md:hidden p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-4 h-4" aria-hidden={true} />
+              ) : (
+                <Menu className="w-4 h-4" aria-hidden={true} />
+              )}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav
+            id="mobile-primary-nav"
+            aria-label="Mobile navigation"
+            className="md:hidden border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3 flex flex-col gap-2 text-sm"
+          >
+            <Link to="/features" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Features
+            </Link>
+            <Link to="/tools" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Tools
+            </Link>
+            <Link to="/docs" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Docs
+            </Link>
+            <Link to="/privacy" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Privacy
+            </Link>
+            <Link to="/security" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Security
+            </Link>
+            <Link to="/about" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              About
+            </Link>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              GitHub
+            </a>
+          </nav>
+        )}
       </header>
 
       <main id="main-content" className="flex-1">
         {children}
       </main>
 
-      <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-6 text-xs text-[var(--color-text-muted)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            DataVerity — Independent, local-first open-source data engineering workbench (MIT License).
-            Not affiliated with or endorsed by Microsoft or any third-party vendor.
+      <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-10 text-xs text-[var(--color-text-muted)]">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 space-y-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
+                Product
+              </h2>
+              <ul className="space-y-2">
+                <li><Link to="/features" className="hover:text-[var(--color-text-primary)] hover:underline">Features</Link></li>
+                <li><Link to="/workspace" className="hover:text-[var(--color-text-primary)] hover:underline">Open DataVerity</Link></li>
+                <li><Link to="/docs" className="hover:text-[var(--color-text-primary)] hover:underline">Documentation</Link></li>
+                <li><Link to="/roadmap" className="hover:text-[var(--color-text-primary)] hover:underline">Roadmap</Link></li>
+                <li><Link to="/changelog" className="hover:text-[var(--color-text-primary)] hover:underline">Changelog</Link></li>
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
+                Resources
+              </h2>
+              <ul className="space-y-2">
+                <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">GitHub</a></li>
+                <li><a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Releases</a></li>
+                <li><a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Report an issue</a></li>
+                <li><a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Contributing</a></li>
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
+                Trust
+              </h2>
+              <ul className="space-y-2">
+                <li><Link to="/privacy" className="hover:text-[var(--color-text-primary)] hover:underline">Privacy</Link></li>
+                <li><Link to="/security" className="hover:text-[var(--color-text-primary)] hover:underline">Security</Link></li>
+                <li><Link to="/licenses" className="hover:text-[var(--color-text-primary)] hover:underline">License</Link></li>
+                <li><a href={`${REPO_URL}/blob/main/docs/KNOWN-LIMITATIONS.md`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Known limitations</a></li>
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
+                Creator
+              </h2>
+              <ul className="space-y-2">
+                <li><Link to="/about" className="hover:text-[var(--color-text-primary)] hover:underline">Datta Sable</Link></li>
+                <li><a href="https://dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Professional portfolio</a></li>
+                <li><a href="https://github.com/sabledattatray" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">GitHub profile</a></li>
+                <li><a href="https://www.linkedin.com/in/dattasable" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">LinkedIn profile</a></li>
+              </ul>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <Link to="/privacy" className="hover:underline">
-              Privacy
-            </Link>
-            <Link to="/security" className="hover:underline">
-              Security
-            </Link>
-            <Link to="/docs" className="hover:underline">
-              Documentation
-            </Link>
+
+          <div className="border-t border-[var(--color-border-subtle)] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 leading-relaxed">
+            <div>
+              © 2026 Datta Sable • DataVerity (MIT License). Independent open-source project; not
+              affiliated with, endorsed by, or certified by Microsoft or any third-party vendor.
+            </div>
+            <div className="font-mono text-[11px] text-[var(--color-text-muted)]">
+              {APP_VERSION}
+            </div>
           </div>
         </div>
       </footer>
