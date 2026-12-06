@@ -307,12 +307,24 @@ function buildRouteHtml(route, meta) {
       `<meta name="description" content="${meta.description}" />`
     )
     .replace(
+      /<meta\s+property="og:url"[\s\S]*?\/>/,
+      `<meta property="og:url" content="${canonical}" />`
+    )
+    .replace(
       /<meta\s+property="og:title"[\s\S]*?\/>/,
       `<meta property="og:title" content="${meta.title}" />`
     )
     .replace(
       /<meta\s+property="og:description"[\s\S]*?\/>/,
       `<meta property="og:description" content="${meta.description}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"[\s\S]*?\/>/,
+      `<meta name="twitter:title" content="${meta.title}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"[\s\S]*?\/>/,
+      `<meta name="twitter:description" content="${meta.description}" />`
     );
 
   if (meta.blogPost) {
@@ -323,7 +335,7 @@ function buildRouteHtml(route, meta) {
   }
 
   const keywordsTag = meta.keywords ? `\n    <meta name="keywords" content="${meta.keywords}" />` : '';
-  const headInject = `\n    <link rel="canonical" href="${canonical}" />${keywordsTag}\n    <meta property="og:url" content="${canonical}" />\n    <link rel="alternate" type="text/plain" href="${SITE_ORIGIN}/llms.txt" title="LLMs Summary" />\n    <link rel="alternate" type="text/markdown" href="${SITE_ORIGIN}/index.md" title="Markdown Version" />${jsonLd}\n  </head>`;
+  const headInject = `\n    <link rel="canonical" href="${canonical}" />${keywordsTag}\n    <link rel="alternate" type="text/plain" href="${SITE_ORIGIN}/llms.txt" title="LLMs Summary" />\n    <link rel="alternate" type="text/markdown" href="${SITE_ORIGIN}/index.md" title="Markdown Version" />${jsonLd}\n  </head>`;
   html = html.replace('</head>', headInject);
   html = html.replace('<div id="root"></div>', buildRouteBody(route, meta));
   return html;
