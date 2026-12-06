@@ -60,13 +60,18 @@ export function inferSchema(
   nullTokens: string[] = ['', 'NULL', 'null', 'NA', 'N/A', 'NaN']
 ): Column[] {
   const nullSet = new Set(nullTokens);
-  const seenNames = new Map<string, number>();
+  const usedNames = new Set<string>();
 
   return headers.map((rawHeader, colIdx) => {
     const baseName = rawHeader.trim() || `column_${colIdx + 1}`;
-    const prevCount = seenNames.get(baseName) ?? 0;
-    seenNames.set(baseName, prevCount + 1);
-    const name = prevCount === 0 ? baseName : `${baseName}_${prevCount + 1}`;
+    let name = baseName;
+    let suffix = 2;
+    while (usedNames.has(name)) {
+      name = `${baseName}_${suffix}`;
+      suffix++;
+    }
+    usedNames.add(name);
+    const isDisambiguated = name !== baseName;
     const counts = new Map<string, number>();
     let nonNullCount = 0;
     let nullCount = 0;
@@ -93,7 +98,7 @@ export function inferSchema(
     }
 
     const warnings: string[] = [];
-    if (prevCount > 0) {
+    if (isDisambiguated) {
       warnings.push(`Duplicate column name "${baseName}" disambiguated to "${name}".`);
     }
     if (sawLeadingZero) {
