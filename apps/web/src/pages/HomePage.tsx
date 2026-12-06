@@ -318,7 +318,15 @@ export function HomePage() {
             width={1280}
             height={760}
             decoding="async"
-            className="w-full h-auto block"
+            className="dv-hero-img-light w-full h-auto"
+          />
+          <img
+            src="/screenshots/workspace-retail-orders-dark.png"
+            alt="DataVerity Local Workbench in dark mode displaying the synthetic retail_orders_synthetic.csv dataset, composite quality score, release blocker status, and failing rule counts"
+            width={1280}
+            height={760}
+            decoding="async"
+            className="dv-hero-img-dark w-full h-auto"
           />
           <figcaption className="px-4 py-3 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)] text-xs text-[var(--color-text-secondary)]">
             <strong>Synthetic Demo Dataset:</strong> Captured from{' '}
