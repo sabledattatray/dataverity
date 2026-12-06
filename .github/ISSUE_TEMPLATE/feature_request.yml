@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new capability or rule operator for DataVerity
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What data quality, profiling, reconciliation, or CI workflow does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe expected inputs, outputs, and edge cases (nulls, tolerances, privacy).
+    validations:
+      required: true

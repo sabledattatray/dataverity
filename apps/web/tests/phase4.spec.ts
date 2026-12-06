@@ -48,6 +48,20 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     const buildInfoRes = await request.get('/build-info.json');
     expect(buildInfoRes.status()).toBe(200);
     const info = await buildInfoRes.json();
-    expect(info.name).toBe('Dataverity');
+    expect(info.name).toBe('DataVerity');
+
+    // Verify pre-rendered initial HTML metadata WITHOUT executing JavaScript
+    const homeHtml = await (await request.get('/')).text();
+    expect(homeHtml).toContain('<link rel="canonical" href="https://dataverity.dattasable.com/" />');
+    expect(homeHtml).toContain('application/ld+json');
+    expect(homeHtml).toContain('og-image.png');
+
+    const featuresHtml = await (await request.get('/features/index.html')).text();
+    expect(featuresHtml).toContain('<title>Features & Capabilities — DataVerity</title>');
+    expect(featuresHtml).toContain('<link rel="canonical" href="https://dataverity.dattasable.com/features" />');
+
+    const ogImgRes = await request.get('/og-image.png');
+    expect(ogImgRes.status()).toBe(200);
+    expect(ogImgRes.headers()['content-type']).toContain('image/png');
   });
 });

@@ -1,6 +1,6 @@
-# Contributing to Dataverity
+# Contributing to DataVerity
 
-Thank you for your interest in contributing to Dataverity!
+Thank you for your interest in contributing to DataVerity!
 
 ## Principles
 1. **Correctness & Evidence First:** Every calculation must be backed by unit/golden tests. Never fabricate metrics or placeholder results.

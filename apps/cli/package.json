@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "tsc --noEmit"
+    "lint": "eslint src --max-warnings=0"
   },
   "dependencies": {
     "@dataverity/connectors": "workspace:*",

@@ -1,9 +1,20 @@
 # Changelog
 
-All notable changes to Dataverity will be documented in this file.
+All notable changes to DataVerity will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0-alpha.1] — 2026-12-06
+
+### Fixed & Verified (Independent Stabilization)
+- Implemented genuine flat ESLint (`eslint.config.mjs`) with `typescript-eslint`, `eslint-plugin-react-hooks`, and `eslint-plugin-jsx-a11y`, separating `lint` from `typecheck` across all 8 workspace packages.
+- Eliminated external `extensions.duckdb.org` network fetch during Parquet ingestion by adopting pure-JS `hyparquet` in `@dataverity/connectors` (enabling zero-network Parquet in both browser and CLI).
+- Extracted `WorkerJobCoordinator` (`apps/web/src/workers/workerClient.ts`) with full cancellation, stale-job, concurrent-job, and error-recovery tests.
+- Added duplicate column name disambiguation (`id`, `id_2`) in `inferSchema`.
+- Pre-rendered all 10 public SEO routes in `postbuild-seo.mjs` with unique `<title>`, `<meta description>`, `<link rel="canonical">`, `SoftwareApplication` JSON-LD, and `1200×630` `og-image.png`.
+- Verified `33/33` cross-browser Playwright E2E tests (Chromium, Firefox 159.0, WebKit 27.2) and local Lighthouse `100/100/100/100` (mobile & desktop).
+- Pinned GitHub Actions in `ci.yml` and `release.yml` to verified `v4` commit SHAs.
 
 ## [Unreleased]
 

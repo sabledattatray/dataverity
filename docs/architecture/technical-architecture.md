@@ -1,4 +1,4 @@
-# Dataverity Technical Architecture
+# DataVerity Technical Architecture
 
 **Version:** 1.0 (Phase 0 Baseline)  
 **Target Stack:** TypeScript (strict), React 19, Vite 8, Tailwind CSS v4, DuckDB-Wasm, Apache Arrow, Web Workers, IndexedDB + opt-in OPFS.

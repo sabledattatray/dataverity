@@ -3,11 +3,11 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T00:55:03.812Z",
+    "timestamp": "2026-12-06T01:32:34.932Z",
     "component": {
       "type": "application",
       "name": "dataverity",
-      "version": "0.1.0-alpha.0",
+      "version": "0.1.0-alpha.1",
       "licenses": [
         {
           "license": {
@@ -47,6 +47,12 @@
       "name": "fflate",
       "version": "0.8.3",
       "purl": "pkg:npm/fflate@0.8.3"
+    },
+    {
+      "type": "library",
+      "name": "hyparquet",
+      "version": "1.34.1",
+      "purl": "pkg:npm/hyparquet@1.34.1"
     },
     {
       "type": "library",

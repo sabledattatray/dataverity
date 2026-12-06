@@ -6,17 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -24,9 +25,15 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
-      - name: Unit & Integration Tests
+      - name: Unit, Golden, Property & CLI Tests
         run: pnpm test
-      - name: Build
+      - name: Build & SEO Artifacts
         run: pnpm build
+      - name: Install Playwright Browsers
+        run: pnpm --filter @dataverity/web exec playwright install chromium firefox webkit --with-deps
+      - name: E2E & Accessibility Tests
+        run: pnpm --filter @dataverity/web test:e2e
+      - name: Generate CycloneDX SBOM
+        run: pnpm sbom
       - name: Dependency Security Audit
         run: pnpm audit --prod --audit-level=high

@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a defect, incorrect calculation, or security/accessibility issue in DataVerity
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproduction (Synthetic Data Only)
+      description: Do NOT paste sensitive or real personal/company data. Provide a minimal synthetic fixture.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser / Node Version
+      placeholder: "e.g., Chrome 131 / Node 24.15 / Windows 11"
+    validations:
+      required: true

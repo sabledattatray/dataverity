@@ -1,4 +1,4 @@
-# Dataverity Design System Specification
+# DataVerity Design System Specification
 
 **Version:** 1.0 (Phase 0 Baseline)  
 **References:** PRD §9, §32 (WCAG 2.2 AA)

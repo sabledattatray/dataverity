@@ -16,7 +16,7 @@ export function FeaturesPage() {
   return (
     <DocShell title="Features &amp; Capabilities">
       <p>
-        Dataverity provides an end-to-end local data quality workbench across browser Web Workers
+        DataVerity provides an end-to-end local data quality workbench across browser Web Workers
         and a matching Node CLI (<code className="font-mono">@dataverity/cli</code>):
       </p>
       <ul className="list-disc pl-5 space-y-2">
@@ -73,7 +73,7 @@ export function DocsPage() {
         2. Null vs. Blank Semantics
       </h2>
       <p>
-        Dataverity distinguishes configured null tokens (empty string <code className="font-mono">&quot;&quot;</code>,{' '}
+        DataVerity distinguishes configured null tokens (empty string <code className="font-mono">&quot;&quot;</code>,{' '}
         <code className="font-mono">NULL</code>, <code className="font-mono">NA</code>,{' '}
         <code className="font-mono">N/A</code>, <code className="font-mono">NaN</code>) from
         whitespace-only strings (such as <code className="font-mono">&quot;   &quot;</code>),
@@ -124,7 +124,7 @@ export function PrivacyPage() {
   return (
     <DocShell title="Privacy Architecture">
       <p>
-        Dataverity executes all file parsing, profiling, rule evaluation, reconciliation, and report
+        DataVerity executes all file parsing, profiling, rule evaluation, reconciliation, and report
         generation locally inside your browser using Web Workers and self-hosted DuckDB-Wasm. Raw
         dataset files and cell values are never uploaded to any server, never sent to third-party
         CDNs, and never placed in URLs or crash reports.
@@ -198,9 +198,9 @@ export function SecurityPage() {
 
 export function AboutPage() {
   return (
-    <DocShell title="About Dataverity">
+    <DocShell title="About DataVerity">
       <p>
-        Dataverity is an independent open-source data engineering workbench created by Datta Sable
+        DataVerity is an independent open-source data engineering workbench created by Datta Sable
         under the MIT license. It is not affiliated with, endorsed by, or certified by Microsoft or
         any third-party vendor.
       </p>
@@ -210,7 +210,7 @@ export function AboutPage() {
 
 export function ToolsPage() {
   return (
-    <DocShell title="Dataverity Workbench Tools">
+    <DocShell title="DataVerity Workbench Tools">
       <ul className="list-disc pl-5 space-y-2">
         <li>
           <Link to="/workspace" className="text-[var(--color-primary)] underline">
@@ -271,7 +271,7 @@ export function LicensesPage() {
   return (
     <DocShell title="Open-Source Licenses">
       <p>
-        Dataverity original code is licensed under the <strong>MIT License</strong>. Production
+        DataVerity original code is licensed under the <strong>MIT License</strong>. Production
         dependencies use permissive MIT, Apache-2.0, and ISC licenses, tracked in{' '}
         <code className="font-mono">docs/release/sbom.cdx.json</code>.
       </p>
@@ -284,7 +284,7 @@ export function NotFoundPage() {
     <DocShell title="404 — Page Not Found">
       <p>The requested page does not exist.</p>
       <Link to="/" className="text-[var(--color-primary)] underline">
-        Return to Dataverity home
+        Return to DataVerity home
       </Link>
     </DocShell>
   );

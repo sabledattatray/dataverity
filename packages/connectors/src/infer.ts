@@ -60,9 +60,18 @@ export function inferSchema(
   nullTokens: string[] = ['', 'NULL', 'null', 'NA', 'N/A', 'NaN']
 ): Column[] {
   const nullSet = new Set(nullTokens);
+  const usedNames = new Set<string>();
 
   return headers.map((rawHeader, colIdx) => {
-    const name = rawHeader.trim() || `column_${colIdx + 1}`;
+    const baseName = rawHeader.trim() || `column_${colIdx + 1}`;
+    let name = baseName;
+    let suffix = 2;
+    while (usedNames.has(name)) {
+      name = `${baseName}_${suffix}`;
+      suffix++;
+    }
+    usedNames.add(name);
+    const isDisambiguated = name !== baseName;
     const counts = new Map<string, number>();
     let nonNullCount = 0;
     let nullCount = 0;
@@ -89,6 +98,9 @@ export function inferSchema(
     }
 
     const warnings: string[] = [];
+    if (isDisambiguated) {
+      warnings.push(`Duplicate column name "${baseName}" disambiguated to "${name}".`);
+    }
     if (sawLeadingZero) {
       warnings.push('Leading zeros detected; preserved as string to avoid corrupting identifiers.');
     }
@@ -96,8 +108,8 @@ export function inferSchema(
       warnings.push('Large integer beyond safe JS precision; preserved as string.');
     }
 
-    let inferredType: LogicalType = 'string';
-    let confidence = 1;
+    let inferredType: LogicalType;
+    let confidence: number;
 
     if (nonNullCount === 0) {
       inferredType = 'null';

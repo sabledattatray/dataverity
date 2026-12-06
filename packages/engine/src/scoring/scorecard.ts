@@ -47,8 +47,8 @@ export function computeQualityScorecard(input: ComputeScorecardInput): QualitySc
 
     let numerator = 0;
     let denominator = 0;
-    let exclusionNotes = '';
-    let nullPolicySummary = '';
+    let exclusionNotes: string;
+    let nullPolicySummary: string;
 
     if (dim === 'completeness' && dimResults.length === 0) {
       const totalCells = input.profile.rowCount * input.profile.columnCount;

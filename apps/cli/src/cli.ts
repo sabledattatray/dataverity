@@ -5,6 +5,7 @@ import {
   parseCsvText,
   parseJsonText,
   parseNdjsonText,
+  parseParquetBytes,
   parseXlsxBytes,
   type ParsedTable,
 } from '@dataverity/connectors';
@@ -46,13 +47,16 @@ async function loadLocalFile(filePath: string): Promise<ParsedTable> {
   if (format === 'xlsx') {
     return parseXlsxBytes(bytes);
   }
+  if (format === 'parquet') {
+    return parseParquetBytes(bytes);
+  }
   const text = new TextDecoder('utf-8').decode(bytes);
   if (format === 'json') return parseJsonText(text);
   if (format === 'ndjson') return parseNdjsonText(text);
   if (format === 'csv' || format === 'tsv') {
     return parseCsvText(text, { format });
   }
-  throw new Error(`Format "${format}" requires DuckDB-Wasm browser runtime; use CSV/TSV/JSON/NDJSON/XLSX in CLI.`);
+  throw new Error(`Unsupported format "${format}".`);
 }
 
 export async function runCli(argv: string[]): Promise<CliResult> {
@@ -60,7 +64,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
     return {
       exitCode: 0,
       stdout: [
-        'Dataverity CLI (v0.1.0) — Zero telemetry by default',
+        'DataVerity CLI (v0.1.0) — Zero telemetry by default',
         'Commands:',
         '  dataverity profile <file> [--seed N] [--format json|human]',
         '  dataverity validate <file> --rules <rulePack.json> [--seed N] [--format json|human]',
@@ -248,7 +252,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         ...(runSnapshot ? { runSnapshot } : {}),
         scorecard,
         redactionConfig: { maskSampleValues: true },
-        limitationsNote: 'Generated locally via Dataverity CLI.',
+        limitationsNote: 'Generated locally via DataVerity CLI.',
       };
 
       if (rptType === 'pdf') {
