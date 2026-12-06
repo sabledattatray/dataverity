@@ -13,6 +13,77 @@ import { getBlogArticleBySlug, getRelatedBlogArticles } from '../data/blogIndex.
 import { AuthorCard } from '../components/AuthorCard.js';
 import { NotFoundPage } from './PublicDocPages.js';
 
+interface InlineRule {
+  pattern: RegExp;
+  href: string;
+  external?: boolean;
+}
+
+const INLINE_LINK_RULES: InlineRule[] = [
+  { pattern: /\bfabric\.dattasable\.com\b/g, href: 'https://fabric.dattasable.com/', external: true },
+  { pattern: /\bexcel\.dattasable\.com\b/g, href: 'https://excel.dattasable.com/', external: true },
+  { pattern: /\bdattasable\.com\/blog\b/g, href: 'https://dattasable.com/blog', external: true },
+  { pattern: /\b(?:synthetic [rR]etail [oO]rders dataset|Retail Orders Synthetic Demo)\b/g, href: '/workspace?demo=retail-orders' },
+  { pattern: /\b(?:DataVerity )?Local Workbench\b/g, href: '/workspace' },
+  { pattern: /\bPrivacy Architecture\b/g, href: '/privacy' },
+  { pattern: /\bSecurity Model\b/g, href: '/security' },
+  { pattern: /\bDocs page\b/g, href: '/docs' },
+  { pattern: /\bSchema Contract\b/g, href: '/tools' },
+  { pattern: /\bSECURITY\.md\b/g, href: 'https://github.com/sabledattatray/dataverity/blob/main/SECURITY.md', external: true },
+  { pattern: /\bKnown Limitations\b/g, href: 'https://github.com/sabledattatray/dataverity/blob/main/docs/KNOWN-LIMITATIONS.md', external: true },
+];
+
+function renderLinkedText(text: string): React.ReactNode {
+  const combined = new RegExp(
+    INLINE_LINK_RULES.map((r) => `(${r.pattern.source})`).join('|'),
+    'g'
+  );
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = combined.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const matchedText = match[0];
+    const ruleIndex = match.slice(1).findIndex((g) => g !== undefined);
+    const rule = ruleIndex >= 0 ? INLINE_LINK_RULES[ruleIndex] : undefined;
+    if (rule) {
+      parts.push(
+        rule.external ? (
+          <a
+            key={`il-${keyIdx++}`}
+            href={rule.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--color-primary)] underline hover:opacity-80"
+          >
+            {matchedText}
+          </a>
+        ) : (
+          <Link
+            key={`il-${keyIdx++}`}
+            to={rule.href}
+            className="text-[var(--color-primary)] underline hover:opacity-80"
+          >
+            {matchedText}
+          </Link>
+        )
+      );
+    } else {
+      parts.push(matchedText);
+    }
+    lastIndex = match.index + matchedText.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts.length > 0 ? parts : text;
+}
+
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
   const article = slug ? getBlogArticleBySlug(slug) : undefined;
@@ -187,7 +258,7 @@ export function BlogPostPage() {
                     key={idx}
                     className="text-sm sm:text-base text-[var(--color-text-secondary)] leading-relaxed"
                   >
-                    {p}
+                    {renderLinkedText(p)}
                   </p>
                 ))}
 
