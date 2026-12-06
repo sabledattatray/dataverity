@@ -268,9 +268,9 @@ export function HomePage() {
           <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] overflow-hidden shadow-sm">
             <img
               src="/images/hero-workbench.jpg"
-              alt="DataVerity browser-local workbench illustration showing verified data shield, column histogram, quality scorecard, and reconciliation flow"
-              width={1200}
-              height={896}
+              alt="DataVerity browser-local workbench on a laptop displaying column profiling, data quality scorecard, and validation rules"
+              width={724}
+              height={506}
               loading="eager"
               decoding="async"
               className="w-full h-auto block"
