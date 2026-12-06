@@ -4,6 +4,7 @@ import {
   type Column,
   type ColumnProfile,
   type Profile,
+  type RecommendationMatchingState,
   type RecommendationPreview,
   type RecommendationRunResult,
   type RecommendationStatus,
@@ -15,6 +16,7 @@ import {
   type SemanticColumnCategory,
 } from '@dataverity/contracts';
 import { RE2JS } from 're2js';
+import { compareRuleEquivalence } from '../rules/canonical.js';
 import { parseExpression } from '../rules/expression.js';
 import { selectEvaluatedRows } from '../sampling.js';
 import { computeConfidence } from './confidence.js';
@@ -85,42 +87,17 @@ function isIdentifierCategory(cat: SemanticColumnCategory): boolean {
   );
 }
 
-function findMatchingExistingRule(
-  existingRules: Rule[],
-  operator: RuleOperator,
-  targetColumns: string[],
-  params: RuleParams
-): boolean {
-  const targetKey = [...targetColumns].sort().join('\0');
-  return existingRules.some((r) => {
-    if (r.operator !== operator) return false;
-    const ruleCols = [...r.columns].sort().join('\0');
-    if (ruleCols !== targetKey) return false;
-    if (operator === 'type_check') return r.params.targetType === params.targetType;
-    if (operator === 'regex') return r.params.pattern === params.pattern;
-    if (operator === 'cross_column_expression') return r.params.expression === params.expression;
-    if (operator === 'cross_column_comparison') {
-      return (
-        r.params.otherColumn === params.otherColumn &&
-        r.params.comparisonOp === params.comparisonOp
-      );
-    }
-    if (operator === 'functional_dependency') {
-      return (
-        r.params.dependentColumn === params.dependentColumn &&
-        (r.params.determinantColumns ?? []).join('\0') ===
-          (params.determinantColumns ?? []).join('\0')
-      );
-    }
-    return true;
-  });
+interface ContractValidationOutcome {
+  status: RecommendationStatus;
+  matchingState?: RecommendationMatchingState;
+  matchingReason?: string | undefined;
 }
 
 function validateAgainstRuleContract(
   rec: Omit<RuleRecommendation, 'status'>,
   schemaNames: Set<string>,
   existingRules: Rule[]
-): RecommendationStatus {
+): ContractValidationOutcome {
   const candidateRule = {
     id: rec.id,
     name: rec.ruleName,
@@ -136,28 +113,52 @@ function validateAgainstRuleContract(
     version: '1.0.0',
   };
   const parsed = RuleSchema.safeParse(candidateRule);
-  if (!parsed.success) return 'incompatible';
+  if (!parsed.success) return { status: 'incompatible' };
   for (const c of rec.targetColumns) {
-    if (!schemaNames.has(c)) return 'incompatible';
+    if (!schemaNames.has(c)) return { status: 'incompatible' };
   }
   if (rec.operator === 'cross_column_comparison' && rec.params.otherColumn) {
-    if (!schemaNames.has(rec.params.otherColumn)) return 'incompatible';
+    if (!schemaNames.has(rec.params.otherColumn)) return { status: 'incompatible' };
   }
   if (rec.operator === 'cross_column_expression') {
-    if (!rec.params.expression) return 'incompatible';
+    if (!rec.params.expression) return { status: 'incompatible' };
     try {
       parseExpression(rec.params.expression);
     } catch {
-      return 'incompatible';
+      return { status: 'incompatible' };
     }
   }
   if (rec.operator === 'regex') {
-    if (!rec.params.pattern || !isRe2SafePattern(rec.params.pattern)) return 'incompatible';
+    if (!rec.params.pattern || !isRe2SafePattern(rec.params.pattern)) {
+      return { status: 'incompatible' };
+    }
   }
-  if (findMatchingExistingRule(existingRules, rec.operator, rec.targetColumns, rec.params)) {
-    return 'already_configured';
+
+  const eq = compareRuleEquivalence(
+    {
+      operator: rec.operator,
+      columns: rec.targetColumns,
+      params: rec.params,
+      severity: rec.suggestedSeverity,
+      nullPolicy: rec.suggestedNullPolicy,
+      threshold: { maxFailureCount: 0 },
+    },
+    existingRules,
+    { includePolicy: true }
+  );
+
+  if (eq.state === 'exact_equivalent') {
+    return {
+      status: 'already_configured',
+      matchingState: 'exact_equivalent',
+      matchingReason: eq.reason,
+    };
   }
-  return 'pending';
+  return {
+    status: 'pending',
+    matchingState: eq.state,
+    matchingReason: eq.reason,
+  };
 }
 
 function makePreview(
@@ -507,7 +508,28 @@ export function discoverRuleRecommendations(
 
           const observedMin = sorted[0]!;
           const observedMax = sorted[sorted.length - 1]!;
+          const freqMap = new Map<number, number>();
+          for (const n of nums) {
+            freqMap.set(n, (freqMap.get(n) ?? 0) + 1);
+          }
+          const topFreqs = Array.from(freqMap.entries()).sort((a, b) =>
+            b[1] !== a[1] ? b[1] - a[1] : a[0] - b[0]
+          );
+          const dominantVal = topFreqs[0]![0];
+          const dominantCount = topFreqs[0]![1];
+          const dominantShare = dominantCount / nums.length;
+          const freqSummary = topFreqs
+            .slice(0, 5)
+            .map(([val, cnt]) => `${val} (${cnt}, ${((cnt / nums.length) * 100).toFixed(1)}%)`)
+            .join(', ');
+          const outlierCount = nums.filter((n) => n < lowerFence || n > upperFence).length;
+
           const isAgeWithExtreme = cat === 'age' && observedMax > 120;
+          const hasSemanticRangePolicy =
+            cat === 'percentage' ||
+            cat === 'age' ||
+            cat === 'quantity' ||
+            cat === 'monetary_amount';
           const candidateParams: RuleParams =
             cat === 'percentage'
               ? { min: 0, max: 100 }
@@ -519,58 +541,77 @@ export function discoverRuleRecommendations(
                     ? { min: 0 }
                     : { min: observedMin, max: observedMax };
 
-          const failRange = nums.filter(
-            (n) =>
-              (candidateParams.min !== undefined && n < candidateParams.min) ||
-              (candidateParams.max !== undefined && n > candidateParams.max)
-          ).length;
+          const isNarrowConstantObservation =
+            !hasSemanticRangePolicy &&
+            observedMin === observedMax &&
+            candidateParams.min === observedMin &&
+            candidateParams.max === observedMax;
 
-          const boundsText =
-            candidateParams.max !== undefined
-              ? `[${candidateParams.min}, ${candidateParams.max}]`
-              : `>= ${candidateParams.min}`;
+          // Suppress unconfirmed [observedMin, observedMax] when a dominant value
+          // co-occurs with rare outliers (e.g. predominantly 3 with rare 9s),
+          // so [3, 9] is never presented as an authoritative business range and
+          // unconfirmed policy bounds like [1, 5] are never inferred.
+          const isDominantWithRareOutliers =
+            !hasSemanticRangePolicy &&
+            hasOutliers &&
+            (q1 === q3 || dominantShare >= 0.75);
 
-          const conf = computeConfidence({
-            coverage: nums.length / totalEval,
-            sampleSize: nums.length,
-            hasSemanticNameMatch: cat !== 'unknown',
-            typeConsistency: 1,
-            patternConsistency: 1 - failRange / nums.length,
-            requiresConfirmation: true,
-            isSampled,
-            hasOutliersOrDuplicates: hasOutliers || isAgeWithExtreme || negativeCount > 0,
-          });
+          if (!isNarrowConstantObservation && !isDominantWithRareOutliers) {
+            const failRange = nums.filter(
+              (n) =>
+                (candidateParams.min !== undefined && n < candidateParams.min) ||
+                (candidateParams.max !== undefined && n > candidateParams.max)
+            ).length;
 
-          pushRec({
-            ruleName: `${col.name} Range (${boundsText})`,
-            description: `Check candidate numeric bounds ${boundsText} on ${col.name}.`,
-            targetColumns: [col.name],
-            operator: 'numeric_range',
-            params: candidateParams,
-            suggestedSeverity: 'error',
-            suggestedNullPolicy: 'ignore_null',
-            dimension: 'validity',
-            confidence: conf.confidence,
-            confidenceReasons: conf.reasons,
-            semanticCategory: cat,
-            evidence: [
-              `Observed range: [${observedMin}, ${observedMax}] across ${nums.length.toLocaleString('en-US')} numeric values (negatives: ${negativeCount}, zeros: ${zeroCount}).`,
-              ...(isAgeWithExtreme
-                ? [`Extreme age observation (${observedMax}) excluded from suggested upper bound (120) pending domain review.`]
-                : hasOutliers
-                  ? [`Statistical outliers detected beyond IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]
-                  : []),
-            ],
-            analysisScope: sampling,
-            observedCoverage: nums.length / totalEval,
-            explanation: `Separates observed range [${observedMin}, ${observedMax}] from candidate business constraint ${boundsText}. Confirm acceptable limits before enforcing.`,
-            knownLimitations: [
-              'Observed min/max values may include corrupt outliers; always confirm business limits.',
-            ],
-            requiresBusinessConfirmation: true,
-            confirmationPrompt: `Confirm acceptable numeric range for ${col.name} (observed [${observedMin}, ${observedMax}]).`,
-            preview: makePreview(totalEval, failRange, sampling),
-          });
+            const boundsText =
+              candidateParams.max !== undefined
+                ? `[${candidateParams.min}, ${candidateParams.max}]`
+                : `>= ${candidateParams.min}`;
+
+            const conf = computeConfidence({
+              coverage: nums.length / totalEval,
+              sampleSize: nums.length,
+              hasSemanticNameMatch: cat !== 'unknown',
+              typeConsistency: 1,
+              patternConsistency: 1 - failRange / nums.length,
+              requiresConfirmation: true,
+              isSampled,
+              hasOutliersOrDuplicates: hasOutliers || isAgeWithExtreme || negativeCount > 0,
+            });
+
+            pushRec({
+              ruleName: `${col.name} Range (${boundsText})`,
+              description: `Check candidate numeric bounds ${boundsText} on ${col.name}.`,
+              targetColumns: [col.name],
+              operator: 'numeric_range',
+              params: candidateParams,
+              suggestedSeverity: 'error',
+              suggestedNullPolicy: 'ignore_null',
+              dimension: 'validity',
+              confidence: conf.confidence,
+              confidenceReasons: conf.reasons,
+              semanticCategory: cat,
+              evidence: [
+                `Observed range: [${observedMin}, ${observedMax}] across ${nums.length.toLocaleString('en-US')} numeric values (negatives: ${negativeCount}, zeros: ${zeroCount}).`,
+                `Value frequency distribution (top ${Math.min(5, topFreqs.length)}): ${freqSummary}. Dominant value: ${dominantVal} (${(dominantShare * 100).toFixed(1)}%).`,
+                ...(isAgeWithExtreme
+                  ? [`Extreme age observation (${observedMax}) excluded from suggested upper bound (120) pending domain review.`]
+                  : hasOutliers
+                    ? [`Potential outlier indicator: ${outlierCount} value(s) outside IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]
+                    : [`No statistical outliers detected relative to IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]),
+                `Observed bounds [${observedMin}, ${observedMax}] are descriptive sample statistics only and are NOT a business-approved constraint.`,
+              ],
+              analysisScope: sampling,
+              observedCoverage: nums.length / totalEval,
+              explanation: `Separates observed range [${observedMin}, ${observedMax}] (dominant value ${dominantVal} at ${(dominantShare * 100).toFixed(1)}%) from candidate business constraint ${boundsText}. Confirm business-approved limits before enforcing.`,
+              knownLimitations: [
+                'Observed min/max values may include corrupt outliers; always confirm business limits.',
+              ],
+              requiresBusinessConfirmation: true,
+              confirmationPrompt: `Confirm acceptable numeric range for ${col.name} (observed [${observedMin}, ${observedMax}]).`,
+              preview: makePreview(totalEval, failRange, sampling),
+            });
+          }
         }
       }
 
@@ -991,8 +1032,15 @@ export function discoverRuleRecommendations(
   input.onProgress?.('Validating rule contracts & deduplicating', 5, 5);
   const recommendations: RuleRecommendation[] = rawRecs
     .map((rec) => {
-      const status = validateAgainstRuleContract(rec, schemaNames, existingRules);
-      return { ...rec, status };
+      const outcome = validateAgainstRuleContract(rec, schemaNames, existingRules);
+      return {
+        ...rec,
+        status: outcome.status,
+        ...(outcome.matchingState !== undefined ? { matchingState: outcome.matchingState } : {}),
+        ...(outcome.matchingReason !== undefined ? { matchingReason: outcome.matchingReason } : {}),
+        originalRuleName: rec.ruleName,
+        originalDescription: rec.description,
+      };
     })
     .filter((rec) => rec.status !== 'incompatible')
     .sort((a, b) => {

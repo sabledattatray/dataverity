@@ -1,3 +1,4 @@
+import { formatCrossColumnComparison } from '@dataverity/engine';
 import type { Column, Rule, RuleOperator, RulePack } from '@dataverity/contracts';
 import { collectExpressionColumns, parseExpression } from '@dataverity/engine';
 import { STARTER_RULE_PACKS } from '@dataverity/fixtures';
@@ -49,6 +50,9 @@ export function getRuleReferencedColumns(rule: Rule): string[] {
     } catch {
       // Invalid expression is reported by rule validation/execution
     }
+  }
+  if (rule.operator === 'cross_column_comparison' && rule.params.otherColumn) {
+    cols.add(rule.params.otherColumn);
   }
   if (rule.operator === 'functional_dependency') {
     for (const c of rule.params.determinantColumns ?? []) cols.add(c);
@@ -116,6 +120,8 @@ export function formatRuleParameters(rule: Rule): string {
         : '—';
     case 'type_check':
       return rule.params.targetType ? `type: ${rule.params.targetType}` : '—';
+    case 'cross_column_comparison':
+      return formatCrossColumnComparison(rule);
     case 'cross_column_expression':
       return rule.params.expression
         ? `${rule.params.expression}${rule.params.tolerance ? ` (±${rule.params.tolerance})` : ''}`

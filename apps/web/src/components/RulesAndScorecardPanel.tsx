@@ -24,6 +24,8 @@ import {
   type RunSnapshot,
 } from '@dataverity/contracts';
 import {
+  compareRuleEquivalence,
+  deduplicateCanonicalRules,
   formatQualityScore,
   getDimensionFailedCount,
   getTotalFailedEvaluations,
@@ -99,6 +101,7 @@ export function RulesAndScorecardPanel({
   const [dependentCol, setDependentCol] = useState(schema[1]?.name ?? schema[0]?.name ?? '');
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
+  const [packNotice, setPackNotice] = useState<string | null>(null);
   const [pendingPackReplace, setPendingPackReplace] = useState<RulePack | null>(null);
   const [lastDeleted, setLastDeleted] = useState<{ rule: Rule; index: number } | null>(null);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
@@ -116,6 +119,11 @@ export function RulesAndScorecardPanel({
   const ruleCompatibilities = useMemo(
     () => new Map(pack.rules.map((r) => [r.id, assessRuleCompatibility(r, schemaNames)])),
     [pack.rules, schemaNames],
+  );
+
+  const preflightDuplicateCount = useMemo(
+    () => deduplicateCanonicalRules(pack.rules.filter((r) => r.enabled)).removedCount,
+    [pack.rules],
   );
 
   const hasMappableRules = useMemo(
@@ -217,17 +225,26 @@ export function RulesAndScorecardPanel({
       }
       setPackError(null);
       const seenIds = new Set<string>();
+      const idNormalized = validated.data.rules.map((r) => {
+        if (seenIds.has(r.id)) {
+          const freshId = createUniqueRuleId();
+          seenIds.add(freshId);
+          return { ...r, id: freshId };
+        }
+        seenIds.add(r.id);
+        return r;
+      });
+      const { rules: dedupedRules, removedCount } = deduplicateCanonicalRules(idNormalized);
+      if (removedCount > 0) {
+        setPackNotice(
+          `Excluded ${removedCount} exact canonical duplicate rule(s) during JSON import; all distinct constraints and policies were preserved.`,
+        );
+      } else {
+        setPackNotice(null);
+      }
       const normalizedPack: RulePack = {
         ...validated.data,
-        rules: validated.data.rules.map((r) => {
-          if (seenIds.has(r.id)) {
-            const freshId = createUniqueRuleId();
-            seenIds.add(freshId);
-            return { ...r, id: freshId };
-          }
-          seenIds.add(r.id);
-          return r;
-        }),
+        rules: dedupedRules,
       };
       onPackChange(normalizedPack);
       resetForm();
@@ -331,6 +348,28 @@ export function RulesAndScorecardPanel({
     const trimmedName = ruleNameInput.trim();
 
     if (editingRuleId) {
+      const existingTarget = pack.rules.find((r) => r.id === editingRuleId);
+      if (existingTarget) {
+        const editedRule: Rule = {
+          ...existingTarget,
+          name: trimmedName || draft.defaultName,
+          columns: draft.columns,
+          operator: newOp,
+          params: draft.params,
+          severity: newSeverity,
+        };
+        const equivalence = compareRuleEquivalence(
+          editedRule,
+          pack.rules.filter((r) => r.id !== editingRuleId),
+        );
+        if (equivalence.state === 'exact_equivalent') {
+          setBuilderError(
+            equivalence.reason ??
+              'An equivalent rule with the same target columns, parameters, and policy already exists in this pack.',
+          );
+          return;
+        }
+      }
       onPackChange({
         ...pack,
         isSyntheticStarter: false,
@@ -364,6 +403,15 @@ export function RulesAndScorecardPanel({
       threshold: { maxFailureCount: 0 },
       version: '1.0.0',
     };
+
+    const equivalence = compareRuleEquivalence(rule, pack.rules);
+    if (equivalence.state === 'exact_equivalent') {
+      setBuilderError(
+        equivalence.reason ??
+          'An equivalent rule with the same target columns and parameters already exists in this pack.',
+      );
+      return;
+    }
 
     onPackChange({
       ...pack,
@@ -452,6 +500,20 @@ export function RulesAndScorecardPanel({
             <span>Run Rules ({pack.rules.filter((r) => r.enabled).length} active)</span>
           </Button>
         </div>
+
+        {packNotice ? (
+          <Alert tone="info" title="Duplicate Rule Import Notice">
+            {packNotice}
+          </Alert>
+        ) : null}
+
+        {preflightDuplicateCount > 0 ? (
+          <Alert tone="warning" title="Validation Preflight: Canonical Duplicates Detected">
+            {preflightDuplicateCount} enabled rule(s) in this pack are exact canonical duplicates of
+            another rule (identical target, parameters, severity, null policy, and threshold). User
+            rules are preserved; review or disable duplicates before running if unintended.
+          </Alert>
+        ) : null}
 
         {pendingPackReplace ? (
           <Alert tone="warning" title="Confirm Rule Pack Replacement">
@@ -758,7 +820,13 @@ export function RulesAndScorecardPanel({
                         />
                       </td>
                       <td className="px-2 py-1.5 font-medium">{r.name}</td>
-                      <td className="px-2 py-1.5 font-mono">{r.columns.join(', ') || 'dataset'}</td>
+                      <td className="px-2 py-1.5 font-mono">
+                        {r.operator === 'cross_column_comparison' &&
+                        r.params.otherColumn &&
+                        !r.columns.includes(r.params.otherColumn)
+                          ? [...r.columns, r.params.otherColumn].join(', ')
+                          : r.columns.join(', ') || 'dataset'}
+                      </td>
                       <td className="px-2 py-1.5 font-mono">{r.operator}</td>
                       <td className="px-2 py-1.5 font-mono text-[11px] text-[var(--color-text-secondary)]">
                         {formatRuleParameters(r)}

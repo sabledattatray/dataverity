@@ -245,7 +245,10 @@ export function ReconciliationPanel({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <MetricCard label="Matched Equal" value={result.matchedEqualCount} />
+            <MetricCard
+              label={Number(absTolerance) > 0 ? 'Matched Within Tolerance' : 'Matched Equal'}
+              value={result.matchedEqualCount}
+            />
             <MetricCard label="Matched Different" value={result.matchedDifferentCount} />
             <MetricCard label="Source Only" value={result.sourceOnlyCount} />
             <MetricCard label="Target Only" value={result.targetOnlyCount} />

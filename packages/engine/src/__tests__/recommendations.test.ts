@@ -82,8 +82,12 @@ describe('Intelligent Rule Recommendation Engine', () => {
     // Never auto-activates critical rules
     expect(result1.recommendations.every((r) => r.suggestedSeverity !== 'critical')).toBe(true);
 
-    // Existing rules marked already_configured
-    expect(result1.recommendations.some((r) => r.status === 'already_configured')).toBe(true);
+    // Existing rules with matching policy are already_configured; differing policy (e.g. critical vs error) is surfaced as different_parameters
+    expect(
+      result1.recommendations.some(
+        (r) => r.status === 'already_configured' || r.matchingState === 'different_parameters'
+      )
+    ).toBe(true);
 
     // Status & currency low-cardinality accepted values
     const currencyAccepted = result1.recommendations.find(

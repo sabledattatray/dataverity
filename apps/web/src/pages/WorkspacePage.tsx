@@ -27,6 +27,7 @@ import {
 import {
   computeNonBlankCompleteness,
   formatQualityScore,
+  getCanonicalRuleSignature,
   serializeRowsToCsv,
   suggestColumnMappings,
 } from '@dataverity/engine';
@@ -493,10 +494,10 @@ export function WorkspacePage() {
       if (approved.length === 0) return;
       setRulePack((prev) => {
         const existingSignatures = new Set(
-          prev.rules.map((r) => `${r.operator}::${[...r.columns].sort().join(',')}::${JSON.stringify(r.params)}`)
+          prev.rules.map((r) => getCanonicalRuleSignature(r, { includePolicy: true }))
         );
         const deduped = approved.filter((r) => {
-          const sig = `${r.operator}::${[...r.columns].sort().join(',')}::${JSON.stringify(r.params)}`;
+          const sig = getCanonicalRuleSignature(r, { includePolicy: true });
           if (existingSignatures.has(sig)) return false;
           existingSignatures.add(sig);
           return true;

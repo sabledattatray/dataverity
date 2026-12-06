@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   timeout: 30_000,
+  // Limit parallel browser workers to 2 to avoid CPU contention across
+  // Chromium, Firefox, and WebKit (DuckDB-Wasm + axe-core + preview server).
+  workers: 2,
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

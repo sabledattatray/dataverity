@@ -11,6 +11,7 @@ import {
   type TemplateCompatibilityStatus,
 } from '@dataverity/contracts';
 import { RE2JS } from 're2js';
+import { compareRuleEquivalence } from '../rules/canonical.js';
 import { parseExpression } from '../rules/expression.js';
 
 export interface EvaluatePackCompatibilityInput {
@@ -37,32 +38,6 @@ function interpolateExpression(
     resolved = resolved.replaceAll(ph, col);
   }
   return resolved;
-}
-
-function isEquivalentExistingRule(
-  existingRules: Rule[],
-  operator: Rule['operator'],
-  columns: string[],
-  params: RuleParams
-): boolean {
-  const colKey = [...columns].sort().join('\0');
-  return existingRules.some((r) => {
-    if (r.operator !== operator) return false;
-    if ([...r.columns].sort().join('\0') !== colKey) return false;
-    if (operator === 'type_check') return r.params.targetType === params.targetType;
-    if (operator === 'regex') return r.params.pattern === params.pattern;
-    if (operator === 'cross_column_expression') return r.params.expression === params.expression;
-    if (operator === 'cross_column_comparison') {
-      return r.params.otherColumn === params.otherColumn && r.params.comparisonOp === params.comparisonOp;
-    }
-    if (operator === 'functional_dependency') {
-      return (
-        r.params.dependentColumn === params.dependentColumn &&
-        (r.params.determinantColumns ?? []).join('\0') === (params.determinantColumns ?? []).join('\0')
-      );
-    }
-    return true;
-  });
 }
 
 function resolveTemplateParams(
@@ -266,14 +241,70 @@ export function evaluatePackCompatibility(
       }
     }
 
+    if (template.operator === 'numeric_range') {
+      const nonNumericCol = resolvedColumns
+        .map((name) => schemaByName.get(name))
+        .find((col) => col && col.logicalType !== 'integer' && col.logicalType !== 'decimal');
+      if (nonNumericCol) {
+        return {
+          template,
+          status: 'type_incompatible' as TemplateCompatibilityStatus,
+          reason: `Numeric range requires an integer or decimal column, but "${nonNumericCol.name}" is ${nonNumericCol.logicalType}.`,
+          resolvedColumns: [],
+          resolvedParams: params,
+        };
+      }
+    }
+
+    if (
+      template.templateId === 'bnk-risk-rating-values' &&
+      !overrides?.values
+    ) {
+      const intCol = resolvedColumns
+        .map((name) => schemaByName.get(name))
+        .find((col) => col && col.logicalType === 'integer');
+      if (intCol) {
+        return {
+          template,
+          status: 'requires_business_configuration' as TemplateCompatibilityStatus,
+          reason: `Column "${intCol.name}" is integer; configure numeric accepted codes or use the numeric range template instead.`,
+          resolvedColumns,
+          resolvedParams: params,
+        };
+      }
+    }
+
     const ruleTargetCols =
       template.operator === 'cross_column_comparison' ? [resolvedColumns[0]!] : resolvedColumns;
 
-    if (isEquivalentExistingRule(existingRules, template.operator, ruleTargetCols, params)) {
+    const eq = compareRuleEquivalence(
+      {
+        operator: template.operator,
+        columns: ruleTargetCols,
+        params,
+        severity: template.suggestedSeverity,
+        nullPolicy: template.suggestedNullPolicy,
+        threshold: { maxFailureCount: 0 },
+      },
+      existingRules,
+      { includePolicy: true }
+    );
+
+    if (eq.state === 'exact_equivalent') {
       return {
         template,
         status: 'already_configured' as TemplateCompatibilityStatus,
-        reason: 'An equivalent rule is already present in the active rule pack.',
+        reason: eq.reason ?? 'An equivalent rule is already present in the active rule pack.',
+        resolvedColumns: ruleTargetCols,
+        resolvedParams: params,
+      };
+    }
+
+    if (eq.state === 'conflicting_constraint') {
+      return {
+        template,
+        status: 'requires_business_configuration' as TemplateCompatibilityStatus,
+        reason: eq.reason ?? 'Conflicts with an existing rule targeting the same column(s).',
         resolvedColumns: ruleTargetCols,
         resolvedParams: params,
       };
@@ -339,14 +370,8 @@ export function materializeIndustryRules(input: {
     const parsed = RuleSchema.safeParse(candidate);
     if (!parsed.success) continue;
 
-    if (
-      isEquivalentExistingRule(
-        [...baseRules, ...added],
-        parsed.data.operator,
-        parsed.data.columns,
-        parsed.data.params
-      )
-    ) {
+    const eq = compareRuleEquivalence(parsed.data, [...baseRules, ...added]);
+    if (eq.state === 'exact_equivalent') {
       skippedDuplicates += 1;
       continue;
     }
