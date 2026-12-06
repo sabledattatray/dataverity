@@ -207,60 +207,76 @@ export function HomePage() {
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-20">
       {/* 1. Hero */}
-      <section className="max-w-3xl space-y-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
-          Open Source · Local First · Privacy by Design
-        </p>
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--color-text-primary)] leading-[1.12]">
-          Trust your data. Trust your decisions.
-        </h1>
-        <p className="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
-          Profile, validate and reconcile your datasets directly in your browser. Identify data
-          quality problems before they reach dashboards, financial reports, machine learning models
-          or critical business decisions.
-        </p>
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="lg:col-span-7 space-y-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
+            Open Source · Local First · Privacy by Design
+          </p>
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--color-text-primary)] leading-[1.12]">
+            Trust your data. Trust your decisions.
+          </h1>
+          <p className="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
+            Profile, validate and reconcile your datasets directly in your browser. Identify data
+            quality problems before they reach dashboards, financial reports, machine learning models
+            or critical business decisions.
+          </p>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link
-            to="/workspace"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
-          >
-            <span>Open DataVerity</span>
-            <ArrowRight className="w-4 h-4" aria-hidden={true} />
-          </Link>
-          <Link
-            to="/workspace?demo=retail-orders"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)]"
-          >
-            Explore Live Demo
-          </Link>
-          <Link
-            to="/docs"
-            className="inline-flex items-center gap-1 px-3 py-2.5 rounded-md text-sm font-medium text-[var(--color-primary)] hover:underline"
-          >
-            <span>Read Documentation</span>
-            <ChevronRight className="w-4 h-4" aria-hidden={true} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              to="/workspace"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
+            >
+              <span>Open DataVerity</span>
+              <ArrowRight className="w-4 h-4" aria-hidden={true} />
+            </Link>
+            <Link
+              to="/workspace?demo=retail-orders"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)]"
+            >
+              Explore Live Demo
+            </Link>
+            <Link
+              to="/docs"
+              className="inline-flex items-center gap-1 px-3 py-2.5 rounded-md text-sm font-medium text-[var(--color-primary)] hover:underline"
+            >
+              <span>Read Documentation</span>
+              <ChevronRight className="w-4 h-4" aria-hidden={true} />
+            </Link>
+          </div>
+
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm text-[var(--color-text-muted)]">
+            <li className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
+              <span>No account required</span>
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
+              <span>MIT licensed</span>
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
+              <span>Browser-local processing</span>
+            </li>
+            <li className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
+              <span>No server-side dataset upload required</span>
+            </li>
+          </ul>
         </div>
 
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm text-[var(--color-text-muted)]">
-          <li className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-            <span>No account required</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-            <span>MIT licensed</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-            <span>Browser-local processing</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-            <span>No server-side dataset upload required</span>
-          </li>
-        </ul>
+        <div className="lg:col-span-5">
+          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] overflow-hidden shadow-sm">
+            <img
+              src="/images/hero-workbench.jpg"
+              alt="DataVerity browser-local workbench illustration showing verified data shield, column histogram, quality scorecard, and reconciliation flow"
+              width={1200}
+              height={896}
+              loading="eager"
+              decoding="async"
+              className="w-full h-auto block"
+            />
+          </div>
+        </div>
       </section>
 
       {/* 2. Product Demonstration + 3. Supported Formats Strip */}
