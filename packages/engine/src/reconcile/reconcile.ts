@@ -6,7 +6,7 @@ import type {
   ReconcileConfig,
   ReconcileDiffExample,
   ReconcileResult,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 
 function normalizeKeyPart(raw: string, norm: KeyNormalization): string {
   let v = norm.trim ? raw.trim() : raw;

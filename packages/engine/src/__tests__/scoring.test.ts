@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvText } from '@datatrust/connectors';
-import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@datatrust/fixtures';
+import { parseCsvText } from '@dataverity/connectors';
+import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@dataverity/fixtures';
 import { computeQualityScorecard, executeRulePack, profileDataset } from '../index.js';
 
 describe('Quality Scoring Engine', () => {

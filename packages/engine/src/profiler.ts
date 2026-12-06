@@ -4,7 +4,7 @@ import type {
   HistogramBin,
   Profile,
   TopValue,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 import { selectEvaluatedRows } from './sampling.js';
 
 export const ENGINE_VERSION = '0.1.0' as const;

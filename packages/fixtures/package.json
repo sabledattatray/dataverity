@@ -1,5 +1,5 @@
 {
-  "name": "@datatrust/fixtures",
+  "name": "@dataverity/fixtures",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@datatrust/contracts": "workspace:*"
+    "@dataverity/contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

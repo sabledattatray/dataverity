@@ -17,20 +17,20 @@ importers:
 
   apps/cli:
     dependencies:
-      '@datatrust/connectors':
+      '@dataverity/connectors':
         specifier: workspace:*
         version: link:../../packages/connectors
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@datatrust/engine':
+      '@dataverity/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@datatrust/reports':
+      '@dataverity/reports':
         specifier: workspace:*
         version: link:../../packages/reports
     devDependencies:
-      '@datatrust/fixtures':
+      '@dataverity/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
       '@types/node':
@@ -45,22 +45,22 @@ importers:
 
   apps/web:
     dependencies:
-      '@datatrust/connectors':
+      '@dataverity/connectors':
         specifier: workspace:*
         version: link:../../packages/connectors
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@datatrust/engine':
+      '@dataverity/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@datatrust/fixtures':
+      '@dataverity/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
-      '@datatrust/reports':
+      '@dataverity/reports':
         specifier: workspace:*
         version: link:../../packages/reports
-      '@datatrust/ui':
+      '@dataverity/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@duckdb/duckdb-wasm':
@@ -112,7 +112,7 @@ importers:
 
   packages/connectors:
     dependencies:
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../contracts
       fflate:
@@ -150,7 +150,7 @@ importers:
 
   packages/engine:
     dependencies:
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../contracts
       decimal.js:
@@ -160,10 +160,10 @@ importers:
         specifier: ^2.10.0
         version: 2.10.0
     devDependencies:
-      '@datatrust/connectors':
+      '@dataverity/connectors':
         specifier: workspace:*
         version: link:../connectors
-      '@datatrust/fixtures':
+      '@dataverity/fixtures':
         specifier: workspace:*
         version: link:../fixtures
       typescript:
@@ -175,7 +175,7 @@ importers:
 
   packages/fixtures:
     dependencies:
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
@@ -185,20 +185,20 @@ importers:
 
   packages/reports:
     dependencies:
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@datatrust/engine':
+      '@dataverity/engine':
         specifier: workspace:*
         version: link:../engine
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
     devDependencies:
-      '@datatrust/connectors':
+      '@dataverity/connectors':
         specifier: workspace:*
         version: link:../connectors
-      '@datatrust/fixtures':
+      '@dataverity/fixtures':
         specifier: workspace:*
         version: link:../fixtures
       typescript:
@@ -210,7 +210,7 @@ importers:
 
   packages/ui:
     dependencies:
-      '@datatrust/contracts':
+      '@dataverity/contracts':
         specifier: workspace:*
         version: link:../contracts
       '@tanstack/react-virtual':

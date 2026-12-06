@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvText } from '@datatrust/connectors';
-import { RETAIL_ORDERS_CSV, RETAIL_ORDERS_GOLDEN } from '@datatrust/fixtures';
+import { parseCsvText } from '@dataverity/connectors';
+import { RETAIL_ORDERS_CSV, RETAIL_ORDERS_GOLDEN } from '@dataverity/fixtures';
 import { profileDataset } from '../index.js';
 
 describe('Profiling Engine — Golden Fixture', () => {

@@ -5,7 +5,7 @@ import type {
   SchemaBaseline,
   SchemaChange,
   SchemaDiffResult,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 
 function classifyTypeChange(
   before: LogicalType,

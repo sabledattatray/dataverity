@@ -46,7 +46,7 @@ const sbom = {
     timestamp: new Date().toISOString(),
     component: {
       type: 'application',
-      name: rootPkg.name ?? 'datatrust',
+      name: rootPkg.name ?? 'dataverity',
       version: rootPkg.version ?? '0.1.0-alpha.0',
       licenses: [{ license: { id: rootPkg.license ?? 'MIT' } }],
     },

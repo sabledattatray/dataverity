@@ -7,7 +7,7 @@ import {
   parseNdjsonText,
 } from '../index.js';
 
-describe('@datatrust/connectors — Phase 2 Formats & Security', () => {
+describe('@dataverity/connectors — Phase 2 Formats & Security', () => {
   it('blocks ZIP bombs via header inspection before decompression', () => {
     // 2MB of zeros compresses to ~2KB (> 100:1 ratio)
     const bombPayload = new Uint8Array(2 * 1024 * 1024);

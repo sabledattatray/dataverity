@@ -16,7 +16,7 @@ export function FeaturesPage() {
   return (
     <DocShell title="Features & Roadmap">
       <p>
-        DataTrust is built incrementally in verified phases. Phase 1 delivers browser-local CSV/TSV
+        Dataverity is built incrementally in verified phases. Phase 1 delivers browser-local CSV/TSV
         ingestion, schema inference with leading-zero preservation, exact &amp; deterministic-seeded
         profiling, and a virtualized Data Explorer.
       </p>
@@ -35,7 +35,7 @@ export function DocsPage() {
         Null vs. Blank Semantics
       </h2>
       <p>
-        DataTrust distinguishes configured null tokens (such as empty strings, <code>NULL</code>,
+        Dataverity distinguishes configured null tokens (such as empty strings, <code>NULL</code>,
         <code>NA</code>, and <code>N/A</code>) from whitespace-only strings (such as{' '}
         <code>&quot;   &quot;</code>), reporting <code>nullCount</code> and{' '}
         <code>blankCount</code> separately.
@@ -56,7 +56,7 @@ export function PrivacyPage() {
   return (
     <DocShell title="Privacy Architecture">
       <p>
-        DataTrust executes all file parsing, profiling, and exploration locally in your browser via
+        Dataverity executes all file parsing, profiling, and exploration locally in your browser via
         Web Workers. Raw dataset files and cell values are never uploaded to a server or included in
         URLs or crash reports.
       </p>
@@ -86,9 +86,9 @@ export function SecurityPage() {
 
 export function AboutPage() {
   return (
-    <DocShell title="About DataTrust">
+    <DocShell title="About Dataverity">
       <p>
-        DataTrust is an independent open-source data engineering workbench created by Datta Sable
+        Dataverity is an independent open-source data engineering workbench created by Datta Sable
         under the MIT license. It is not affiliated with, endorsed by, or certified by Microsoft or
         any third-party vendor.
       </p>
@@ -98,7 +98,7 @@ export function AboutPage() {
 
 export function ToolsPage() {
   return (
-    <DocShell title="DataTrust Workbench Tools">
+    <DocShell title="Dataverity Workbench Tools">
       <ul className="list-disc pl-5 space-y-2">
         <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Data Profiler</Link> — Exact &amp; deterministic-seeded column distributions.</li>
         <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Data Quality Rules</Link> — 15 P0 rule operators with ReDoS-safe regex.</li>
@@ -129,7 +129,7 @@ export function RoadmapPage() {
 export function LicensesPage() {
   return (
     <DocShell title="Open-Source Licenses">
-      <p>DataTrust original code is licensed under the <strong>MIT License</strong>. Production dependencies use permissive MIT, Apache-2.0, and ISC licenses, tracked in <code>docs/release/sbom.cdx.json</code>.</p>
+      <p>Dataverity original code is licensed under the <strong>MIT License</strong>. Production dependencies use permissive MIT, Apache-2.0, and ISC licenses, tracked in <code>docs/release/sbom.cdx.json</code>.</p>
     </DocShell>
   );
 }
@@ -139,7 +139,7 @@ export function NotFoundPage() {
     <DocShell title="404 — Page Not Found">
       <p>The requested page does not exist.</p>
       <Link to="/" className="text-[var(--color-primary)] underline">
-        Return to DataTrust home
+        Return to Dataverity home
       </Link>
     </DocShell>
   );

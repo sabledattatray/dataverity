@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { GitCompare, Save } from 'lucide-react';
-import type { Column, Rule, SchemaBaseline, SchemaDiffResult } from '@datatrust/contracts';
-import { diffSchema } from '@datatrust/engine';
-import { Button, Status } from '@datatrust/ui';
+import type { Column, Rule, SchemaBaseline, SchemaDiffResult } from '@dataverity/contracts';
+import { diffSchema } from '@dataverity/engine';
+import { Button, Status } from '@dataverity/ui';
 
 export interface SchemaContractPanelProps {
   datasetName: string;

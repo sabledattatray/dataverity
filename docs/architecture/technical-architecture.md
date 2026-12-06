@@ -1,4 +1,4 @@
-# DataTrust Technical Architecture
+# Dataverity Technical Architecture
 
 **Version:** 1.0 (Phase 0 Baseline)  
 **Target Stack:** TypeScript (strict), React 19, Vite 8, Tailwind CSS v4, DuckDB-Wasm, Apache Arrow, Web Workers, IndexedDB + opt-in OPFS.
@@ -40,7 +40,7 @@ Main Thread (UI)                         Analytical Web Worker
 ## 3. Data Flow
 
 1. **Ingestion (`DT-ING`):** User selects file → magic-byte + extension check → resource budget check (size, ZIP expansion ratio, JSON depth) → preview bounded rows → schema inference with confidence/ambiguity warnings → user confirms types, null tokens, locale, and dataset name.
-2. **Storage (`DT-WS`):** Metadata saved to IndexedDB (`datatrust_db`). Raw data stays in worker memory/DuckDB table (ephemeral) unless user explicitly opts into OPFS persistence.
+2. **Storage (`DT-WS`):** Metadata saved to IndexedDB (`dataverity_db`). Raw data stays in worker memory/DuckDB table (ephemeral) unless user explicitly opts into OPFS persistence.
 3. **Profiling (`DT-PRO`):** Worker computes exact or deterministic-seeded sample statistics, distinguishing exact vs. approximate algorithms and returning `N/A` for inapplicable types.
 4. **Rules & Scoring (`DT-RUL`, `DT-RUN`, `DT-SCO`):** Rules execute against the dataset snapshot, producing an immutable `Run` record (`PASS`/`FAIL`/`SKIPPED`/`ERROR`/`CANCELLED`). Quality dimensions compute explicit denominators; zero denominators yield `N/A`.
 5. **Reconciliation (`DT-REC`):** Source and target datasets are checked for duplicate/null keys before join. Exact decimal arithmetic (`decimal.js`) and explicit tolerance/grain policies produce reconciled totals (`matched + unmatched + excluded = total` on each side).

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSignedManifest, verifyAndParseManifest } from '../index.js';
 
-describe('@datatrust/contracts — Portable Manifests', () => {
+describe('@dataverity/contracts — Portable Manifests', () => {
   it('signs and verifies a valid portable manifest and rejects tampered or incompatible versions', async () => {
     const manifest = await createSignedManifest({
       schemaVersion: '1.0.0',

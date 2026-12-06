@@ -1,4 +1,4 @@
-import type { RejectedRowRef } from '@datatrust/contracts';
+import type { RejectedRowRef } from '@dataverity/contracts';
 import { computeFingerprint, type ParsedTable } from './csv.js';
 import { ConnectorError } from './detect.js';
 import { inferSchema } from './infer.js';

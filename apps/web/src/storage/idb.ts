@@ -1,6 +1,6 @@
-import type { ProjectMetadata } from '@datatrust/contracts';
+import type { ProjectMetadata } from '@dataverity/contracts';
 
-const DB_NAME = 'datatrust_db';
+const DB_NAME = 'dataverity_db';
 const DB_VERSION = 1;
 const STORE_PROJECTS = 'projects';
 

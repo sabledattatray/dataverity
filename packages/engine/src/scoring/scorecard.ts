@@ -6,7 +6,7 @@ import {
   type QualityScorecard,
   type RunSnapshot,
   type SeverityCounts,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 
 const ALL_DIMENSIONS: QualityDimensionName[] = [
   'completeness',

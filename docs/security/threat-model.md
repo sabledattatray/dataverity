@@ -1,4 +1,4 @@
-# DataTrust Security Threat Model
+# Dataverity Security Threat Model
 
 **Version:** 1.0 (Phase 0 Baseline)  
 **Scope:** Browser-local MVP (P0) and planned local DB agent / CLI (P1+)  

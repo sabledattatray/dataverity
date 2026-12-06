@@ -1,4 +1,4 @@
-import type { SamplingInfo } from '@datatrust/contracts';
+import type { SamplingInfo } from '@dataverity/contracts';
 
 /**
  * Deterministic 32-bit PRNG (Mulberry32) for reproducible reservoir sampling (PRD §13).

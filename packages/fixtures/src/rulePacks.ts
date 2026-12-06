@@ -1,4 +1,4 @@
-import type { RulePack } from '@datatrust/contracts';
+import type { RulePack } from '@dataverity/contracts';
 
 export const SALES_STARTER_RULE_PACK: RulePack = {
   schemaVersion: '1.0.0',

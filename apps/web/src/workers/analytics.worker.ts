@@ -11,7 +11,7 @@ import {
   parseJsonText,
   parseNdjsonText,
   parseXlsxBytes,
-} from '@datatrust/connectors';
+} from '@dataverity/connectors';
 import type {
   Column,
   FileFormat,
@@ -19,14 +19,14 @@ import type {
   Profile,
   ReconcileConfig,
   RulePack,
-} from '@datatrust/contracts';
-import { WorkerMessageSchema } from '@datatrust/contracts';
+} from '@dataverity/contracts';
+import { WorkerMessageSchema } from '@dataverity/contracts';
 import {
   computeQualityScorecard,
   executeRulePack,
   profileDataset,
   reconcileDatasets,
-} from '@datatrust/engine';
+} from '@dataverity/engine';
 
 const activeControllers = new Map<string, AbortController>();
 let duckDbPromise: Promise<duckdb.AsyncDuckDB> | null = null;

@@ -1,4 +1,4 @@
-# DataTrust Phased Implementation Plan
+# Dataverity Phased Implementation Plan
 
 **Baseline:** PRD §38, §40, §41  
 **Approach:** Incremental feature branches, test-first golden fixtures, strict phase exit gates.
@@ -16,7 +16,7 @@
 - **Exit Gate:** All format golden & security fixtures pass; every rule operator passes positive/negative/null/boundary tests; score property tests pass.
 
 ## Phase 3: Reconciliation, Schema Contracts & Local Persistence
-- **Scope:** Source-to-target reconciliation (`decimal.js`, duplicate/null key pre-check, count/sum conservation), baseline schema capture & deterministic diff, IndexedDB (`datatrust_db`) + opt-in OPFS persistence, portable project bundle export/import with SHA-256 checksums, and project deletion cleanup.
+- **Scope:** Source-to-target reconciliation (`decimal.js`, duplicate/null key pre-check, count/sum conservation), baseline schema capture & deterministic diff, IndexedDB (`dataverity_db`) + opt-in OPFS persistence, portable project bundle export/import with SHA-256 checksums, and project deletion cleanup.
 - **Exit Gate:** Conservation property tests pass; duplicate-key policies verified; IndexedDB migration & clean-browser import E2E tests pass.
 
 ## Phase 4: Reports, Documentation, SEO, Accessibility & Hardening

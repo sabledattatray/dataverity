@@ -8,9 +8,9 @@ import type {
   RulePack,
   RuleSeverity,
   RunSnapshot,
-} from '@datatrust/contracts';
-import { STARTER_RULE_PACKS } from '@datatrust/fixtures';
-import { Button, MetricCard, Status } from '@datatrust/ui';
+} from '@dataverity/contracts';
+import { STARTER_RULE_PACKS } from '@dataverity/fixtures';
+import { Button, MetricCard, Status } from '@dataverity/ui';
 
 export interface RulesAndScorecardPanelProps {
   schema: Column[];

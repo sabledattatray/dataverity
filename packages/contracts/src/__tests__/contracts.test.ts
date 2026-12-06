@@ -7,7 +7,7 @@ import {
   WorkerMessageSchema,
 } from '../index.js';
 
-describe('@datatrust/contracts', () => {
+describe('@dataverity/contracts', () => {
   it('exposes semantic contract schema version', () => {
     expect(CONTRACT_SCHEMA_VERSION).toBe('1.0.0');
   });

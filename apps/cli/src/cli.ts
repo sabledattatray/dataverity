@@ -7,26 +7,26 @@ import {
   parseNdjsonText,
   parseXlsxBytes,
   type ParsedTable,
-} from '@datatrust/connectors';
+} from '@dataverity/connectors';
 import {
   RulePackSchema,
   SchemaBaselineSchema,
   type ReportModel,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 import {
   computeQualityScorecard,
   diffSchema,
   executeRulePack,
   profileDataset,
   reconcileDatasets,
-} from '@datatrust/engine';
+} from '@dataverity/engine';
 import {
   exportIssuesCsv,
   exportReportHtml,
   exportReportJson,
   exportReportMarkdown,
   generateExecutivePdf,
-} from '@datatrust/reports';
+} from '@dataverity/reports';
 
 export interface CliResult {
   exitCode: 0 | 1 | 2;
@@ -60,13 +60,13 @@ export async function runCli(argv: string[]): Promise<CliResult> {
     return {
       exitCode: 0,
       stdout: [
-        'DataTrust CLI (v0.1.0) — Zero telemetry by default',
+        'Dataverity CLI (v0.1.0) — Zero telemetry by default',
         'Commands:',
-        '  datatrust profile <file> [--seed N] [--format json|human]',
-        '  datatrust validate <file> --rules <rulePack.json> [--seed N] [--format json|human]',
-        '  datatrust reconcile <source> <target> --source-key <col> --target-key <col> [--value-col <col>] [--policy block|aggregate_sum|first_occurrence] [--tolerance <dec>] [--format json|human]',
-        '  datatrust schema diff <baseline.json> <currentFile> [--format json|human]',
-        '  datatrust report <file> [--rules <rulePack.json>] --out <path> [--type pdf|json|csv|md|html]',
+        '  dataverity profile <file> [--seed N] [--format json|human]',
+        '  dataverity validate <file> --rules <rulePack.json> [--seed N] [--format json|human]',
+        '  dataverity reconcile <source> <target> --source-key <col> --target-key <col> [--value-col <col>] [--policy block|aggregate_sum|first_occurrence] [--tolerance <dec>] [--format json|human]',
+        '  dataverity schema diff <baseline.json> <currentFile> [--format json|human]',
+        '  dataverity report <file> [--rules <rulePack.json>] --out <path> [--type pdf|json|csv|md|html]',
         'Exit codes: 0=success, 1=validation/reconciliation/drift failure, 2=config/execution error',
       ].join('\n'),
       stderr: '',
@@ -107,7 +107,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
       const file = argv[1];
       const rulesPath = getFlag(argv, '--rules');
       if (!file || !rulesPath) {
-        return { exitCode: 2, stdout: '', stderr: 'Usage: datatrust validate <file> --rules <rulePack.json>' };
+        return { exitCode: 2, stdout: '', stderr: 'Usage: dataverity validate <file> --rules <rulePack.json>' };
       }
       const parsed = await loadLocalFile(file);
       const rulePack = RulePackSchema.parse(JSON.parse(readFileSync(rulesPath, 'utf8')));
@@ -146,7 +146,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         return {
           exitCode: 2,
           stdout: '',
-          stderr: 'Usage: datatrust reconcile <source> <target> --source-key <col> --target-key <col>',
+          stderr: 'Usage: dataverity reconcile <source> <target> --source-key <col> --target-key <col>',
         };
       }
       const src = await loadLocalFile(srcFile);
@@ -189,7 +189,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
       const basePath = argv[2];
       const currFile = argv[3];
       if (!basePath || !currFile) {
-        return { exitCode: 2, stdout: '', stderr: 'Usage: datatrust schema diff <baseline.json> <currentFile>' };
+        return { exitCode: 2, stdout: '', stderr: 'Usage: dataverity schema diff <baseline.json> <currentFile>' };
       }
       const baseline = SchemaBaselineSchema.parse(JSON.parse(readFileSync(basePath, 'utf8')));
       const curr = await loadLocalFile(currFile);
@@ -206,7 +206,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
       const outPath = getFlag(argv, '--out');
       const rptType = getFlag(argv, '--type') ?? 'json';
       if (!file || !outPath) {
-        return { exitCode: 2, stdout: '', stderr: 'Usage: datatrust report <file> --out <path> [--type pdf|json|csv|md|html]' };
+        return { exitCode: 2, stdout: '', stderr: 'Usage: dataverity report <file> --out <path> [--type pdf|json|csv|md|html]' };
       }
       const parsed = await loadLocalFile(file);
       const profile = profileDataset({
@@ -248,7 +248,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         ...(runSnapshot ? { runSnapshot } : {}),
         scorecard,
         redactionConfig: { maskSampleValues: true },
-        limitationsNote: 'Generated locally via DataTrust CLI.',
+        limitationsNote: 'Generated locally via Dataverity CLI.',
       };
 
       if (rptType === 'pdf') {

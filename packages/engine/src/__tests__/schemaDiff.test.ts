@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Column, Rule, SchemaBaseline } from '@datatrust/contracts';
+import type { Column, Rule, SchemaBaseline } from '@dataverity/contracts';
 import { diffSchema } from '../index.js';
 
 const mkCol = (name: string, logicalType: Column['logicalType'], nullable = false): Column => ({

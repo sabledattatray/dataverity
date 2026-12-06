@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Database, FileCheck2, Lock, Scale } from 'lucide-react';
-import { Status } from '@datatrust/ui';
+import { Status } from '@dataverity/ui';
 
 export function HomePage() {
   return (
@@ -13,7 +13,7 @@ export function HomePage() {
           Trust your data before trusting your dashboards.
         </h1>
         <p className="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
-          DataTrust is an independent, open-source data quality, profiling, and reconciliation
+          Dataverity is an independent, open-source data quality, profiling, and reconciliation
           workbench. Inspect CSV/TSV exports, detect nulls, duplicate keys, invalid dates, and
           schema anomalies locally in Web Workers without uploading files or creating an account.
         </p>
@@ -22,7 +22,7 @@ export function HomePage() {
             to="/workspace"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
           >
-            <span>Open DataTrust</span>
+            <span>Open Dataverity</span>
             <ArrowRight className="w-4 h-4" aria-hidden={true} />
           </Link>
           <Link
@@ -97,7 +97,7 @@ export function HomePage() {
             <ul className="list-disc pl-5 space-y-1">
               <li>XLSX, JSON, NDJSON, Parquet, and rule packs arrive in Phase 2.</li>
               <li>Reconciliation, schema diff, and PDF reports arrive in Phases 3–4.</li>
-              <li>Browser memory is bounded; DataTrust does not claim unlimited file sizes.</li>
+              <li>Browser memory is bounded; Dataverity does not claim unlimited file sizes.</li>
             </ul>
           </div>
         </div>

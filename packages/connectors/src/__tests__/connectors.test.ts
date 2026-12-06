@@ -7,7 +7,7 @@ import {
   parseCsvText,
 } from '../index.js';
 
-describe('@datatrust/connectors', () => {
+describe('@dataverity/connectors', () => {
   it('detects formats via extension and magic bytes and rejects .xlsm', () => {
     const utf8 = new TextEncoder().encode('id,name\n1,Alice\n');
     expect(detectFormat('orders.csv', utf8)).toBe('csv');

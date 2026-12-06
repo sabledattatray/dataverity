@@ -38,7 +38,7 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     const sitemapRes = await request.get('/sitemap.xml');
     expect(sitemapRes.status()).toBe(200);
     const sitemapText = await sitemapRes.text();
-    expect(sitemapText).toContain('https://datatrust.dattasable.com/');
+    expect(sitemapText).toContain('https://dataverity.dattasable.com/');
     expect(sitemapText).not.toContain('/workspace');
 
     const robotsRes = await request.get('/robots.txt');
@@ -48,6 +48,6 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     const buildInfoRes = await request.get('/build-info.json');
     expect(buildInfoRes.status()).toBe(200);
     const info = await buildInfoRes.json();
-    expect(info.name).toBe('DataTrust');
+    expect(info.name).toBe('Dataverity');
   });
 });

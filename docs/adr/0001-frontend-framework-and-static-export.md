@@ -6,7 +6,7 @@
 
 ## Context
 
-DataTrust requires:
+Dataverity requires:
 1. Prerendered, SEO-ready public pages (`/`, `/features`, `/tools/*`, `/docs/*`, `/blog/*`, `/about`, `/privacy`, `/security`, `/changelog`, `/roadmap`, `/contribute`, `/contact`, `/licenses`) with unique metadata, canonical URLs, `sitemap.xml`, `robots.txt`, and real HTTP 404 behavior (no SPA soft-404 on unknown public routes).
 2. Client-side local workspace routes (`/workspace`, `/workspace/:id/overview`, `/datasets/:id/profile`, `/rules`, `/runs`, `/reconciliation`, `/schema`, `/reports`, `/settings`) where `:id` is a user-generated local UUID stored in IndexedDB—unknown at build time.
 3. Heavy Web Worker + WebAssembly (`@duckdb/duckdb-wasm`) execution with self-hosted `.wasm` and `.worker.js` assets and zero third-party network calls.

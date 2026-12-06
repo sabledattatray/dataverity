@@ -1,4 +1,4 @@
-# DataTrust Requirements Traceability Matrix
+# Dataverity Requirements Traceability Matrix
 
 **Baseline:** PRD v1.0 (2026-12-04)  
 **Status Legend:** `planned` | `in progress` | `implemented` | `verified` | `partial` | `deferred` | `blocked`  
@@ -9,7 +9,7 @@
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
 | DT-WS-01a | P3 | P0 | Create, rename, duplicate, archive/delete local projects with confirmation | `apps/web/src/pages/WorkspacePage.tsx` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` (Save/Reload/Delete) | verified | Engineering | Ephemeral raw data cleared on reload |
-| DT-WS-01b | P3 | P0 | Store metadata in versioned IndexedDB (`datatrust_db`) with schema migration tests | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
+| DT-WS-01b | P3 | P0 | Store metadata in versioned IndexedDB (`dataverity_db`) with schema migration tests | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
 | DT-WS-01c | P3 | P0 | Opt-in OPFS persistence for raw files; handle private browsing, quota & unsupported browsers | `apps/web/src/storage/opfs.ts` | `apps/web/tests/phase3.spec.ts` | Opt-in OPFS save/delete + IDB fallback | verified | Engineering | Safari/private mode may lack OPFS |
 | DT-WS-01d | P3 | P0 | Export/import versioned JSON manifest with SHA-256 checksums, size/path validation, and major version rejection | `packages/contracts/src/project.ts` | `packages/contracts/src/__tests__/manifest.test.ts` | `manifest.test.ts` | verified | Engineering | — |
 | DT-WS-01e | P3 | P0 | Project deletion purges IndexedDB, OPFS objects, and active worker tables | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |

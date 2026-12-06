@@ -1,4 +1,4 @@
-# DataTrust Static Deployment & Rollback Guide
+# Dataverity Static Deployment & Rollback Guide
 
 **Target:** Static Hosting (Cloudflare Pages, Netlify, GitHub Pages, S3/CloudFront, or Nginx)  
 **Artifact Directory:** `apps/web/dist/`
@@ -11,7 +11,7 @@ Before promoting any build to preview or production:
 3. `pnpm test` (all unit, golden, property, security, and benchmark tests pass)
 4. `pnpm build` (produces `apps/web/dist/` including `sitemap.xml`, `robots.txt`, `404.html`, `build-info.json`, and `_headers`)
 5. `pnpm sbom` (updates `docs/release/sbom.cdx.json`)
-6. `pnpm --filter @datatrust/web test:e2e` (all Playwright + `axe-core` tests pass)
+6. `pnpm --filter @dataverity/web test:e2e` (all Playwright + `axe-core` tests pass)
 7. `pnpm audit --prod --audit-level=high` (zero unresolved critical/high production advisories)
 
 ## 2. Hosting Configuration Requirements
@@ -40,6 +40,6 @@ Before promoting any build to preview or production:
 
 ## 4. Rollback Procedure
 
-1. Retain the previous release's tagged `dist/` tarball (e.g., `datatrust-dist-vX.Y.Z.tar.gz`) and `build-info.json` in durable release storage.
+1. Retain the previous release's tagged `dist/` tarball (e.g., `dataverity-dist-vX.Y.Z.tar.gz`) and `build-info.json` in durable release storage.
 2. To roll back, re-publish the previous versioned `dist/` artifact (or revert the static host deployment pointer to the previous immutable deployment ID).
 3. Verify `GET /build-info.json` reflects the rolled-back `commit` and `version`, then re-run the Smoke Test Checklist above.

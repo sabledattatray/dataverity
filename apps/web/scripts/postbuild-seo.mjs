@@ -12,7 +12,7 @@ try {
   // ignore if git unavailable
 }
 
-const SITE_ORIGIN = 'https://datatrust.dattasable.com';
+const SITE_ORIGIN = 'https://dataverity.dattasable.com';
 const PUBLIC_ROUTES = [
   '/',
   '/features',
@@ -57,14 +57,14 @@ const html404 = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <title>404 — Page Not Found | DataTrust</title>
+  <title>404 — Page Not Found | Dataverity</title>
   <style>body{font-family:system-ui,sans-serif;max-width:640px;margin:4rem auto;padding:0 1rem;color:#0f172a}</style>
 </head>
 <body>
   <main>
     <h1>404 — Page Not Found</h1>
-    <p>The requested DataTrust page does not exist.</p>
-    <p><a href="/">Return to DataTrust home</a></p>
+    <p>The requested Dataverity page does not exist.</p>
+    <p><a href="/">Return to Dataverity home</a></p>
   </main>
 </body>
 </html>
@@ -73,7 +73,7 @@ writeFileSync(resolve(distDir, '404.html'), html404, 'utf8');
 
 // 4. build-info.json
 const buildInfo = {
-  name: 'DataTrust',
+  name: 'Dataverity',
   version: pkg.version ?? '0.1.0',
   commit,
   buildTimestamp: new Date().toISOString(),

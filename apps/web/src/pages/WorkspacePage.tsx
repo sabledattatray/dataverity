@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, FileSpreadsheet, Play, RotateCcw, Upload, XCircle } from 'lucide-react';
-import { detectFormat, type ParsedTable } from '@datatrust/connectors';
+import { detectFormat, type ParsedTable } from '@dataverity/connectors';
 import {
   createSignedManifest,
   verifyAndParseManifest,
@@ -15,10 +15,10 @@ import {
   type ReconcileResult,
   type RulePack,
   type RunSnapshot,
-} from '@datatrust/contracts';
-import { serializeRowsToCsv } from '@datatrust/engine';
-import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@datatrust/fixtures';
-import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@datatrust/ui';
+} from '@dataverity/contracts';
+import { serializeRowsToCsv } from '@dataverity/engine';
+import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@dataverity/fixtures';
+import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
 import { ReportsPanel } from '../components/ReportsPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
@@ -284,7 +284,7 @@ export function WorkspacePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${datasetName.replace(/\.[^.]+$/, '') || 'datatrust_export'}_clean.csv`;
+    a.download = `${datasetName.replace(/\.[^.]+$/, '') || 'dataverity_export'}_clean.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -339,7 +339,7 @@ export function WorkspacePage() {
       : {
           id: `proj_${Date.now()}`,
           name: datasetName || 'Untitled Project',
-          description: 'Local DataTrust project',
+          description: 'Local Dataverity project',
           createdAt: now,
           updatedAt: now,
           archived: false,
@@ -357,7 +357,7 @@ export function WorkspacePage() {
     const now = new Date().toISOString();
     const proj: ProjectMetadata = activeProject ?? {
       id: `proj_${Date.now()}`,
-      name: datasetName || 'DataTrust Project',
+      name: datasetName || 'Dataverity Project',
       description: '',
       createdAt: now,
       updatedAt: now,
@@ -381,7 +381,7 @@ export function WorkspacePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${proj.name.replace(/\s+/g, '_')}.datatrust.json`;
+    a.download = `${proj.name.replace(/\s+/g, '_')}.dataverity.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

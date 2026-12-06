@@ -1,8 +1,8 @@
-# DataTrust
+# Dataverity
 
 **Trust your data before trusting your dashboards.**
 
-DataTrust is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Observability Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export evidence reports directly in your browser without uploading data or creating an account.
+Dataverity is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Observability Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export evidence reports directly in your browser without uploading data or creating an account.
 
 > **Project Status:** Phase 0 (Architecture, Threat Model, Traceability, Design Tokens & CI Baseline). Implementation is proceeding incrementally per `docs/plan/phased-implementation-plan.md`.
 
@@ -16,7 +16,7 @@ DataTrust is an independent, local-first, open-source Data Quality, Profiling, R
 
 ## Architecture & Documentation
 
-- [Master PRD](./DataTrust-Master-PRD.md)
+- [Master PRD](./Dataverity-Master-PRD.md)
 - [Technical Architecture](./docs/architecture/technical-architecture.md)
 - [Requirements Traceability Matrix](./docs/requirements/traceability.md)
 - [Security Threat Model](./docs/security/threat-model.md)
@@ -36,7 +36,7 @@ pnpm test
 
 ## Independent Status
 
-DataTrust is an independent open-source project and is not affiliated with, endorsed by, or certified by Microsoft or any third-party vendor.
+Dataverity is an independent open-source project and is not affiliated with, endorsed by, or certified by Microsoft or any third-party vendor.
 
 ## License
 

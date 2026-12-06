@@ -2,12 +2,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RETAIL_ORDERS_CSV, RETAIL_ORDERS_GOLDEN, SALES_STARTER_RULE_PACK } from '@datatrust/fixtures';
+import { RETAIL_ORDERS_CSV, RETAIL_ORDERS_GOLDEN, SALES_STARTER_RULE_PACK } from '@dataverity/fixtures';
 import { runCli } from '../cli.js';
 
-describe('@datatrust/cli — Parity & Exit Codes', () => {
+describe('@dataverity/cli — Parity & Exit Codes', () => {
   it('profiles, validates with exit code 1 on rule failures, reconciles, diffs schemas, and exports PDF report', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'datatrust-cli-'));
+    const dir = mkdtempSync(join(tmpdir(), 'dataverity-cli-'));
     try {
       const csvPath = join(dir, 'retail.csv');
       const rulesPath = join(dir, 'sales_rules.json');

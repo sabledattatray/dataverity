@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate';
 import readXlsxFile from 'read-excel-file/universal';
-import type { Column, RejectedRowRef } from '@datatrust/contracts';
+import type { Column, RejectedRowRef } from '@dataverity/contracts';
 import { computeFingerprint, type ParsedTable } from './csv.js';
 import { ConnectorError } from './detect.js';
 import { inferSchema } from './infer.js';

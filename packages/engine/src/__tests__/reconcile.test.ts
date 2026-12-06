@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvText } from '@datatrust/connectors';
+import { parseCsvText } from '@dataverity/connectors';
 import { reconcileDatasets } from '../index.js';
 
 describe('Reconciliation Engine — Exact Decimal & Conservation', () => {

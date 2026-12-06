@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, ShieldCheck, Sun } from 'lucide-react';
-import type { ThemeMode } from '@datatrust/ui';
+import type { ThemeMode } from '@dataverity/ui';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
-      const stored = window.localStorage.getItem('datatrust-theme');
+      const stored = window.localStorage.getItem('dataverity-theme');
       if (stored === 'dark' || stored === 'light') return stored;
     }
     return 'light';
@@ -15,7 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    window.localStorage.setItem('datatrust-theme', theme);
+    window.localStorage.setItem('dataverity-theme', theme);
   }, [theme]);
 
   const isWorkspace =
@@ -52,7 +52,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className="flex items-center gap-2 font-semibold text-base text-[var(--color-text-primary)]"
             >
               <ShieldCheck className="w-5 h-5 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>DataTrust</span>
+              <span>Dataverity</span>
               <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-bg-muted)] text-[var(--color-text-muted)]">
                 v0.1.0-alpha
               </span>
@@ -95,7 +95,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               to="/workspace"
               className="px-3.5 py-1.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
             >
-              Open DataTrust
+              Open Dataverity
             </Link>
           </div>
         </div>
@@ -108,7 +108,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-6 text-xs text-[var(--color-text-muted)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            DataTrust — Independent, local-first open-source data engineering workbench (MIT License).
+            Dataverity — Independent, local-first open-source data engineering workbench (MIT License).
             Not affiliated with or endorsed by Microsoft or any third-party vendor.
           </div>
           <div className="flex items-center gap-4">

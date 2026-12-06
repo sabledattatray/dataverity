@@ -6,15 +6,15 @@ import type {
   ReconcileResult,
   ReportModel,
   RunSnapshot,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 import {
   exportIssuesCsv,
   exportReportHtml,
   exportReportJson,
   exportReportMarkdown,
   generateExecutivePdf,
-} from '@datatrust/reports';
-import { Button, Status } from '@datatrust/ui';
+} from '@dataverity/reports';
+import { Button, Status } from '@dataverity/ui';
 
 export interface ReportsPanelProps {
   datasetName: string;
@@ -62,7 +62,7 @@ export function ReportsPanel({
       'Processed locally in browser Web Workers. Metrics reflect the evaluated dataset and configured rules.',
   });
 
-  const baseName = datasetName.replace(/\.[^.]+$/, '') || 'datatrust_report';
+  const baseName = datasetName.replace(/\.[^.]+$/, '') || 'dataverity_report';
 
   const handleDownloadPdf = async () => {
     setGenerating(true);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvText } from '@datatrust/connectors';
-import type { Rule, RulePack } from '@datatrust/contracts';
-import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@datatrust/fixtures';
+import { parseCsvText } from '@dataverity/connectors';
+import type { Rule, RulePack } from '@dataverity/contracts';
+import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@dataverity/fixtures';
 import { executeRulePack } from '../index.js';
 
 function makePack(rules: Rule[]): RulePack {

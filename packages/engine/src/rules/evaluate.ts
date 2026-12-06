@@ -11,7 +11,7 @@ import type {
   RuleResult,
   RunSnapshot,
   RunStatus,
-} from '@datatrust/contracts';
+} from '@dataverity/contracts';
 import { ENGINE_VERSION } from '../profiler.js';
 import { selectEvaluatedRows } from '../sampling.js';
 

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Scale, Upload } from 'lucide-react';
-import { parseCsvText, type ParsedTable } from '@datatrust/connectors';
+import { parseCsvText, type ParsedTable } from '@dataverity/connectors';
 import type {
   Column,
   ManyToManyPolicy,
   ReconcileConfig,
   ReconcileResult,
-} from '@datatrust/contracts';
-import { Button, MetricCard, Status } from '@datatrust/ui';
+} from '@dataverity/contracts';
+import { Button, MetricCard, Status } from '@dataverity/ui';
 
 export interface ReconciliationPanelProps {
   sourceName: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Column } from '@datatrust/contracts';
+import type { Column } from '@dataverity/contracts';
 import { escapeCsvCell, profileDataset, serializeRowsToCsv } from '../index.js';
 
 const baseCol: Column = {

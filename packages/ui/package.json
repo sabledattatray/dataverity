@@ -1,5 +1,5 @@
 {
-  "name": "@datatrust/ui",
+  "name": "@dataverity/ui",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@datatrust/contracts": "workspace:*",
+    "@dataverity/contracts": "workspace:*",
     "@tanstack/react-virtual": "^3.14.32",
     "lucide-react": "^1.87.0"
   },

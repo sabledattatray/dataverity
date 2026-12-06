@@ -2,7 +2,7 @@
 
 ## Local-First Privacy Guarantee
 
-DataTrust is designed to process datasets locally in the user's browser without transmitting raw data, schemas, or cell values to any server.
+Dataverity is designed to process datasets locally in the user's browser without transmitting raw data, schemas, or cell values to any server.
 
 ## Reporting a Vulnerability
 

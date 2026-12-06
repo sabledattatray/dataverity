@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { Column } from '@datatrust/contracts';
+import type { Column } from '@dataverity/contracts';
 import { ArrowDown, ArrowUp, Columns3, Search } from 'lucide-react';
 
 export interface DataGridProps {

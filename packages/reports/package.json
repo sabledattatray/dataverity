@@ -1,5 +1,5 @@
 {
-  "name": "@datatrust/reports",
+  "name": "@dataverity/reports",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,13 +11,13 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@datatrust/contracts": "workspace:*",
-    "@datatrust/engine": "workspace:*",
+    "@dataverity/contracts": "workspace:*",
+    "@dataverity/engine": "workspace:*",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
-    "@datatrust/connectors": "workspace:*",
-    "@datatrust/fixtures": "workspace:*",
+    "@dataverity/connectors": "workspace:*",
+    "@dataverity/fixtures": "workspace:*",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

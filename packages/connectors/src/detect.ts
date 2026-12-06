@@ -1,4 +1,4 @@
-import type { ErrorCode, FileFormat } from '@datatrust/contracts';
+import type { ErrorCode, FileFormat } from '@dataverity/contracts';
 
 export class ConnectorError extends Error {
   readonly code: ErrorCode;

@@ -11,7 +11,7 @@ export function isOpfsSupported(): boolean {
 
 async function getProjectDir(projectId: string, create: boolean) {
   const root = await navigator.storage.getDirectory();
-  const base = await root.getDirectoryHandle('datatrust_projects', { create });
+  const base = await root.getDirectoryHandle('dataverity_projects', { create });
   return base.getDirectoryHandle(projectId, { create });
 }
 
@@ -37,7 +37,7 @@ export async function deleteProjectFromOpfs(projectId: string): Promise<void> {
   if (!isOpfsSupported()) return;
   try {
     const root = await navigator.storage.getDirectory();
-    const base = await root.getDirectoryHandle('datatrust_projects', { create: false });
+    const base = await root.getDirectoryHandle('dataverity_projects', { create: false });
     await base.removeEntry(projectId, { recursive: true });
   } catch {
     // Ignore if directory does not exist or OPFS is restricted

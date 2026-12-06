@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { parseCsvText } from '@datatrust/connectors';
-import type { ReportModel } from '@datatrust/contracts';
-import { computeQualityScorecard, executeRulePack, profileDataset } from '@datatrust/engine';
-import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@datatrust/fixtures';
+import { parseCsvText } from '@dataverity/connectors';
+import type { ReportModel } from '@dataverity/contracts';
+import { computeQualityScorecard, executeRulePack, profileDataset } from '@dataverity/engine';
+import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@dataverity/fixtures';
 import {
   exportIssuesCsv,
   exportReportHtml,
@@ -12,7 +12,7 @@ import {
   generateExecutivePdf,
 } from '../index.js';
 
-describe('@datatrust/reports', () => {
+describe('@dataverity/reports', () => {
   it('generates valid A4 PDF with pagination and consistent JSON/CSV/Markdown/HTML outputs', async () => {
     const parsed = await parseCsvText(RETAIL_ORDERS_CSV);
     const profile = profileDataset({

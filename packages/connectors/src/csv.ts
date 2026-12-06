@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import type { Column, ImportConfig, RejectedRowRef } from '@datatrust/contracts';
+import type { Column, ImportConfig, RejectedRowRef } from '@dataverity/contracts';
 import { ConnectorError } from './detect.js';
 import { inferSchema } from './infer.js';
 
