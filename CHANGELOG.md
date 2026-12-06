@@ -5,6 +5,14 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.7] — 2026-12-06
+
+### Fixed & Hardened (Independent Audit Remediation, SSR Static Rendering & Capability Registry)
+- **True Vite SSR Static Pre-Rendering & Hydration:** Replaced the hidden 1px SEO pre-render container (`deb7c06`) with real React `renderToString` SSR (`entry-server.tsx`) + `hydrateRoot` (`main.tsx`) for all 22 public routes and `404.html`, plus a clean `spa.html` shell (`data-spa-only="true"`) for `/workspace` and `/datasets/*` so refreshes have zero flicker and zero hidden focusable elements while keeping `WorkspacePage` lazy-loaded.
+- **Centralized Capability Registry & Build Metadata:** Added `DATAVERITY_CAPABILITIES` in `@dataverity/contracts` (`17` validation operators, `6` file formats, `100,000`-row exact threshold, resource limits, known limitations) and updated `build-info.json` to emit full semantic `version`, `engineVersion`, `scoringFormulaVersion`, full `commit` SHA, `shortCommit`, and UTC `buildTimestamp`.
+- **Technical SEO & Apache Trailing-Slash Canonicalization:** Switched pre-rendered routes to flat `.html` outputs with `.htaccess` `DirectorySlash Off` and extensionless rewrite rules (eliminating `/features` -> `/features/` 301 redirect mismatches against canonical URLs), removed `Disallow: /workspace` from `robots.txt` so search engines can read `X-Robots-Tag: noindex, nofollow`, added `BreadcrumbList` JSON-LD, cleaned `Organization.sameAs` to DataVerity's repository only, and synchronized `llms.txt` and `index.md` from `DATAVERITY_CAPABILITIES`.
+- **Open-Source Adoption:** Added `CONTRIBUTING.md` and downloadable synthetic sample artifacts under `apps/web/public/samples/` (`retail_orders_synthetic.csv` and `expected-results.md`).
+
 ## [0.1.0-alpha.6] — 2026-12-06
 
 ### Fixed (PDF Evidence Report Quality & Throughput Accuracy — Alpha Prerelease)

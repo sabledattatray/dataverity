@@ -19,6 +19,7 @@ import {
   Terminal,
   Users,
 } from 'lucide-react';
+import { DATAVERITY_CAPABILITIES } from '@dataverity/contracts';
 import rootPkg from '../../../../package.json';
 
 const REPO_URL = 'https://github.com/sabledattatray/dataverity';
@@ -385,15 +386,15 @@ export function AboutPage() {
             <li className="p-4 flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
               <span className="text-[var(--color-text-secondary)]">
-                <strong>Unit &amp; Integration Tests:</strong> 40 passing tests across 15 files
-                (contracts, connectors, Welford profiler, property tests, decimal reconciliation, CLI).
+                <strong>Unit &amp; Integration Tests:</strong> Automated Vitest suites covering
+                contracts, connectors, Welford profiler, property tests, decimal reconciliation, reporting, and CLI.
               </span>
             </li>
             <li className="p-4 flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
               <span className="text-[var(--color-text-secondary)]">
-                <strong>Cross-Browser E2E &amp; Accessibility:</strong> 33/33 Playwright E2E tests
-                passing across Chromium, Firefox, and WebKit with 0 <code className="font-mono">axe-core</code> violations.
+                <strong>Cross-Browser E2E &amp; Accessibility:</strong> Automated Playwright E2E suites
+                across Chromium, Firefox, and WebKit with <code className="font-mono">axe-core</code> accessibility checks.
               </span>
             </li>
             <li className="p-4 flex items-start gap-2.5">
@@ -436,7 +437,7 @@ export function AboutPage() {
           </div>
           <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
             DataVerity is currently in <strong>alpha ({versionLabel})</strong>. Core P0 profiling,
-            15 rule operators, exact-decimal reconciliation, schema diff, A4 PDF export, and P1
+            {DATAVERITY_CAPABILITIES.validationOperators.count} rule operators, exact-decimal reconciliation, schema diff, A4 PDF export, and P1
             CLI/anomaly features are implemented and verified. Manual NVDA/VoiceOver/Narrator UAT
             remains pending before <code className="font-mono">v1.0.0</code>.
           </p>

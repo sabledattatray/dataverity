@@ -8,3 +8,4 @@ export * from './reconcile.js';
 export * from './schemaDiff.js';
 export * from './project.js';
 export * from './report.js';
+export * from './capabilities.js';

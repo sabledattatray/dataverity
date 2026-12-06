@@ -32,36 +32,66 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     expect(jsonObj.profile.rowCount).toBe(12);
   });
 
-  test('serves sitemap.xml, robots.txt, and build-info.json without exposing /workspace in sitemap', async ({
+  test('serves sitemap.xml, robots.txt, build-info.json, and real SSR static HTML without hidden prerender', async ({
     request,
+    page,
   }) => {
     const sitemapRes = await request.get('/sitemap.xml');
     expect(sitemapRes.status()).toBe(200);
     const sitemapText = await sitemapRes.text();
     expect(sitemapText).toContain('https://dataverity.dattasable.com/');
+    expect(sitemapText).toContain('<lastmod>');
     expect(sitemapText).not.toContain('/workspace');
 
     const robotsRes = await request.get('/robots.txt');
     expect(robotsRes.status()).toBe(200);
-    expect(await robotsRes.text()).toContain('Disallow: /workspace');
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Allow: /');
+    expect(robotsText).toContain('Sitemap: https://dataverity.dattasable.com/sitemap.xml');
 
     const buildInfoRes = await request.get('/build-info.json');
     expect(buildInfoRes.status()).toBe(200);
     const info = await buildInfoRes.json();
     expect(info.name).toBe('DataVerity');
+    expect(info.version).toContain('0.1.0-alpha.');
+    expect(info.engineVersion).toBe('0.1.0');
+    expect(info.scoringFormulaVersion).toBe('1.0.0');
+    expect(info.commit).toMatch(/^[0-9a-f]{7,40}$|^local$/);
+    expect(info.shortCommit).toBeTruthy();
 
-    // Verify pre-rendered initial HTML metadata WITHOUT executing JavaScript
+    // Verify SSR initial HTML content WITHOUT executing JavaScript
     const homeHtml = await (await request.get('/')).text();
     expect(homeHtml).toContain('<link rel="canonical" href="https://dataverity.dattasable.com/" />');
     expect(homeHtml).toContain('application/ld+json');
     expect(homeHtml).toContain('og-image.png');
+    expect(homeHtml).toContain('Trust your data.');
+    expect(homeHtml).not.toContain('data-seo-prerender');
 
-    const featuresHtml = await (await request.get('/features/index.html')).text();
-    expect(featuresHtml).toContain('<title>Features & Capabilities — DataVerity</title>');
+    const featuresHtml = await (await request.get('/features')).text();
+    expect(featuresHtml).toContain('<title>Features &amp; Capabilities — DataVerity</title>');
     expect(featuresHtml).toContain('<link rel="canonical" href="https://dataverity.dattasable.com/features" />');
+
+    const compareHtml = await (await request.get('/compare')).text();
+    expect(compareHtml).toContain('Great Expectations');
+    expect(compareHtml).toContain('BreadcrumbList');
 
     const ogImgRes = await request.get('/og-image.png');
     expect(ogImgRes.status()).toBe(200);
     expect(ogImgRes.headers()['content-type']).toContain('image/png');
+
+    // Verify zero console/hydration errors on hard refresh across /, /compare, /blog
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await page.goto('/');
+    await page.reload();
+    await page.goto('/compare');
+    await page.reload();
+    await page.goto('/blog');
+    await page.reload();
+    expect(consoleErrors).toEqual([]);
   });
 });
