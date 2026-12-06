@@ -1,0 +1,39 @@
+/* DataVerity — Precision Blue Utilities */
+
+.dv-hero-backdrop {
+  background-color: var(--dv-background);
+  background-image:
+    radial-gradient(ellipse 75% 55% at 75% 15%, rgb(36 87 230 / 0.07), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgb(8 145 178 / 0.05), transparent 60%);
+}
+
+[data-theme='dark'] .dv-hero-backdrop {
+  background-color: var(--dv-background);
+  background-image:
+    radial-gradient(ellipse 75% 55% at 75% 15%, rgb(107 145 255 / 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgb(34 211 238 / 0.07), transparent 60%);
+}
+
+.dv-tech-grid {
+  background-image:
+    linear-gradient(to right, var(--dv-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dv-border) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.dv-card {
+  background-color: var(--dv-surface);
+  border: 1px solid var(--dv-border);
+  border-radius: var(--dv-radius-lg);
+  box-shadow: var(--dv-shadow-sm);
+  transition:
+    border-color var(--dv-duration-normal) var(--dv-ease),
+    box-shadow var(--dv-duration-normal) var(--dv-ease);
+}
+
+.dv-card-elevated {
+  background-color: var(--dv-surface-elevated);
+  border: 1px solid var(--dv-border);
+  border-radius: var(--dv-radius-xl);
+  box-shadow: var(--dv-shadow-md);
+}
