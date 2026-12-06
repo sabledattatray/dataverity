@@ -1,6 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowUp,
+  BookOpen,
+  Code2,
+  ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  GitPullRequest,
+  Globe,
+  History,
+  Info,
+  Layers,
+  Lock,
+  Map,
+  Menu,
+  Moon,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Tag,
+  Terminal,
+  User,
+  X,
+} from 'lucide-react';
 import type { ThemeMode } from '@dataverity/ui';
 import rootPkg from '../../../../package.json';
 import blogMetaJson from '../data/blogMeta.json';
@@ -85,11 +110,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return 'light';
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 300);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -394,12 +434,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Product
               </h2>
               <ul className="space-y-2">
-                <li><Link to="/features" className="hover:text-[var(--color-text-primary)] hover:underline">Features</Link></li>
-                <li><Link to="/workspace" className="hover:text-[var(--color-text-primary)] hover:underline">Open DataVerity</Link></li>
-                <li><Link to="/docs" className="hover:text-[var(--color-text-primary)] hover:underline">Documentation</Link></li>
-                <li><Link to="/blog" className="hover:text-[var(--color-text-primary)] hover:underline">Blog</Link></li>
-                <li><Link to="/roadmap" className="hover:text-[var(--color-text-primary)] hover:underline">Roadmap</Link></li>
-                <li><Link to="/changelog" className="hover:text-[var(--color-text-primary)] hover:underline">Changelog</Link></li>
+                <li>
+                  <Link to="/features" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Features</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/workspace" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Terminal className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Open DataVerity</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/docs" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <BookOpen className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Documentation</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/blog" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Blog</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/roadmap" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Map className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Roadmap</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/changelog" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <History className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Changelog</span>
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -408,10 +478,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Resources
               </h2>
               <ul className="space-y-2">
-                <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">GitHub</a></li>
-                <li><a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Releases</a></li>
-                <li><a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Report an issue</a></li>
-                <li><a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Contributing</a></li>
+                <li>
+                  <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Code2 className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>GitHub</span>
+                  </a>
+                </li>
+                <li>
+                  <a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Tag className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Releases</span>
+                  </a>
+                </li>
+                <li>
+                  <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Report an issue</span>
+                  </a>
+                </li>
+                <li>
+                  <a href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <GitPullRequest className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Contributing</span>
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -420,10 +510,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Trust
               </h2>
               <ul className="space-y-2">
-                <li><Link to="/privacy" className="hover:text-[var(--color-text-primary)] hover:underline">Privacy</Link></li>
-                <li><Link to="/security" className="hover:text-[var(--color-text-primary)] hover:underline">Security</Link></li>
-                <li><Link to="/licenses" className="hover:text-[var(--color-text-primary)] hover:underline">License</Link></li>
-                <li><a href={`${REPO_URL}/blob/main/docs/KNOWN-LIMITATIONS.md`} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Known limitations</a></li>
+                <li>
+                  <Link to="/privacy" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Lock className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Privacy</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/security" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Security</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/licenses" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Scale className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>License</span>
+                  </Link>
+                </li>
+                <li>
+                  <a href={`${REPO_URL}/blob/main/docs/KNOWN-LIMITATIONS.md`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Info className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Known limitations</span>
+                  </a>
+                </li>
               </ul>
             </div>
 
@@ -432,12 +542,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Creator
               </h2>
               <ul className="space-y-2">
-                <li><Link to="/about" className="hover:text-[var(--color-text-primary)] hover:underline">Datta Sable</Link></li>
-                <li><a href="https://dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Professional portfolio</a></li>
-                <li><a href="https://fabric.dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Fabric Master</a></li>
-                <li><a href="https://excel.dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Excel &amp; MIS Platform</a></li>
-                <li><a href="https://github.com/sabledattatray" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">GitHub profile</a></li>
-                <li><a href="https://www.linkedin.com/in/dattasable" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">LinkedIn profile</a></li>
+                <li>
+                  <Link to="/about" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <User className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Datta Sable</span>
+                  </Link>
+                </li>
+                <li>
+                  <a href="https://dattasable.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Globe className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Professional portfolio</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fabric.dattasable.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Layers className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Fabric Master</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://excel.dattasable.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Excel &amp; MIS Platform</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/sabledattatray" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Code2 className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>GitHub profile</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://www.linkedin.com/in/dattasable" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>LinkedIn profile</span>
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
@@ -453,6 +593,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Back to top"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-xs font-medium text-[var(--color-text-primary)] shadow-sm hover:bg-[var(--color-bg-muted)] cursor-pointer"
+        >
+          <ArrowUp className="w-3.5 h-3.5 text-[var(--color-primary)]" aria-hidden={true} />
+          <span>Top</span>
+        </button>
+      )}
     </div>
   );
 }
