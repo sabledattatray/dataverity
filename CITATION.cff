@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use DataVerity in your research or engineering workflows, please cite it as below."
+title: "DataVerity: Local-First Open-Source Data Quality, Profiling, Reconciliation & Schema Contract Workbench"
+type: software
+authors:
+  - family-names: "Sable"
+    given-names: "Datta"
+repository-code: "https://github.com/sabledattatray/dataverity"
+url: "https://dataverity.dattasable.com/"
+license: MIT
+version: "0.1.0-alpha.0"
+date-released: "2026-12-06"
