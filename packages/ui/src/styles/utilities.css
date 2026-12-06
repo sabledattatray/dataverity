@@ -37,3 +37,19 @@
   border-radius: var(--dv-radius-xl);
   box-shadow: var(--dv-shadow-md);
 }
+
+.dv-hero-img-light {
+  display: block;
+}
+
+.dv-hero-img-dark {
+  display: none;
+}
+
+[data-theme='dark'] .dv-hero-img-light {
+  display: none;
+}
+
+[data-theme='dark'] .dv-hero-img-dark {
+  display: block;
+}

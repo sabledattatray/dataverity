@@ -271,12 +271,21 @@ export function HomePage() {
             <div className="rounded-[var(--dv-radius-xl)] border border-[var(--dv-border)] bg-[var(--dv-surface-elevated)] overflow-hidden shadow-[var(--dv-shadow-lg)]">
               <img
                 src="/images/hero-workbench.jpg"
-                alt="DataVerity browser-local workbench on a laptop displaying column profiling, data quality scorecard, and validation rules"
+                alt="DataVerity browser-local workbench 3D illustration showing data quality gauge, profiling distribution bars, verified dataset rows, and trust shield"
                 width={1200}
                 height={896}
                 loading="eager"
                 decoding="async"
-                className="w-full h-auto block"
+                className="dv-hero-img-light w-full h-auto"
+              />
+              <img
+                src="/images/hero-workbench-dark.jpg"
+                alt="DataVerity dark-mode browser-local workbench 3D illustration showing data quality gauge, profiling distribution bars, verified dataset rows, and trust shield"
+                width={1200}
+                height={896}
+                loading="eager"
+                decoding="async"
+                className="dv-hero-img-dark w-full h-auto"
               />
             </div>
           </div>
