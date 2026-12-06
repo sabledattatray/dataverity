@@ -11,6 +11,7 @@ import type {
   FileFormat,
   ImportConfig,
   Profile,
+  ProfilingMode,
   ReconcileConfig,
   RulePack,
 } from '@dataverity/contracts';
@@ -145,6 +146,7 @@ self.onmessage = async (event: MessageEvent) => {
       const rejectedCount = msg.config.rejectedCount as number;
       const nullTokens = msg.config.nullTokens as string[] | undefined;
       const sampleLimit = msg.config.sampleLimit as number | undefined;
+      const profilingMode = msg.config.profilingMode as ProfilingMode | undefined;
       const seed = msg.config.seed as number | undefined;
 
       postSafe({
@@ -161,6 +163,7 @@ self.onmessage = async (event: MessageEvent) => {
         rejectedCount,
         ...(nullTokens !== undefined ? { nullTokens } : {}),
         ...(sampleLimit !== undefined ? { sampleLimit } : {}),
+        ...(profilingMode !== undefined ? { profilingMode } : {}),
         ...(seed !== undefined ? { seed } : {}),
         signal: controller.signal,
       });
@@ -177,11 +180,14 @@ self.onmessage = async (event: MessageEvent) => {
       const rows = msg.config.rows as string[][];
       const rulePack = msg.config.rulePack as RulePack;
       const profile = msg.config.profile as Profile;
+      const sampleLimit = msg.config.sampleLimit as number | undefined;
 
       postSafe({
         type: 'PROGRESS',
         jobId: msg.jobId,
-        phase: `Evaluating ${rulePack.rules.filter((r) => r.enabled).length} rule(s)`,
+        phase: `Evaluating ${rulePack.rules.filter((r) => r.enabled).length} rule(s) across ${
+          sampleLimit !== undefined ? sampleLimit.toLocaleString() : rows.length.toLocaleString()
+        } row(s)`,
       });
 
       const run = executeRulePack({
@@ -191,6 +197,7 @@ self.onmessage = async (event: MessageEvent) => {
         schema,
         rows,
         rulePack,
+        ...(sampleLimit !== undefined ? { sampleLimit } : {}),
         signal: controller.signal,
       });
 

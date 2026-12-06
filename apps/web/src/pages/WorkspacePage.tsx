@@ -64,6 +64,7 @@ export function WorkspacePage() {
   const [rawTextCache, setRawTextCache] = useState<string | null>(null);
   const [allowFormulasOnExport, setAllowFormulasOnExport] = useState(false);
   const [persistOpfs, setPersistOpfs] = useState(false);
+  const [profilingSampleLimit, setProfilingSampleLimit] = useState<number | 'exact'>(100_000);
   const opfsSupported = useMemo(() => isOpfsSupported(), []);
 
   const coordinatorRef = useRef<WorkerJobCoordinator | null>(null);
@@ -219,10 +220,13 @@ export function WorkspacePage() {
     );
   };
 
-  const runProfile = async () => {
+  const runProfile = async (overrideLimit?: number | 'exact') => {
     if (!parsed) return;
+    const chosen = overrideLimit ?? profilingSampleLimit;
+    const effectiveLimit = chosen === 'exact' ? parsed.rows.length : chosen;
+    const mode = chosen === 'exact' || parsed.rows.length <= effectiveLimit ? 'exact' : 'sampled';
     setErrorMsg(null);
-    setBusyPhase('Running profiler in Web Worker...');
+    setBusyPhase(`Running ${mode} profiler in Web Worker...`);
     try {
       const res = await runWorkerJob<Profile>('PROFILE', {
         datasetId: isDemo ? RETAIL_ORDERS_FIXTURE.id : `local_${Date.now()}`,
@@ -230,6 +234,8 @@ export function WorkspacePage() {
         rows: parsed.rows,
         acceptedCount: parsed.acceptedCount,
         rejectedCount: parsed.rejectedCount,
+        sampleLimit: effectiveLimit,
+        profilingMode: mode,
       });
       setProfile(res);
       setSelectedColumnId(res.columns[0]?.columnId ?? null);
@@ -602,7 +608,7 @@ export function WorkspacePage() {
                     <th className="px-3 py-2">Column</th>
                     <th className="px-3 py-2">Inferred</th>
                     <th className="px-3 py-2">Override Type</th>
-                    <th className="px-3 py-2">Confidence</th>
+                    <th className="px-3 py-2">Type Match Rate</th>
                     <th className="px-3 py-2">Warnings</th>
                   </tr>
                 </thead>
@@ -627,7 +633,15 @@ export function WorkspacePage() {
                           ))}
                         </select>
                       </td>
-                      <td className="px-3 py-2 tabular-nums">{Math.round(col.confidence * 100)}%</td>
+                      <td className="px-3 py-2 tabular-nums">
+                        <span>{Math.round(col.confidence * 100)}%</span>
+                        {col.inspectedCount !== undefined ? (
+                          <span className="block text-[11px] text-[var(--dv-text-muted)]">
+                            {col.inspectedCount.toLocaleString()} non-null (
+                            {col.inferenceScope === 'full' ? 'full' : 'sample'})
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="px-3 py-2 text-[var(--color-warning)]">
                         {col.warnings.join(' ') || '—'}
                       </td>
@@ -699,13 +713,33 @@ export function WorkspacePage() {
                 </Button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="text-xs text-[var(--dv-text-secondary)] flex items-center gap-1.5">
+                  <span>Mode:</span>
+                  <select
+                    aria-label="Profiling mode"
+                    value={String(profilingSampleLimit)}
+                    onChange={(e) => {
+                      const val = e.target.value === 'exact' ? 'exact' : Number(e.target.value);
+                      setProfilingSampleLimit(val);
+                      void runProfile(val);
+                    }}
+                    className="px-2 py-1 rounded border border-[var(--dv-border)] bg-[var(--dv-surface)] text-xs"
+                  >
+                    <option value="exact">Exact (100% Full Scan)</option>
+                    <option value="10000">Sample 10,000</option>
+                    <option value="25000">Sample 25,000</option>
+                    <option value="50000">Sample 50,000</option>
+                    <option value="100000">Sample 100,000</option>
+                    <option value="250000">Sample 250,000</option>
+                  </select>
+                </label>
                 <Status
                   tone={profile.sampling.exactness === 'EXACT' ? 'success' : 'warning'}
                   label={
                     profile.sampling.exactness === 'EXACT'
                       ? 'EXACT (100% Full Scan)'
-                      : `SAMPLED (${profile.sampling.sampleSize.toLocaleString()} rows, seed=${profile.sampling.seed})`
+                      : `SAMPLED (${profile.sampling.sampleSize.toLocaleString()} of ${profile.sampling.totalRows.toLocaleString()} · ${((profile.coverageRatio ?? profile.sampling.sampleSize / Math.max(1, profile.sampling.totalRows)) * 100).toFixed(2)}% · seed=${profile.sampling.seed})`
                   }
                 />
               </div>
@@ -714,16 +748,30 @@ export function WorkspacePage() {
             {activeTab === 'profile' ? (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                  <MetricCard label="Rows" value={profile.rowCount.toLocaleString()} sublabel={profile.sampling.exactness} />
+                  <MetricCard
+                    label="Dataset / Profiled"
+                    value={`${profile.acceptedCount.toLocaleString()} / ${profile.rowCount.toLocaleString()}`}
+                    sublabel={`${profile.sampling.exactness} (${((profile.coverageRatio ?? 1) * 100).toFixed(1)}% coverage)`}
+                  />
                   <MetricCard label="Columns" value={profile.columnCount} />
-                  <MetricCard label="Null Cells" value={profile.totalNullCells.toLocaleString()} />
+                  <MetricCard
+                    label="Sample Null Cells"
+                    value={profile.totalNullCells.toLocaleString()}
+                    sublabel={profile.sampling.exactness === 'SAMPLED' ? 'Within sample' : 'Full dataset'}
+                  />
                   <MetricCard
                     label="Duplicate Groups"
                     value={profile.duplicateRowGroups}
-                    sublabel={`${profile.excessDuplicateRows} excess rows`}
+                    sublabel={`${profile.excessDuplicateRows} excess (${profile.sampling.exactness.toLowerCase()})`}
                   />
                   <MetricCard label="Rejected Rows" value={profile.rejectedCount} />
-                  <MetricCard label="Compute Time" value={`${profile.durationMs} ms`} />
+                  <MetricCard
+                    label="Compute Time"
+                    value={`${profile.durationMs} ms`}
+                    {...(profile.effectiveRowsPerSec
+                      ? { sublabel: `${profile.effectiveRowsPerSec.toLocaleString()} rows/s` }
+                      : {})}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
