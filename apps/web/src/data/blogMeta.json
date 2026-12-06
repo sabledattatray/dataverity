@@ -1,0 +1,182 @@
+[
+  {
+    "slug": "local-first-data-quality-in-the-browser",
+    "title": "Why Local-First Data Quality Matters: Validating Sensitive Datasets Without Cloud Uploads",
+    "seoTitle": "Local-First Data Quality in the Browser | DataVerity Blog",
+    "description": "Learn why browser-local data profiling and validation using Web Workers eliminates unnecessary cloud uploads while keeping sensitive datasets private.",
+    "keywords": [
+      "local-first data quality",
+      "browser data profiling",
+      "privacy by design",
+      "web worker analytics",
+      "dataverity",
+      "zero upload data validation"
+    ],
+    "category": "Security & Privacy",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 9,
+    "wordCount": 1603
+  },
+  {
+    "slug": "leading-zero-truncation-and-schema-inference",
+    "title": "Stopping Silent Leading-Zero Truncation and Type Coercion in CSV and Excel Imports",
+    "seoTitle": "Prevent Leading-Zero Truncation in CSV & Excel | DataVerity",
+    "description": "Understand how spreadsheets and naive CSV parsers corrupt postal codes, SKUs, and 16-digit IDs—and how DataVerity preserves exact string fidelity.",
+    "keywords": [
+      "leading zero truncation",
+      "csv schema inference",
+      "excel data types",
+      "preserve leading zeros",
+      "data quality",
+      "mis reporting"
+    ],
+    "category": "Data Quality",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1502
+  },
+  {
+    "slug": "exact-decimal-reconciliation-for-finance",
+    "title": "Exact-Decimal Financial Reconciliation: Why IEEE-754 Floats Break Ledger Audits",
+    "seoTitle": "Exact-Decimal Financial Reconciliation Guide | DataVerity",
+    "description": "Discover why binary floating-point arithmetic introduces rounding drift in ledger totals and how decimal.js with 1:1 ambiguity blocking ensures accurate reconciliation.",
+    "keywords": [
+      "financial reconciliation",
+      "decimal.js",
+      "ieee 754 rounding error",
+      "source to target reconciliation",
+      "ledger audit",
+      "data reconciliation"
+    ],
+    "category": "Reconciliation",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1500
+  },
+  {
+    "slug": "null-vs-blank-semantics-in-data-profiling",
+    "title": "Null vs. Blank vs. Sentinel Tokens: Designing Honest Data Completeness Metrics",
+    "seoTitle": "Null vs Blank Semantics in Data Profiling | DataVerity",
+    "description": "Why treating whitespace-only cells, N/A strings, and empty values identically skews quality scores—and how explicit denominators prevent misleading 100% pass rates.",
+    "keywords": [
+      "null vs blank",
+      "data completeness",
+      "data quality scorecard",
+      "sentinel null tokens",
+      "data profiling",
+      "na denominator"
+    ],
+    "category": "Data Quality",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1517
+  },
+  {
+    "slug": "deterministic-sampling-vs-exact-profiling",
+    "title": "Exact Full Scans vs. Deterministic Reservoir Sampling: Profiling 1M+ Rows Transparently",
+    "seoTitle": "Exact vs Deterministic Sampling for 1M+ Rows | DataVerity",
+    "description": "How DataVerity combines Welford single-pass statistics with seeded mulberry32 reservoir sampling to profile large datasets fast while disclosing exactness.",
+    "keywords": [
+      "deterministic sampling",
+      "reservoir sampling",
+      "mulberry32",
+      "welford algorithm",
+      "large dataset profiling",
+      "data engineering"
+    ],
+    "category": "Engineering",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1501
+  },
+  {
+    "slug": "preventing-redos-and-csv-formula-injection",
+    "title": "Treating Spreadsheets and Regex as Untrusted Input: ReDoS, ZIP Bombs, and Formula Injection",
+    "seoTitle": "Spreadsheet & Regex Security: ReDoS, ZIP Bombs, CSV Injection",
+    "description": "Practical browser defenses against catastrophic regex backtracking with re2js, XLSX ZIP bombs via fflate, and OWASP CSV formula injection.",
+    "keywords": [
+      "redos prevention",
+      "re2js",
+      "csv formula injection",
+      "xlsx zip bomb",
+      "fflate",
+      "spreadsheet security"
+    ],
+    "category": "Security & Privacy",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1501
+  },
+  {
+    "slug": "schema-contracts-and-breaking-drift-detection",
+    "title": "Schema Contracts and Breaking Drift Detection Before BI Models Refresh",
+    "seoTitle": "Schema Contracts & Drift Detection for BI | DataVerity",
+    "description": "How deterministic schema baselines catch removed columns, narrowed types, and nullability regressions before Power BI or warehouse pipelines break.",
+    "keywords": [
+      "schema contract",
+      "schema drift detection",
+      "breaking schema changes",
+      "bi data quality",
+      "power bi",
+      "microsoft fabric"
+    ],
+    "category": "Engineering",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1502
+  },
+  {
+    "slug": "zero-network-parquet-inspection-with-hyparquet",
+    "title": "Zero-Network Parquet Inspection in Browser and CLI Using Pure-JavaScript Parsers",
+    "seoTitle": "Zero-Network Parquet Inspection with hyparquet | DataVerity",
+    "description": "Why DataVerity replaced external WASM extension fetches with pure-JavaScript hyparquet for deterministic, offline-capable Parquet profiling in browser and CLI.",
+    "keywords": [
+      "parquet browser parser",
+      "hyparquet",
+      "zero network parquet",
+      "apache parquet",
+      "csp connect-src self",
+      "data engineering"
+    ],
+    "category": "Engineering",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1502
+  },
+  {
+    "slug": "automating-data-quality-gates-in-ci",
+    "title": "Automating Data Quality and Reconciliation Gates in GitHub Actions with Exit Codes",
+    "seoTitle": "Automating Data Quality Gates in CI/CD | DataVerity CLI",
+    "description": "Step-by-step guide to running identical browser rules and reconciliation checks in CI pipelines using @dataverity/cli with deterministic exit codes.",
+    "keywords": [
+      "dataverity cli",
+      "ci data quality",
+      "github actions data validation",
+      "automated reconciliation",
+      "dataops",
+      "exit codes"
+    ],
+    "category": "Engineering",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1500
+  },
+  {
+    "slug": "preparing-power-bi-and-mis-datasets",
+    "title": "Preparing Clean Datasets for Power BI, Microsoft Fabric, and MIS Dashboards",
+    "seoTitle": "Preparing Clean Datasets for Power BI & MIS | DataVerity",
+    "description": "A practical pre-load checklist for BI developers and MIS analysts to catch duplicate keys, mixed date formats, and broken totals before dashboard refresh.",
+    "keywords": [
+      "power bi data preparation",
+      "microsoft fabric",
+      "mis reporting",
+      "excel dashboard data",
+      "bi data quality",
+      "duplicate key detection"
+    ],
+    "category": "BI & Automation",
+    "publishedAt": "2026-12-06",
+    "readTimeMinutes": 8,
+    "wordCount": 1502
+  }
+]

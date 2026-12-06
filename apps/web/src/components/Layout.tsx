@@ -3,10 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import type { ThemeMode } from '@dataverity/ui';
 import rootPkg from '../../../../package.json';
+import blogMetaJson from '../data/blogMeta.json';
+import type { BlogArticleMeta } from '../data/blogTypes.js';
 
 const SITE_ORIGIN = 'https://dataverity.dattasable.com';
 const REPO_URL = 'https://github.com/sabledattatray/dataverity';
 const APP_VERSION = `v${rootPkg.version}`;
+const BLOG_METAS = blogMetaJson as BlogArticleMeta[];
 
 const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/': {
@@ -55,6 +58,11 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   '/licenses': {
     title: 'Open-Source Licenses — DataVerity',
     description: 'MIT license and production dependency notice for DataVerity.',
+  },
+  '/blog': {
+    title: 'Engineering Blog — Data Quality & Reconciliation | DataVerity',
+    description:
+      'In-depth 1,500+ word guides on local-first data quality, schema inference, decimal reconciliation, Parquet inspection, and BI data prep.',
   },
 };
 
@@ -110,12 +118,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
 
     robotsMeta?.remove();
-    const seo = ROUTE_SEO[location.pathname] ?? ROUTE_SEO['/']!;
+    const blogPost = location.pathname.startsWith('/blog/')
+      ? BLOG_METAS.find((b) => `/blog/${b.slug}` === location.pathname)
+      : undefined;
+    const seo = blogPost
+      ? { title: blogPost.seoTitle, description: blogPost.description }
+      : (ROUTE_SEO[location.pathname] ?? ROUTE_SEO['/']!);
     document.title = seo.title;
     upsertMeta('meta[name="description"]', 'name', 'description', seo.description);
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', seo.title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', seo.description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', `${SITE_ORIGIN}${location.pathname}`);
+    upsertMeta('meta[property="og:type"]', 'property', 'og:type', blogPost ? 'article' : 'website');
+    if (blogPost) {
+      upsertMeta('meta[name="keywords"]', 'name', 'keywords', blogPost.keywords.join(', '));
+    } else if (location.pathname === '/blog') {
+      upsertMeta(
+        'meta[name="keywords"]',
+        'name',
+        'keywords',
+        'data quality blog, local-first data profiling, financial reconciliation, schema drift, parquet browser parser, dataverity'
+      );
+    }
 
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
@@ -124,7 +148,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
     canonicalLink.setAttribute('href', `${SITE_ORIGIN}${location.pathname}`);
 
-    if (location.pathname === '/' || location.pathname === '/about') {
+    if (
+      location.pathname === '/' ||
+      location.pathname === '/about' ||
+      location.pathname === '/blog' ||
+      Boolean(blogPost)
+    ) {
       if (!ldScript) {
         ldScript = document.createElement('script');
         ldScript.id = 'dataverity-jsonld';
@@ -142,7 +171,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           license: 'https://opensource.org/licenses/MIT',
           description: seo.description,
         });
-      } else {
+      } else if (location.pathname === '/about') {
         ldScript.textContent = JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'AboutPage',
@@ -158,6 +187,47 @@ export function Layout({ children }: { children: React.ReactNode }) {
               'https://github.com/sabledattatray',
               'https://www.linkedin.com/in/dattasable',
             ],
+          },
+        });
+      } else if (location.pathname === '/blog') {
+        ldScript.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Blog',
+          name: 'DataVerity Engineering Blog',
+          url: `${SITE_ORIGIN}/blog`,
+          description: seo.description,
+          author: {
+            '@type': 'Person',
+            name: 'Datta Sable',
+            url: 'https://dattasable.com/',
+          },
+        });
+      } else if (blogPost) {
+        ldScript.textContent = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: blogPost.title,
+          description: blogPost.description,
+          keywords: blogPost.keywords.join(', '),
+          datePublished: blogPost.publishedAt,
+          dateModified: blogPost.publishedAt,
+          wordCount: blogPost.wordCount,
+          url: `${SITE_ORIGIN}/blog/${blogPost.slug}`,
+          mainEntityOfPage: `${SITE_ORIGIN}/blog/${blogPost.slug}`,
+          image: `${SITE_ORIGIN}/og-image.png`,
+          author: {
+            '@type': 'Person',
+            name: 'Datta Sable',
+            url: 'https://dattasable.com/',
+            sameAs: [
+              'https://github.com/sabledattatray',
+              'https://www.linkedin.com/in/dattasable',
+            ],
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: 'DataVerity',
+            url: SITE_ORIGIN,
           },
         });
       }
@@ -195,6 +265,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </Link>
               <Link to="/docs" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
                 Docs
+              </Link>
+              <Link to="/blog" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+                Blog
               </Link>
               <Link to="/privacy" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
                 Privacy
@@ -269,6 +342,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link to="/docs" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Docs
             </Link>
+            <Link to="/blog" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Blog
+            </Link>
             <Link to="/privacy" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Privacy
             </Link>
@@ -321,6 +397,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li><Link to="/features" className="hover:text-[var(--color-text-primary)] hover:underline">Features</Link></li>
                 <li><Link to="/workspace" className="hover:text-[var(--color-text-primary)] hover:underline">Open DataVerity</Link></li>
                 <li><Link to="/docs" className="hover:text-[var(--color-text-primary)] hover:underline">Documentation</Link></li>
+                <li><Link to="/blog" className="hover:text-[var(--color-text-primary)] hover:underline">Blog</Link></li>
                 <li><Link to="/roadmap" className="hover:text-[var(--color-text-primary)] hover:underline">Roadmap</Link></li>
                 <li><Link to="/changelog" className="hover:text-[var(--color-text-primary)] hover:underline">Changelog</Link></li>
               </ul>

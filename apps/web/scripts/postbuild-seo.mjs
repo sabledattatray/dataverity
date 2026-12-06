@@ -62,7 +62,24 @@ const PUBLIC_ROUTE_META = {
     title: 'Open-Source Licenses — DataVerity',
     description: 'MIT license and production dependency notice for DataVerity.',
   },
+  '/blog': {
+    title: 'Engineering Blog — Data Quality & Reconciliation | DataVerity',
+    description:
+      'In-depth 1,500+ word guides on local-first data quality, schema inference, decimal reconciliation, Parquet inspection, and BI data prep.',
+    keywords:
+      'data quality blog, local-first data profiling, financial reconciliation, schema drift, parquet browser parser, dataverity',
+  },
 };
+
+const blogMetas = JSON.parse(readFileSync(resolve(process.cwd(), 'src/data/blogMeta.json'), 'utf8'));
+for (const post of blogMetas) {
+  PUBLIC_ROUTE_META[`/blog/${post.slug}`] = {
+    title: post.seoTitle,
+    description: post.description,
+    keywords: post.keywords.join(', '),
+    blogPost: post,
+  };
+}
 
 const PUBLIC_ROUTES = Object.keys(PUBLIC_ROUTE_META);
 const today = new Date().toISOString().slice(0, 10);
@@ -102,6 +119,48 @@ function buildRouteHtml(route, meta) {
         ],
       },
     })}</script>`;
+  } else if (route === '/blog') {
+    jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Blog',
+      name: 'DataVerity Engineering Blog',
+      url: canonical,
+      description: meta.description,
+      author: {
+        '@type': 'Person',
+        name: 'Datta Sable',
+        url: 'https://dattasable.com/',
+      },
+    })}</script>`;
+  } else if (meta.blogPost) {
+    const post = meta.blogPost;
+    jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.description,
+      keywords: post.keywords.join(', '),
+      datePublished: post.publishedAt,
+      dateModified: post.publishedAt,
+      wordCount: post.wordCount,
+      url: canonical,
+      mainEntityOfPage: canonical,
+      image: `${SITE_ORIGIN}/og-image.png`,
+      author: {
+        '@type': 'Person',
+        name: 'Datta Sable',
+        url: 'https://dattasable.com/',
+        sameAs: [
+          'https://github.com/sabledattatray',
+          'https://www.linkedin.com/in/dattasable',
+        ],
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'DataVerity',
+        url: SITE_ORIGIN,
+      },
+    })}</script>`;
   }
 
   let html = baseHtml
@@ -119,7 +178,15 @@ function buildRouteHtml(route, meta) {
       `<meta property="og:description" content="${meta.description}" />`
     );
 
-  const headInject = `\n    <link rel="canonical" href="${canonical}" />\n    <meta property="og:url" content="${canonical}" />${jsonLd}\n  </head>`;
+  if (meta.blogPost) {
+    html = html.replace(
+      /<meta\s+property="og:type"\s+content="website"\s*\/>/,
+      '<meta property="og:type" content="article" />'
+    );
+  }
+
+  const keywordsTag = meta.keywords ? `\n    <meta name="keywords" content="${meta.keywords}" />` : '';
+  const headInject = `\n    <link rel="canonical" href="${canonical}" />${keywordsTag}\n    <meta property="og:url" content="${canonical}" />${jsonLd}\n  </head>`;
   html = html.replace('</head>', headInject);
   return html;
 }
