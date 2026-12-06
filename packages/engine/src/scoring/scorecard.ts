@@ -153,13 +153,17 @@ export function formatQualityScore(score: number | null, failedCount?: number): 
 
   for (let decimals = 2; decimals <= 6; decimals++) {
     const candidate = score.toFixed(decimals);
-    if (Number(candidate) < 100) {
-      return `${Number(candidate)}%`;
+    const num = Number(candidate);
+    if (num < 100 && num > 0) {
+      return `${num}%`;
     }
   }
 
+  if (score < 1) {
+    return '>0%';
+  }
   const floored = Math.floor(score * 1_000_000) / 1_000_000;
-  if (floored < 100) {
+  if (floored < 100 && floored > 0) {
     return `${floored}%`;
   }
   return '<100%';

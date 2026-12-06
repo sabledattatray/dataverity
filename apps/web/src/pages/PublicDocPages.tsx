@@ -407,6 +407,18 @@ export function ChangelogPage() {
       <div className="max-w-[72ch] space-y-6">
         <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
           <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">v0.1.0-alpha.5</h2>
+            <span className="text-xs font-mono text-[var(--color-text-muted)]">2026-12-06</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm">
+            <li>Preserved raw profiling completeness precision in JSON exports and added adaptive percentage formatting across the workbench, PDF, HTML, and Markdown reports.</li>
+            <li>Upgraded the client-side PDF evidence report with Precision Blue KPI cards, dimension &amp; violation bar charts, throughput metrics, and deterministic remediation recommendations.</li>
+            <li>Launched <code className="font-mono">/compare</code>, refined homepage product positioning, and completed Alpha.5 stabilization verification.</li>
+          </ul>
+        </section>
+
+        <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
+          <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">v0.1.0-alpha.4</h2>
             <span className="text-xs font-mono text-[var(--color-text-muted)]">2026-12-06</span>
           </div>
@@ -459,7 +471,7 @@ export function RoadmapPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-            Implemented (v0.1.0-alpha.4)
+            Implemented (v0.1.0-alpha.5)
           </h2>
           <ul className="list-disc pl-5 space-y-1.5 text-sm">
             <li>Local CSV, TSV, XLSX, JSON, NDJSON, and Parquet ingestion</li>

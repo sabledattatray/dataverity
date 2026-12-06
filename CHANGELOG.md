@@ -5,6 +5,14 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.5] — 2026-12-06
+
+### Added & Hardened (Product Differentiation & Evidence Reporting Stabilization — Alpha Prerelease)
+- **Adaptive Profiling Completeness Precision:** Preserved raw floating-point precision in `profile.completenessPercent` (`profiler.ts`) and JSON exports while formatting UI, PDF, Markdown, and HTML outputs adaptively (`99.997%` for 100 nulls / 3,000,000 cells; `100%` reserved exclusively for 0 null cells).
+- **Enterprise-Grade PDF Evidence Report:** Added 4 Precision Blue Executive KPI Cards, `PASS` / `FAIL` / `RELEASE BLOCKED` status highlighting, vector Data Quality Dimension horizontal bar chart, Severity Violation Distribution bar chart, profiling & validation execution time + throughput (`rows/s`), full-row vs. business-key duplicate accounting, and deterministic remediation recommendations (`packages/reports/src/pdf.ts`).
+- **Product Positioning & Ecosystem Comparison:** Added `/compare` (*DataVerity vs Traditional Data Quality Tools*) covering 8 tools with official documentation references, upgraded `HomePage` with *Why DataVerity?*, *Why a 99.98% Quality Score Can Still Fail*, *Tested with Realistic Synthetic Data Workloads*, and *Built for Your Workflow*, and restructured `README.md`.
+- **Independent Stabilization & Governance:** Added `ALPHA-5-INDEPENDENT-VERIFICATION.md`, `CLAIM-VERIFICATION-MATRIX.md`, `REPORT-VERIFICATION.md`, and `v0.1.0-alpha.5` release notes & P1/P2 roadmap specifications.
+
 ## [0.1.0-alpha.4] — 2026-12-06
 
 ### Fixed & Hardened (Workspace Reliability & Rule Management Update — Alpha Prerelease)

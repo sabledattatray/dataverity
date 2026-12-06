@@ -185,7 +185,7 @@ describe('Quality Scoring Engine', () => {
     expect(scorecard.releaseBlocked).toBe(true);
   });
 
-  it('computes adaptive profiling completeness precision (100 nulls / 3,000,000 cells -> 99.997%)', () => {
+  it('computes adaptive profiling completeness precision and never displays misleading 0% or 100%', () => {
     const totalCells = 3_000_000;
     const nullCells = 100;
     const rawCompleteness = ((totalCells - nullCells) / totalCells) * 100;
@@ -193,5 +193,8 @@ describe('Quality Scoring Engine', () => {
     expect(formatQualityScore(rawCompleteness, nullCells)).toBe('99.997%');
     expect(formatQualityScore(100, 0)).toBe('100%');
     expect(formatQualityScore(null, 0)).toBe('N/A');
+    expect(formatQualityScore(Number.NaN, 0)).toBe('N/A');
+    expect(formatQualityScore(0.001, 99999)).toBe('0.001%');
+    expect(formatQualityScore(0.0000001, 99999999)).toBe('>0%');
   });
 });
