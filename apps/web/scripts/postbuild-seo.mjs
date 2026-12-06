@@ -127,7 +127,7 @@ function buildRouteBody(route, meta) {
       </section>`
       : '';
 
-  return `<div id="root">
+  return `<div id="root"><div data-seo-prerender="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
     <header>
       <nav aria-label="Primary navigation">
         <a href="/">DataVerity (${APP_VERSION})</a> ·
@@ -162,7 +162,7 @@ function buildRouteBody(route, meta) {
         <a href="https://github.com/sabledattatray/dataverity">GitHub</a>
       </nav>
     </footer>
-  </div>`;
+  </div></div>`;
 }
 
 function buildRouteHtml(route, meta) {
