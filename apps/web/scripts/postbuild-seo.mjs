@@ -87,19 +87,153 @@ const today = new Date().toISOString().slice(0, 10);
 // 0. Pre-render initial HTML metadata for all public routes (no JS required)
 const baseHtml = readFileSync(resolve(distDir, 'index.html'), 'utf8');
 
+const rootPkg = JSON.parse(readFileSync(resolve(process.cwd(), '../../package.json'), 'utf8'));
+const APP_VERSION = `v${rootPkg.version ?? '0.1.0-alpha.1'}`;
+
+function buildRouteBody(route, meta) {
+  const heading =
+    route === '/'
+      ? 'Trust your data. Trust your decisions.'
+      : meta.blogPost
+        ? meta.blogPost.title
+        : meta.title.replace(/\s+—\s+DataVerity.*$/, '');
+
+  const extraHomeCopy =
+    route === '/'
+      ? `
+      <section>
+        <h2>Local-First Data Quality, Profiling &amp; Exact-Decimal Reconciliation</h2>
+        <p>DataVerity is an independent, local-first, open-source data quality and reliability engineering platform by Datta Sable. Profile, validate, and reconcile CSV, TSV, XLSX, JSON, NDJSON, and Parquet datasets directly inside your browser Web Workers with zero server-side dataset uploads.</p>
+        <ul>
+          <li><strong>Multi-format local ingestion:</strong> CSV, TSV, XLSX (cached values, ZIP-bomb guarded), JSON, NDJSON, and Parquet (UNCOMPRESSED/SNAPPY via pure-JS hyparquet).</li>
+          <li><strong>Profiling &amp; Exploration:</strong> Full-scan EXACT profiling up to 100,000 rows, deterministic mulberry32 reservoir sampling beyond, Welford mean/stddev, and null vs. blank separation.</li>
+          <li><strong>15 Rule Operators &amp; Scorecard:</strong> ReDoS-safe linear-time re2js regex, composite unique keys, cross-column checks, and transparent N/A zero-denominator scoring.</li>
+          <li><strong>Exact-Decimal Reconciliation:</strong> Powered by decimal.js with duplicate/null key pre-checks, 1:1 ambiguity blocking, and row-count conservation checks.</li>
+          <li><strong>Schema Contracts &amp; CLI:</strong> Baseline contract capture, breaking drift detection, client-side A4 PDF reports, and @dataverity/cli automation.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Verified Benchmarks &amp; Engineering Credibility</h2>
+        <p>Engine benchmarks (Node.js v24.15.0, 3-column synthetic dataset): 10,000 rows in ~45 ms (EXACT), 100,000 rows in ~180 ms (EXACT), and 1,000,000 rows in ~580 ms (SAMPLED 100k reservoir). 40 passing unit/integration tests and 33/33 cross-browser Playwright E2E tests across Chromium, Firefox, and WebKit.</p>
+      </section>`
+      : '';
+
+  return `<div id="root">
+    <header>
+      <nav aria-label="Primary navigation">
+        <a href="/">DataVerity (${APP_VERSION})</a> ·
+        <a href="/features">Features</a> ·
+        <a href="/tools">Tools</a> ·
+        <a href="/docs">Documentation</a> ·
+        <a href="/blog">Blog</a> ·
+        <a href="/privacy">Privacy</a> ·
+        <a href="/security">Security</a> ·
+        <a href="/about">About</a> ·
+        <a href="/licenses">Terms &amp; License</a> ·
+        <a href="/workspace">Open DataVerity</a>
+      </nav>
+    </header>
+    <main id="main-content">
+      <h1>${heading}</h1>
+      <p>${meta.description}</p>${extraHomeCopy}
+    </main>
+    <footer>
+      <p>DataVerity (${APP_VERSION}, MIT License) by Datta Sable. Contact: <a href="mailto:info@dattasable.com">info@dattasable.com</a>. Independent open-source project; not affiliated with or endorsed by Microsoft or any third-party vendor.</p>
+      <nav aria-label="Footer navigation">
+        <a href="/about">About</a> ·
+        <a href="mailto:info@dattasable.com">Contact</a> ·
+        <a href="/privacy">Privacy</a> ·
+        <a href="/security">Security</a> ·
+        <a href="/licenses">Terms &amp; License</a> ·
+        <a href="/roadmap">Roadmap</a> ·
+        <a href="/changelog">Changelog</a> ·
+        <a href="https://dattasable.com/">Portfolio</a> ·
+        <a href="https://fabric.dattasable.com/">Fabric Master</a> ·
+        <a href="https://excel.dattasable.com/">Excel &amp; MIS</a> ·
+        <a href="https://github.com/sabledattatray/dataverity">GitHub</a>
+      </nav>
+    </footer>
+  </div>`;
+}
+
 function buildRouteHtml(route, meta) {
   const canonical = `${SITE_ORIGIN}${route}`;
   let jsonLd = '';
   if (route === '/') {
     jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
       '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: 'DataVerity',
-      applicationCategory: 'DeveloperApplication',
-      operatingSystem: 'Web Browser, Node.js',
-      url: SITE_ORIGIN,
-      license: 'https://opensource.org/licenses/MIT',
-      description: meta.description,
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${SITE_ORIGIN}/#organization`,
+          name: 'DataVerity',
+          url: SITE_ORIGIN,
+          logo: `${SITE_ORIGIN}/favicon.svg`,
+          email: 'info@dattasable.com',
+          founder: {
+            '@type': 'Person',
+            name: 'Datta Sable',
+            url: 'https://dattasable.com/',
+          },
+          sameAs: [
+            'https://github.com/sabledattatray/dataverity',
+            'https://github.com/sabledattatray',
+            'https://www.linkedin.com/in/dattasable',
+            'https://dattasable.com/',
+            'https://fabric.dattasable.com/',
+            'https://excel.dattasable.com/',
+          ],
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${SITE_ORIGIN}/#website`,
+          url: SITE_ORIGIN,
+          name: 'DataVerity',
+          publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+        },
+        {
+          '@type': 'SoftwareApplication',
+          '@id': `${SITE_ORIGIN}/#software`,
+          name: 'DataVerity',
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Web Browser, Node.js',
+          softwareVersion: APP_VERSION,
+          url: SITE_ORIGIN,
+          license: 'https://opensource.org/licenses/MIT',
+          description: meta.description,
+          publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+        },
+        {
+          '@type': 'FAQPage',
+          '@id': `${SITE_ORIGIN}/#faq`,
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'What is DataVerity?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'DataVerity is an independent, local-first, open-source data quality, profiling, reconciliation, schema-contract, and reporting workbench running in your browser and as a Node.js CLI.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Does DataVerity upload my files?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'No. Dataset ingestion, Web Worker profiling, rule evaluation, reconciliation, and client-side report generation run locally in your browser. Raw files are not uploaded to any server.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Which file formats are supported?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'CSV, TSV, XLSX (cached values only; macro-enabled .xlsm/.xlsb/.xls rejected), JSON, NDJSON, and Parquet (UNCOMPRESSED and SNAPPY codecs via pure-JS hyparquet).',
+              },
+            },
+          ],
+        },
+      ],
     })}</script>`;
   } else if (route === '/about') {
     jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
@@ -189,8 +323,9 @@ function buildRouteHtml(route, meta) {
   }
 
   const keywordsTag = meta.keywords ? `\n    <meta name="keywords" content="${meta.keywords}" />` : '';
-  const headInject = `\n    <link rel="canonical" href="${canonical}" />${keywordsTag}\n    <meta property="og:url" content="${canonical}" />${jsonLd}\n  </head>`;
+  const headInject = `\n    <link rel="canonical" href="${canonical}" />${keywordsTag}\n    <meta property="og:url" content="${canonical}" />\n    <link rel="alternate" type="text/plain" href="${SITE_ORIGIN}/llms.txt" title="LLMs Summary" />\n    <link rel="alternate" type="text/markdown" href="${SITE_ORIGIN}/index.md" title="Markdown Version" />${jsonLd}\n  </head>`;
   html = html.replace('</head>', headInject);
+  html = html.replace('<div id="root"></div>', buildRouteBody(route, meta));
   return html;
 }
 
@@ -218,8 +353,9 @@ ${PUBLIC_ROUTES.map(
 `;
 writeFileSync(resolve(distDir, 'sitemap.xml'), sitemap, 'utf8');
 
-// 2. robots.txt
+// 2. robots.txt (with Content-Signal directive)
 const robots = `User-agent: *
+Content-Signal: search=yes, ai-train=no
 Allow: /
 Disallow: /workspace
 Disallow: /datasets
@@ -265,6 +401,7 @@ const headers = `/*
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Link: </llms.txt>; rel="alternate"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';
 
 /assets/*.wasm
@@ -276,11 +413,12 @@ const headers = `/*
 `;
 writeFileSync(resolve(distDir, '_headers'), headers, 'utf8');
 
-// 6. Apache / LiteSpeed host routing, custom 404 & security headers (.htaccess)
+// 6. Apache / LiteSpeed host routing, Markdown negotiation, custom 404 & security headers (.htaccess)
 const htaccess = `ErrorDocument 404 /404.html
 
 <IfModule mod_mime.c>
   AddType application/wasm .wasm
+  AddType text/markdown;charset=utf-8 .md
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -290,6 +428,8 @@ const htaccess = `ErrorDocument 404 /404.html
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+  Header always add Link "</llms.txt>; rel=\\"alternate\\"; type=\\"text/plain\\", </index.md>; rel=\\"alternate\\"; type=\\"text/markdown\\""
+  Header append Vary Accept
   <If "%{REQUEST_URI} =~ m#^/(workspace|datasets)(/|$)#">
     Header always set X-Robots-Tag "noindex, nofollow"
   </If>
@@ -300,12 +440,100 @@ const htaccess = `ErrorDocument 404 /404.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^$ /index.md [L,T=text/markdown;charset=utf-8]
   RewriteRule ^workspace(/.*)?$ /index.html [L]
   RewriteRule ^datasets(/.*)?$ /index.html [L]
 </IfModule>
 `;
 writeFileSync(resolve(distDir, '.htaccess'), htaccess, 'utf8');
 
+// 7. llms.txt & index.md (Agent-readable Markdown & site index)
+const llmsTxt = `# DataVerity
+
+> Independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Schema-Contract Workbench (${APP_VERSION}, MIT License).
+
+- Homepage: ${SITE_ORIGIN}/
+- Markdown Homepage: ${SITE_ORIGIN}/index.md
+- Repository: https://github.com/sabledattatray/dataverity
+- Contact: mailto:info@dattasable.com
+- Creator: Datta Sable (https://dattasable.com/)
+
+## Core Capabilities
+- Multi-format local ingestion: CSV, TSV, XLSX (cached values, ZIP-bomb guarded), JSON, NDJSON, Parquet (UNCOMPRESSED/SNAPPY via pure-JS hyparquet).
+- Profiling: EXACT full scan up to 100,000 rows; deterministic mulberry32 reservoir sampling beyond; Welford variance; null vs. blank separation.
+- Rule Validation: 15 rule operators with linear-time re2js regex and N/A zero-denominator scorecard.
+- Exact-Decimal Reconciliation: decimal.js arithmetic, duplicate/null key pre-checks, 1:1 ambiguity blocking.
+- Schema Contracts & Drift: Baseline capture, breaking drift classification, impacted rule IDs.
+- Evidence Reports & CLI: Client-side A4 PDF (pdf-lib), JSON, formula-safe CSV, Markdown, HTML, and @dataverity/cli.
+
+## Key Pages
+- [Features](${SITE_ORIGIN}/features): Multi-format ingestion, rules, reconciliation, schema drift.
+- [Workbench Tools](${SITE_ORIGIN}/tools): Profiler, Rules, Reconciliation, Schema Diff.
+- [Documentation](${SITE_ORIGIN}/docs): Usage guide, null vs. blank rules, CLI examples.
+- [Engineering Blog](${SITE_ORIGIN}/blog): 10 technical guides (1,500+ words each).
+- [Privacy Architecture](${SITE_ORIGIN}/privacy): Browser-local processing, session memory, opt-in OPFS.
+- [Security Model](${SITE_ORIGIN}/security): Magic-byte checks, ZIP-bomb guards, RE2, CSP.
+- [About](${SITE_ORIGIN}/about): Mission, principles, tech stack, creator Datta Sable.
+- [Terms & License](${SITE_ORIGIN}/licenses): MIT License and SBOM notice.
+- [Roadmap](${SITE_ORIGIN}/roadmap) · [Changelog](${SITE_ORIGIN}/changelog)
+
+## Engineering Blog Articles
+${blogMetas.map((p) => `- [${p.title}](${SITE_ORIGIN}/blog/${p.slug}): ${p.description}`).join('\n')}
+`;
+writeFileSync(resolve(distDir, 'llms.txt'), llmsTxt, 'utf8');
+
+const indexMd = `# DataVerity — Trust your data. Trust your decisions.
+
+> Open Source · Local First · Privacy by Design (${APP_VERSION}, MIT License)
+
+Profile, validate and reconcile your datasets directly in your browser. Identify data quality problems before they reach dashboards, financial reports, machine learning models or critical business decisions.
+
+- **Try in Browser:** ${SITE_ORIGIN}/workspace
+- **Live Synthetic Demo:** ${SITE_ORIGIN}/workspace?demo=retail-orders
+- **Documentation:** ${SITE_ORIGIN}/docs
+- **About & Contact:** ${SITE_ORIGIN}/about · mailto:info@dattasable.com
+- **Privacy & Security:** ${SITE_ORIGIN}/privacy · ${SITE_ORIGIN}/security
+- **Terms & License:** ${SITE_ORIGIN}/licenses (MIT)
+- **GitHub:** https://github.com/sabledattatray/dataverity
+
+## Supported File Formats
+CSV · TSV · XLSX (cached values only; macro-enabled formats rejected) · JSON · NDJSON · Parquet (UNCOMPRESSED/SNAPPY via pure-JS \`hyparquet\`)
+
+## Core Capabilities
+1. **Multi-format local ingestion** — Preserves leading-zero IDs (e.g. \`00101\`) and large integers as strings.
+2. **Data profiling and exploration** — Full-scan EXACT profiling up to 100,000 rows; deterministic \`mulberry32\` reservoir sampling above 100k; Welford single-pass variance.
+3. **Quality rules and scorecards** — 15 deterministic rule operators with linear-time \`re2js\` regex and \`N/A\` for unassessed dimensions.
+4. **Exact-decimal reconciliation** — \`decimal.js\` arithmetic, duplicate/null key pre-checks, 1:1 ambiguity blocking, row-count conservation checks.
+5. **Schema contracts and drift detection** — Baseline schema capture and breaking vs. non-breaking drift classification.
+6. **Reproducible reports and CLI automation** — Client-side A4 PDF (\`pdf-lib\`, masked samples by default), JSON, formula-safe CSV, Markdown, HTML, and \`@dataverity/cli\`.
+`;
+writeFileSync(resolve(distDir, 'index.md'), indexMd, 'utf8');
+
+// 8. MCP Server Card (SEP-1649) at /.well-known/mcp/server-card.json
+const mcpDir = resolve(distDir, '.well-known/mcp');
+mkdirSync(mcpDir, { recursive: true });
+const serverCard = {
+  $schema: 'https://modelcontextprotocol.io/schemas/server-card/v1.json',
+  name: 'DataVerity',
+  version: rootPkg.version ?? '0.1.0-alpha.1',
+  description:
+    'Local-first open-source data quality, profiling, exact-decimal reconciliation, and schema-contract workbench.',
+  homepage: `${SITE_ORIGIN}/`,
+  repository: 'https://github.com/sabledattatray/dataverity',
+  license: 'MIT',
+  contact: 'mailto:info@dattasable.com',
+  endpoint: `${SITE_ORIGIN}/llms.txt`,
+  capabilities: {
+    tools: false,
+    resources: true,
+    prompts: false,
+    staticDocumentation: true,
+    localCli: '@dataverity/cli',
+  },
+};
+writeFileSync(resolve(mcpDir, 'server-card.json'), JSON.stringify(serverCard, null, 2), 'utf8');
+
 console.log(
-  `Pre-rendered ${PUBLIC_ROUTES.length} public SEO routes + sitemap.xml, robots.txt, 404.html, build-info.json, _headers, .htaccess`
+  `Pre-rendered ${PUBLIC_ROUTES.length} public SEO routes + sitemap.xml, robots.txt, llms.txt, index.md, .well-known/mcp/server-card.json, 404.html, build-info.json, _headers, .htaccess`
 );
