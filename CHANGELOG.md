@@ -5,6 +5,14 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-alpha.2] — 2026-12-06
+
+### Added (Industry Intelligence, Smart Column Mapping & Reusable Rule Packs — Alpha Prerelease)
+- **Industry Template & Mapping Contracts (`@dataverity/contracts`):** Added `IndustryPackDefinitionSchema`, `IndustryRuleTemplateSchema`, `FieldMappingSuggestionSchema`, `DatasetGrainSchema`, `MappingConfidenceSchema`, and `TemplateCompatibilityStatusSchema` (`INDUSTRY_TEMPLATE_SCHEMA_VERSION = '1.0.0'`).
+- **Smart Column Mapping & Compatibility Engine (`@dataverity/engine`):** Added `suggestColumnMappings`, `suggestDatasetGrains`, `evaluatePackCompatibility`, and `materializeIndustryRules` with alias/token/semantic/type matching, ambiguity blocking, grain confirmation enforcement, parameter validation, append/replace modes, duplicate prevention, and rule provenance (`owner: industry:<packId>:<templateId>@<version>`).
+- **6 Industry Rule Pack Libraries & Synthetic Verification Library (`@dataverity/fixtures`):** Added reusable libraries for Banking & NBFC, Logistics & Supply Chain, E-commerce & Retail, HR & Payroll, Finance & Accounting, and Power BI & MIS Reporting, alongside clean & corrupted synthetic datasets and independent expected-results manifests.
+- **Workbench Industry Packs UI & Public Route (`@dataverity/web`):** Added persistent `Industry Packs` tab in `WorkspacePage` with guided industry/category selection, grain confirmation, smart mapping table, compatibility preview, parameter configuration, stale mapping invalidation on dataset change, and the public `/industry-rule-packs` SSR route.
+
 ## [0.2.0-alpha.1] — 2026-12-06
 
 ### Added (Intelligent Data Quality & Rule Discovery — Alpha Prerelease)

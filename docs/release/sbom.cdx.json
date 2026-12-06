@@ -3,11 +3,11 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T09:25:36.731Z",
+    "timestamp": "2026-12-06T10:31:04.973Z",
     "component": {
       "type": "application",
       "name": "dataverity",
-      "version": "0.2.0-alpha.1",
+      "version": "0.2.0-alpha.2",
       "licenses": [
         {
           "license": {

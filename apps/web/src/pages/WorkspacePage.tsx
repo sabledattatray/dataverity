@@ -6,7 +6,10 @@ import {
   createSignedManifest,
   verifyAndParseManifest,
   type Column,
+  type DatasetGrain,
+  type FieldMappingSuggestion,
   type FileFormat,
+  type IndustryId,
   type LogicalType,
   type Profile,
   type ProjectMetadata,
@@ -16,6 +19,7 @@ import {
   type RecommendationRunResult,
   type Rule,
   type RulePack,
+  type RuleParams,
   type RunSnapshot,
   type SchemaBaseline,
   type SchemaDiffResult,
@@ -24,13 +28,15 @@ import {
   computeNonBlankCompleteness,
   formatQualityScore,
   serializeRowsToCsv,
+  suggestColumnMappings,
 } from '@dataverity/engine';
-import { RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
+import { INDUSTRY_PACK_BY_ID, RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
 import {
   EMPTY_CUSTOM_PACK,
   selectDefaultRulePackForSchema,
 } from '../utils/rulePackHelpers.js';
 import { Alert, Badge, BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
+import { IndustryPacksPanel } from '../components/IndustryPacksPanel.js';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
 import { RecommendationsPanel } from '../components/RecommendationsPanel.js';
 import { ReportsPanel } from '../components/ReportsPanel.js';
@@ -74,8 +80,15 @@ export function WorkspacePage() {
   const [projects, setProjects] = useState<ProjectMetadata[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
   const [activeTab, setActiveTab] = useState<
-    'profile' | 'recommendations' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
+    'profile' | 'industry' | 'recommendations' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
   >('profile');
+  const [selectedIndustry, setSelectedIndustry] = useState<IndustryId>('banking_nbfc');
+  const [confirmedGrain, setConfirmedGrain] = useState<DatasetGrain | null>('one_row_per_loan');
+  const [grainConfirmed, setGrainConfirmed] = useState(false);
+  const [industryMappings, setIndustryMappings] = useState<FieldMappingSuggestion[]>([]);
+  const [industryParamOverrides, setIndustryParamOverrides] = useState<Record<string, RuleParams>>({});
+  const [disabledIndustryTemplates, setDisabledIndustryTemplates] = useState<Set<string>>(() => new Set());
+  const [industryMappingsStale, setIndustryMappingsStale] = useState(false);
   const [recommendationResult, setRecommendationResult] = useState<RecommendationRunResult | null>(null);
   const [recommendationState, setRecommendationState] = useState<
     'idle' | 'running' | 'completed' | 'stale' | 'failed'
@@ -193,6 +206,11 @@ export function WorkspacePage() {
         );
         setRecommendationState((prev) => (prev === 'idle' ? 'idle' : 'stale'));
         setRecommendationError(null);
+        setIndustryMappings((prev) => {
+          if (prev.length > 0) setIndustryMappingsStale(true);
+          return [];
+        });
+        setGrainConfirmed(false);
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -268,6 +286,11 @@ export function WorkspacePage() {
         );
         setRecommendationState((prev) => (prev === 'idle' ? 'idle' : 'stale'));
         setRecommendationError(null);
+        setIndustryMappings((prev) => {
+          if (prev.length > 0) setIndustryMappingsStale(true);
+          return [];
+        });
+        setGrainConfirmed(false);
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -865,6 +888,26 @@ export function WorkspacePage() {
                 </Button>
                 <Button
                   role="tab"
+                  aria-selected={activeTab === 'industry'}
+                  variant={activeTab === 'industry' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => {
+                    if (industryMappings.length === 0 && schemaOverrides.length > 0) {
+                      setIndustryMappings(
+                        suggestColumnMappings({
+                          fields: INDUSTRY_PACK_BY_ID[selectedIndustry].fields,
+                          schema: schemaOverrides,
+                          ...(profile ? { profile } : {}),
+                        })
+                      );
+                    }
+                    setActiveTab('industry');
+                  }}
+                >
+                  Industry Packs
+                </Button>
+                <Button
+                  role="tab"
                   aria-selected={activeTab === 'recommendations'}
                   variant={activeTab === 'recommendations' ? 'primary' : 'secondary'}
                   size="sm"
@@ -1254,6 +1297,48 @@ export function WorkspacePage() {
               </div>
               );
             })() : null}
+            <div className={activeTab === 'industry' ? '' : 'hidden'}>
+              <IndustryPacksPanel
+                schema={schemaOverrides}
+                profile={profile}
+                existingRules={rulePack.rules}
+                selectedIndustry={selectedIndustry}
+                onSelectIndustry={(id) => {
+                  setSelectedIndustry(id);
+                  const nextPack = INDUSTRY_PACK_BY_ID[id];
+                  setConfirmedGrain(nextPack.defaultGrain);
+                  setGrainConfirmed(false);
+                  setIndustryMappingsStale(false);
+                  setIndustryMappings(
+                    suggestColumnMappings({
+                      fields: nextPack.fields,
+                      schema: schemaOverrides,
+                      ...(profile ? { profile } : {}),
+                    })
+                  );
+                }}
+                confirmedGrain={confirmedGrain}
+                grainConfirmed={grainConfirmed}
+                onGrainChange={(grain, confirmed) => {
+                  setConfirmedGrain(grain);
+                  setGrainConfirmed(confirmed);
+                }}
+                mappings={industryMappings}
+                onMappingsChange={setIndustryMappings}
+                paramOverrides={industryParamOverrides}
+                onParamOverridesChange={setIndustryParamOverrides}
+                disabledTemplates={disabledIndustryTemplates}
+                onDisabledTemplatesChange={setDisabledIndustryTemplates}
+                mappingsStale={industryMappingsStale}
+                onClearStale={() => setIndustryMappingsStale(false)}
+                onApplyRules={(nextRules) => {
+                  handleRulePackChange({
+                    ...rulePack,
+                    rules: nextRules,
+                  });
+                }}
+              />
+            </div>
             <div className={activeTab === 'recommendations' ? '' : 'hidden'}>
               <RecommendationsPanel
                 schema={schemaOverrides}
