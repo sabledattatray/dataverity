@@ -1,7 +1,7 @@
 # Production Readiness Audit — DataVerity
 
 **Audit Date:** 2026-12-06  
-**Current Version:** `0.1.0-alpha.0` (preserved until preview UAT & owner sign-off)
+**Current Version:** `0.1.0-alpha.1` (preserved until manual UAT, preview deployment verification & owner sign-off)
 
 ## Summary Assessment
 

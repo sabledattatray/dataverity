@@ -3,7 +3,7 @@
 **Trust your data. Trust your decisions.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version: 0.1.0-alpha.0](https://img.shields.io/badge/Version-0.1.0--alpha.0-slate.svg)](./package.json)
+[![Version: 0.1.0-alpha.1](https://img.shields.io/badge/Version-0.1.0--alpha.1-slate.svg)](./package.json)
 [![Node >= 22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](./package.json)
 
 **DataVerity** is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Schema-Contract Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export audit-ready evidence reports directly in your browser or via CLI—without uploading data or creating an account.
@@ -28,7 +28,7 @@
 | **CSV / TSV Ingestion** | Verified Complete | Streaming `papaparse`, BOM stripping, multiline fields, 1-based rejected row refs, leading-zero & `> MAX_SAFE_INTEGER` string preservation |
 | **XLSX Safe Ingestion** | Verified Complete | `fflate` ZIP-bomb header inspection (`>100:1` ratio blocked) + `read-excel-file` cached values only; `.xlsm`/`.xls` rejected |
 | **JSON / NDJSON Ingestion** | Verified Complete | Explicit nested path resolution, depth limit (`32`), prototype-pollution key filtering, line-level NDJSON errors |
-| **Parquet Ingestion** | Implemented — Verification Pending | `PAR1` magic-byte check + self-hosted `@duckdb/duckdb-wasm` in Web Worker (browser `.parquet` E2E fixture pending) |
+| **Parquet Ingestion** | Verified Complete | PAR1 magic-byte check + zero-network pure-JS hyparquet in Web Worker and CLI (Chromium, Firefox, WebKit E2E verified) |
 | **Profiling Engine** | Verified Complete | Welford-stable mean/stddev, quantiles (`p25`/`median`/`p75`), histograms, null vs. blank separation, `EXACT` vs. seeded `SAMPLED` |
 | **Virtualized Data Explorer** | Verified Complete | `@tanstack/react-virtual` grid, column visibility (`Escape` to close), search, sort, row inspector, formula-safe CSV export |
 | **15 Rule Operators & Scorecard** | Verified Complete | `re2js` linear-time regex, `decimal.js` aggregates, composite keys, `N/A` zero-denominator scoring, critical `releaseBlocked` |
@@ -63,7 +63,7 @@ flowchart LR
 ## Privacy & Security Model
 
 - **Zero Server Uploads:** All file parsing, profiling, validation, reconciliation, and PDF generation run locally in browser Web Workers. Automated Playwright tests assert zero external network requests during local workspace analysis.
-- **Self-Hosted Analytical Assets:** `@duckdb/duckdb-wasm` `.wasm` and `.worker.js` bundles are self-hosted—no third-party CDN calls.
+- **Self-Hosted Analytical Assets:** All parsers (`hyparquet`, `papaparse`, `fflate`, `read-excel-file`) and Web Workers are bundled locally—no third-party CDN or extension calls.
 - **Ephemeral Raw Data by Default:** Imported rows stay in session memory and clear on reload unless you explicitly opt into local OPFS storage. Project deletion purges IndexedDB, OPFS, and active worker state.
 - **Hardened Parsing & Exports:** Rejects `.xlsm`/`.xls`, inspects ZIP headers before XLSX decompression, evaluates regex via `re2js` (ReDoS-safe), neutralizes CSV formula-injection triggers (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`) by default, and enforces strict CSP (`connect-src 'self'`, `object-src 'none'`).
 
@@ -74,7 +74,7 @@ flowchart LR
 ## Technology Stack
 
 - **Frontend:** React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, React Router, `@tanstack/react-virtual`
-- **Analytical Core:** `@duckdb/duckdb-wasm`, `apache-arrow`, `papaparse`, `fflate`, `read-excel-file`, `re2js`, `decimal.js`, `zod`
+- **Analytical Core:** `hyparquet`, `papaparse`, `fflate`, `read-excel-file`, `re2js`, `decimal.js`, `zod`
 - **Reporting:** `pdf-lib`
 - **Testing & Quality:** Vitest, Playwright, `@axe-core/playwright`, CycloneDX SBOM (`scripts/generate-sbom.mjs`)
 

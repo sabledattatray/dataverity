@@ -48,6 +48,8 @@ test.describe('Phase 1: Core Workbench E2E', () => {
     await page.getByRole('button', { name: /Columns \(8\/8\)/i }).click();
     await page.getByLabel('status').uncheck();
     await expect(page.getByRole('button', { name: /Columns \(7\/8\)/i })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByLabel('status')).toBeHidden();
 
     // Accessibility check on analyzed workspace
     const axeResults = await new AxeBuilder({ page }).analyze();
