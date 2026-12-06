@@ -2,6 +2,8 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.js';
 import { AboutPage } from './pages/AboutPage.js';
+import { BlogIndexPage } from './pages/BlogIndexPage.js';
+import { BlogPostPage } from './pages/BlogPostPage.js';
 import { ComparePage } from './pages/ComparePage.js';
 import { HomePage } from './pages/HomePage.js';
 import {
@@ -18,12 +20,6 @@ import {
 
 const WorkspacePage = lazy(() =>
   import('./pages/WorkspacePage.js').then((m) => ({ default: m.WorkspacePage }))
-);
-const BlogIndexPage = lazy(() =>
-  import('./pages/BlogIndexPage.js').then((m) => ({ default: m.BlogIndexPage }))
-);
-const BlogPostPage = lazy(() =>
-  import('./pages/BlogPostPage.js').then((m) => ({ default: m.BlogPostPage }))
 );
 
 export function App() {
