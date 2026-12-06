@@ -18,6 +18,7 @@ import {
   Terminal,
   Zap,
 } from 'lucide-react';
+import { DATAVERITY_CAPABILITIES } from '@dataverity/contracts';
 import rootPkg from '../../../../package.json';
 import {
   ECOSYSTEM_COMPARISON_ROWS,
@@ -59,11 +60,11 @@ const CAPABILITIES = [
     name: '3. Quality rules and scorecards',
     benefit: 'Enforce transparent pass/fail gates with honest denominators.',
     summary:
-      'Evaluate 15 deterministic rule operators across completeness, uniqueness, validity, consistency, and timeliness. Dimensions with zero evaluated checks report N/A rather than an inflated 100%.',
+      `Evaluate ${DATAVERITY_CAPABILITIES.validationOperators.count} deterministic rule operators across completeness, uniqueness, validity, consistency, and timeliness. Dimensions with zero evaluated checks report N/A rather than an inflated 100%.`,
     techDetail:
       'Supports single/composite unique keys, accepted values, numeric/date bounds, linear-time regex via re2js (ReDoS-safe), cross-column comparisons, conditional required, foreign keys, and exact-decimal aggregates.',
     linkTo: '/features',
-    linkLabel: 'View all 15 rule operators',
+    linkLabel: `View all ${DATAVERITY_CAPABILITIES.validationOperators.count} rule operators`,
   },
   {
     id: 'reconciliation',
@@ -119,7 +120,7 @@ const WORKFLOW_STEPS = [
   {
     step: '03',
     title: 'Validate & Reconcile',
-    desc: 'Run 15 rule operators, check schema drift, and reconcile source-to-target totals.',
+    desc: `Run ${DATAVERITY_CAPABILITIES.validationOperators.count} rule operators, check schema drift, and reconcile source-to-target totals.`,
     to: '/tools',
   },
   {

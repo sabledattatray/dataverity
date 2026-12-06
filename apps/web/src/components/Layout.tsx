@@ -28,69 +28,14 @@ import {
   X,
 } from 'lucide-react';
 import { BrandMark, type ThemeMode } from '@dataverity/ui';
-import rootPkg from '../../../../package.json';
-import blogMetaJson from '../data/blogMeta.json';
-import type { BlogArticleMeta } from '../data/blogTypes.js';
-
-const SITE_ORIGIN = 'https://dataverity.dattasable.com';
-const REPO_URL = 'https://github.com/sabledattatray/dataverity';
-const APP_VERSION = `v${rootPkg.version}`;
-const BLOG_METAS = blogMetaJson as BlogArticleMeta[];
-
-const ROUTE_SEO: Record<string, { title: string; description: string }> = {
-  '/': {
-    title: 'DataVerity — Open-Source Data Quality & Reconciliation',
-    description:
-      'Profile, validate and reconcile CSV, Excel, JSON and Parquet data locally in your browser with DataVerity, an open-source data quality workbench.',
-  },
-  '/features': {
-    title: 'Features & Capabilities — DataVerity',
-    description:
-      'Multi-format local ingestion, Welford profiling, 15 rule operators, exact-decimal reconciliation, schema diff, and A4 PDF reports.',
-  },
-  '/tools': {
-    title: 'Workbench Tools — DataVerity',
-    description:
-      'Data Profiler, Data Quality Rules, Source-to-Target Reconciliation, and Schema Drift tools running locally in Web Workers.',
-  },
-  '/docs': {
-    title: 'Documentation & Usage Guide — DataVerity',
-    description:
-      'Step-by-step guide to local profiling, null vs. blank semantics, quality score denominators, and the DataVerity CLI.',
-  },
-  '/privacy': {
-    title: 'Privacy Architecture — DataVerity',
-    description:
-      'Zero server uploads, zero external CDN requests, ephemeral raw data by default, and opt-in OPFS persistence.',
-  },
-  '/security': {
-    title: 'Security Model — DataVerity',
-    description:
-      'Magic-byte validation, ZIP-bomb guards, ReDoS-safe RE2 regex, OWASP CSV formula injection protection, and strict CSP.',
-  },
-  '/about': {
-    title: 'About DataVerity — Local-First Open-Source Data Quality Platform',
-    description:
-      'Learn about DataVerity, its local-first engineering principles, technology stack, verification evidence, and creator Datta Sable.',
-  },
-  '/changelog': {
-    title: 'Changelog — DataVerity',
-    description: 'Release history and engineering milestones for DataVerity.',
-  },
-  '/roadmap': {
-    title: 'Roadmap — DataVerity',
-    description: 'Implemented P0/P1 features and planned roadmap for DataVerity.',
-  },
-  '/licenses': {
-    title: 'Open-Source Licenses — DataVerity',
-    description: 'MIT license and production dependency notice for DataVerity.',
-  },
-  '/blog': {
-    title: 'Engineering Blog — Data Quality & Reconciliation | DataVerity',
-    description:
-      'In-depth 1,500+ word guides on local-first data quality, schema inference, decimal reconciliation, Parquet inspection, and BI data prep.',
-  },
-};
+import {
+  APP_VERSION,
+  REPO_URL,
+  SITE_ORIGIN,
+  buildJsonLd,
+  getCanonicalUrl,
+  getRouteSeo,
+} from '../seo/metadata.js';
 
 function upsertMeta(selector: string, attrName: 'name' | 'property', attrVal: string, content: string) {
   let el = document.querySelector(selector);
@@ -103,16 +48,19 @@ function upsertMeta(selector: string, attrName: 'name' | 'property', attrVal: st
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = window.localStorage.getItem('dataverity-theme');
-      if (stored === 'dark' || stored === 'light') return stored;
-    }
-    return 'light';
-  });
+  // Initialize as 'light' so SSR HTML and initial client hydration match;
+  // theme-init.js already sets data-theme on <html> before first paint.
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    const attr = document.documentElement.getAttribute('data-theme');
+    const stored = window.localStorage.getItem('dataverity-theme');
+    const resolved: ThemeMode = attr === 'dark' || stored === 'dark' ? 'dark' : 'light';
+    setTheme(resolved);
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -159,30 +107,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
 
     robotsMeta?.remove();
-    const blogPost = location.pathname.startsWith('/blog/')
-      ? BLOG_METAS.find((b) => `/blog/${b.slug}` === location.pathname)
-      : undefined;
-    const seo = blogPost
-      ? { title: blogPost.seoTitle, description: blogPost.description }
-      : (ROUTE_SEO[location.pathname] ?? ROUTE_SEO['/']!);
+    const seo = getRouteSeo(location.pathname);
+    const canonical = getCanonicalUrl(location.pathname);
+    const isBlogPost = location.pathname.startsWith('/blog/') && location.pathname !== '/blog/';
+
     document.title = seo.title;
     upsertMeta('meta[name="description"]', 'name', 'description', seo.description);
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', seo.title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', seo.description);
-    upsertMeta('meta[property="og:url"]', 'property', 'og:url', `${SITE_ORIGIN}${location.pathname}`);
-    upsertMeta('meta[property="og:type"]', 'property', 'og:type', blogPost ? 'article' : 'website');
+    upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonical);
+    upsertMeta('meta[property="og:type"]', 'property', 'og:type', isBlogPost ? 'article' : 'website');
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', seo.title);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', seo.description);
     upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', `${SITE_ORIGIN}/og-image.png`);
-    if (blogPost) {
-      upsertMeta('meta[name="keywords"]', 'name', 'keywords', blogPost.keywords.join(', '));
-    } else if (location.pathname === '/blog') {
-      upsertMeta(
-        'meta[name="keywords"]',
-        'name',
-        'keywords',
-        'data quality blog, local-first data profiling, financial reconciliation, schema drift, parquet browser parser, dataverity'
-      );
+    if (seo.keywords) {
+      upsertMeta('meta[name="keywords"]', 'name', 'keywords', seo.keywords);
     }
 
     if (!canonicalLink) {
@@ -190,159 +129,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
       canonicalLink.setAttribute('rel', 'canonical');
       document.head.appendChild(canonicalLink);
     }
-    canonicalLink.setAttribute('href', `${SITE_ORIGIN}${location.pathname}`);
+    canonicalLink.setAttribute('href', canonical);
 
-    if (
-      location.pathname === '/' ||
-      location.pathname === '/about' ||
-      location.pathname === '/blog' ||
-      Boolean(blogPost)
-    ) {
+    const jsonLd = buildJsonLd(location.pathname);
+    if (jsonLd) {
       if (!ldScript) {
         ldScript = document.createElement('script');
         ldScript.id = 'dataverity-jsonld';
         ldScript.setAttribute('type', 'application/ld+json');
         document.head.appendChild(ldScript);
       }
-      if (location.pathname === '/') {
-        ldScript.textContent = JSON.stringify({
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'Organization',
-              '@id': `${SITE_ORIGIN}/#organization`,
-              name: 'DataVerity',
-              url: SITE_ORIGIN,
-              logo: `${SITE_ORIGIN}/favicon.svg`,
-              email: 'info@dattasable.com',
-              founder: {
-                '@type': 'Person',
-                name: 'Datta Sable',
-                url: 'https://dattasable.com/',
-              },
-              sameAs: [
-                'https://github.com/sabledattatray/dataverity',
-                'https://github.com/sabledattatray',
-                'https://www.linkedin.com/in/dattasable',
-                'https://dattasable.com/',
-                'https://fabric.dattasable.com/',
-                'https://excel.dattasable.com/',
-              ],
-            },
-            {
-              '@type': 'WebSite',
-              '@id': `${SITE_ORIGIN}/#website`,
-              url: SITE_ORIGIN,
-              name: 'DataVerity',
-              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
-            },
-            {
-              '@type': 'SoftwareApplication',
-              '@id': `${SITE_ORIGIN}/#software`,
-              name: 'DataVerity',
-              applicationCategory: 'DeveloperApplication',
-              operatingSystem: 'Web Browser, Node.js',
-              softwareVersion: APP_VERSION,
-              url: SITE_ORIGIN,
-              license: 'https://opensource.org/licenses/MIT',
-              description: seo.description,
-              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
-            },
-            {
-              '@type': 'FAQPage',
-              '@id': `${SITE_ORIGIN}/#faq`,
-              mainEntity: [
-                {
-                  '@type': 'Question',
-                  name: 'What is DataVerity?',
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: 'DataVerity is an independent, local-first, open-source data quality, profiling, reconciliation, schema-contract, and reporting workbench running in your browser and as a Node.js CLI.',
-                  },
-                },
-                {
-                  '@type': 'Question',
-                  name: 'Does DataVerity upload my files?',
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: 'No. Dataset ingestion, Web Worker profiling, rule evaluation, reconciliation, and client-side report generation run locally in your browser. Raw files are not uploaded to any server.',
-                  },
-                },
-                {
-                  '@type': 'Question',
-                  name: 'Which file formats are supported?',
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: 'CSV, TSV, XLSX (cached values only; macro-enabled .xlsm/.xlsb/.xls rejected), JSON, NDJSON, and Parquet (UNCOMPRESSED and SNAPPY codecs via pure-JS hyparquet).',
-                  },
-                },
-              ],
-            },
-          ],
-        });
-      } else if (location.pathname === '/about') {
-        ldScript.textContent = JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'AboutPage',
-          name: seo.title,
-          url: `${SITE_ORIGIN}/about`,
-          description: seo.description,
-          mainEntity: {
-            '@type': 'Person',
-            name: 'Datta Sable',
-            jobTitle: 'Independent BI & Automation Consultant',
-            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
-            url: 'https://dattasable.com/',
-            sameAs: [
-              'https://github.com/sabledattatray',
-              'https://www.linkedin.com/in/dattasable',
-            ],
-          },
-        });
-      } else if (location.pathname === '/blog') {
-        ldScript.textContent = JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'Blog',
-          name: 'DataVerity Engineering Blog',
-          url: `${SITE_ORIGIN}/blog`,
-          description: seo.description,
-          author: {
-            '@type': 'Person',
-            name: 'Datta Sable',
-            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
-            url: 'https://dattasable.com/',
-          },
-        });
-      } else if (blogPost) {
-        ldScript.textContent = JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: blogPost.title,
-          description: blogPost.description,
-          keywords: blogPost.keywords.join(', '),
-          datePublished: blogPost.publishedAt,
-          dateModified: blogPost.publishedAt,
-          wordCount: blogPost.wordCount,
-          url: `${SITE_ORIGIN}/blog/${blogPost.slug}`,
-          mainEntityOfPage: `${SITE_ORIGIN}/blog/${blogPost.slug}`,
-          image: `${SITE_ORIGIN}/og-image.png`,
-          author: {
-            '@type': 'Person',
-            name: 'Datta Sable',
-            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
-            url: 'https://dattasable.com/',
-            sameAs: [
-              'https://github.com/sabledattatray',
-              'https://www.linkedin.com/in/dattasable',
-            ],
-          },
-          publisher: {
-            '@type': 'Organization',
-            name: 'DataVerity',
-            url: SITE_ORIGIN,
-          },
-        });
-      }
+      ldScript.textContent = JSON.stringify(jsonLd);
     } else {
       ldScript?.remove();
     }

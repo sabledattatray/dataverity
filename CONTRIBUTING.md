@@ -1,13 +1,34 @@
 # Contributing to DataVerity
 
-Thank you for your interest in contributing to DataVerity!
+Thank you for contributing to **DataVerity**!
 
-## Principles
-1. **Correctness & Evidence First:** Every calculation must be backed by unit/golden tests. Never fabricate metrics or placeholder results.
-2. **Privacy & Security:** No telemetry or network calls in local mode. Treat all imported files and cell values as untrusted data.
-3. **Accessibility:** All UI changes must meet WCAG 2.2 AA guidelines (keyboard navigation, focus management, contrast, accessible names).
+## Development Setup
 
-## Workflow
-1. Fork and create a feature branch from `main`.
-2. Ensure `pnpm typecheck`, `pnpm lint`, and `pnpm test` pass with zero warnings/errors.
-3. Update `docs/requirements/traceability.md` when implementing or verifying requirements.
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @dataverity/web dev
+```
+
+## Verification Gates
+
+Before opening a pull request, run all local gates:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm --filter @dataverity/web test:e2e --workers=4
+```
+
+## Contributing a Rule Pack
+
+Rule packs follow the `RulePack` Zod schema defined in `packages/contracts/src/rules.ts`:
+
+1. Create or test your JSON rule pack in the **Rules & Scorecard** tab (Export / Import JSON).
+2. Ensure every rule specifies `id`, `name`, `description`, `dimension`, `columns`, `operator` (one of the 17 supported operators in `RuleOperatorSchema`), `params`, `severity`, `nullPolicy`, `enabled`, `threshold`, and `version`.
+3. Never include proprietary, private, or customer-identifiable fixtures in pull requests—use synthetic datasets only.
+
+## Reporting Bugs or Requesting Features
+
+Use the GitHub issue templates under `.github/ISSUE_TEMPLATE/` (`bug_report.yml` and `feature_request.yml`).

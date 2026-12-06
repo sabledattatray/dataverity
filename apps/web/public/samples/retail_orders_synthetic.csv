@@ -1,0 +1,13 @@
+order_id,customer_code,customer_name,order_date,quantity,unit_price,currency,status
+ORD-0001,00101,Alice Johnson,2026-11-01,2,25.50,USD,completed
+ORD-0002,00102,José García,2026-11-02,1,100.00,USD,completed
+ORD-0002,00102,José García,2026-11-02,1,100.00,USD,completed
+ORD-0003,00103,Müller GmbH,2026-11-03,5,10.00,EUR,pending
+ORD-0004,00104,佐藤健,2026-02-30,3,40.00,JPY,completed
+ORD-0005,00105,Priya Patel,2026-11-05,-2,15.00,USD,refunded
+ORD-0006,00106,,2026-11-06,4,20.00,USD,completed
+ORD-0007,00107,Liam O'Connor,2026-11-07,NULL,50.00,USD,cancelled
+ORD-0008,00108,Nadia Al-Mansoor,2026-11-08,2,30.00,EUR,completed
+ORD-0009,00109,Chen Wei,NA,1,75.00,USD,pending
+ORD-0010,00110,   ,2026-11-10,10,12.50,USD,completed
+ORD-0011,00111,Elena Rostova,2026-11-11,2,0.00,EUR,completed
