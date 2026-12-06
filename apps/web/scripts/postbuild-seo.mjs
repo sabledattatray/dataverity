@@ -16,9 +16,9 @@ const SITE_ORIGIN = 'https://dataverity.dattasable.com';
 
 const PUBLIC_ROUTE_META = {
   '/': {
-    title: 'DataVerity — Trust your data. Trust your decisions.',
+    title: 'DataVerity — Open-Source Data Quality & Reconciliation',
     description:
-      'Independent, local-first open-source Data Quality, Profiling, Reconciliation, and Schema Contract Workbench.',
+      'Profile, validate and reconcile CSV, Excel, JSON and Parquet data locally in your browser with DataVerity, an open-source data quality workbench.',
   },
   '/features': {
     title: 'Features & Capabilities — DataVerity',
@@ -46,8 +46,9 @@ const PUBLIC_ROUTE_META = {
       'Magic-byte validation, ZIP-bomb guards, ReDoS-safe RE2 regex, OWASP CSV formula injection protection, and strict CSP.',
   },
   '/about': {
-    title: 'About — DataVerity',
-    description: 'Independent open-source data engineering workbench under the MIT license.',
+    title: 'About DataVerity — Local-First Open-Source Data Quality Platform',
+    description:
+      'Learn about DataVerity, its local-first engineering principles, technology stack, verification evidence, and creator Datta Sable.',
   },
   '/changelog': {
     title: 'Changelog — DataVerity',
@@ -71,19 +72,37 @@ const baseHtml = readFileSync(resolve(distDir, 'index.html'), 'utf8');
 
 function buildRouteHtml(route, meta) {
   const canonical = `${SITE_ORIGIN}${route}`;
-  const jsonLd =
-    route === '/'
-      ? `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: 'DataVerity',
-          applicationCategory: 'DeveloperApplication',
-          operatingSystem: 'Web Browser, Node.js',
-          url: SITE_ORIGIN,
-          license: 'https://opensource.org/licenses/MIT',
-          description: meta.description,
-        })}</script>`
-      : '';
+  let jsonLd = '';
+  if (route === '/') {
+    jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'DataVerity',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Web Browser, Node.js',
+      url: SITE_ORIGIN,
+      license: 'https://opensource.org/licenses/MIT',
+      description: meta.description,
+    })}</script>`;
+  } else if (route === '/about') {
+    jsonLd = `\n    <script id="dataverity-jsonld" type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'AboutPage',
+      name: meta.title,
+      url: canonical,
+      description: meta.description,
+      mainEntity: {
+        '@type': 'Person',
+        name: 'Datta Sable',
+        jobTitle: 'Independent BI & Automation Consultant',
+        url: 'https://dattasable.com/',
+        sameAs: [
+          'https://github.com/sabledattatray',
+          'https://www.linkedin.com/in/dattasable',
+        ],
+      },
+    })}</script>`;
+  }
 
   let html = baseHtml
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)

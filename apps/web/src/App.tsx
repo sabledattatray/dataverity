@@ -1,9 +1,9 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.js';
+import { AboutPage } from './pages/AboutPage.js';
 import { HomePage } from './pages/HomePage.js';
 import {
-  AboutPage,
   ChangelogPage,
   DocsPage,
   FeaturesPage,
