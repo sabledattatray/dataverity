@@ -92,8 +92,8 @@ export function FeaturesPage() {
     },
     {
       icon: ShieldCheck,
-      title: '15 Rule Operators & Scorecard',
-      body: 'Evaluate not-null, not-blank, single/composite unique keys, accepted values, numeric/date ranges, ReDoS-safe regex (re2js), cross-column checks, conditional required, foreign keys, and exact-decimal aggregates with N/A for zero-denominator dimensions.',
+      title: '17 Rule Operators & Scorecard',
+      body: 'Evaluate not-null, not-blank, single/composite unique keys, accepted values, numeric/date ranges, ReDoS-safe regex (re2js), AST cross-column expressions, functional dependencies, conditional required, foreign keys, and exact-decimal aggregates with adaptive precision and N/A for zero-denominator dimensions.',
     },
     {
       icon: Scale,
@@ -271,10 +271,13 @@ export function PrivacyPage() {
           </ul>
         </section>
 
-        <p>
-          See also our <Link to="/security" className="text-[var(--color-primary)] underline">Security Model</Link>{' '}
-          for parser hardening and Content Security Policy details.
-        </p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Note: Self-hosted deployments load static application assets from your hosting origin,
+            and outbound documentation/GitHub links open external destinations when clicked.
+            DataVerity does not claim regulatory certification; review our{' '}
+            <Link to="/security" className="text-[var(--color-primary)] underline">Security Model</Link>{' '}
+            for parser hardening and Content Security Policy details.
+          </p>
       </div>
     </DocShell>
   );

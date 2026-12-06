@@ -45,6 +45,7 @@ export function exportIssuesCsv(
 export function exportReportMarkdown(report: ReportModel): string {
   const p = report.profile;
   const scopePrefix = p.sampling.exactness === 'SAMPLED' ? 'Sample' : 'Full-Dataset';
+  const completenessStr = formatQualityScore(p.completenessPercent ?? null, p.totalNullCells);
   const lines: string[] = [
     `# DataVerity Quality Report — ${report.datasetName}`,
     '',
@@ -55,7 +56,7 @@ export function exportReportMarkdown(report: ReportModel): string {
     `- **Profiling Scope:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
     '',
     '## Executive Summary',
-    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | ${scopePrefix} Null Cells: **${p.totalNullCells}** | ${scopePrefix} Blank Cells: **${p.totalBlankCells ?? 0}** | ${scopePrefix} Invalid Cells: **${p.totalInvalidCells ?? 0}** | ${scopePrefix} Duplicate Groups: **${p.duplicateRowGroups}**`,
+    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | ${scopePrefix} Completeness: **${completenessStr}** | ${scopePrefix} Null Cells: **${p.totalNullCells}** | ${scopePrefix} Blank Cells: **${p.totalBlankCells ?? 0}** | ${scopePrefix} Invalid Cells: **${p.totalInvalidCells ?? 0}** | ${scopePrefix} Duplicate Groups: **${p.duplicateRowGroups}**`,
   ];
 
   if (report.scorecard) {
@@ -129,7 +130,7 @@ export function exportReportHtml(report: ReportModel): string {
 <main>
 <h1>DataVerity Quality Report: ${escapeHtml(report.datasetName)}</h1>
 <p><strong>Report ID:</strong> <code>${escapeHtml(report.id)}</code> | <strong>UTC:</strong> ${escapeHtml(report.createdAt)}</p>
-<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>${scopePrefix} Null Cells:</strong> ${p.totalNullCells} | <strong>${scopePrefix} Blank Cells:</strong> ${p.totalBlankCells ?? 0} | <strong>${scopePrefix} Invalid Cells:</strong> ${p.totalInvalidCells ?? 0}</p>
+<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>${scopePrefix} Completeness:</strong> ${formatQualityScore(p.completenessPercent ?? null, p.totalNullCells)} | <strong>${scopePrefix} Null Cells:</strong> ${p.totalNullCells} | <strong>${scopePrefix} Blank Cells:</strong> ${p.totalBlankCells ?? 0} | <strong>${scopePrefix} Invalid Cells:</strong> ${p.totalInvalidCells ?? 0}</p>
 ${
   report.scorecard
     ? `<h2>Quality Dimensions</h2><p><strong>Composite Score:</strong> ${formatQualityScore(report.scorecard.compositeScore, getTotalFailedEvaluations(report.scorecard))}</p><table><thead><tr><th>Dimension</th><th>Score</th><th>Passed / Evaluated</th><th>Failed</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`

@@ -334,7 +334,7 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
   const requestedSampleLimit = input.sampleLimit ?? null;
   const totalCells = rowCount * input.schema.length;
   const completenessPercent =
-    totalCells > 0 ? Number((((totalCells - totalNullCells) / totalCells) * 100).toFixed(2)) : null;
+    totalCells > 0 ? ((totalCells - totalNullCells) / totalCells) * 100 : null;
 
   const warnings: string[] = [];
   if (rowCount === 0) {

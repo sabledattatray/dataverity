@@ -18,7 +18,7 @@ import {
   type SchemaBaseline,
   type SchemaDiffResult,
 } from '@dataverity/contracts';
-import { serializeRowsToCsv } from '@dataverity/engine';
+import { formatQualityScore, serializeRowsToCsv } from '@dataverity/engine';
 import { RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
 import {
   EMPTY_CUSTOM_PACK,
@@ -870,11 +870,10 @@ export function WorkspacePage() {
                   />
                   <MetricCard
                     label={`${scopePrefix} Completeness`}
-                    value={
-                      profile.completenessPercent !== null && profile.completenessPercent !== undefined
-                        ? `${profile.completenessPercent}%`
-                        : 'N/A'
-                    }
+                    value={formatQualityScore(
+                      profile.completenessPercent ?? null,
+                      profile.totalNullCells,
+                    )}
                     sublabel={`${profile.columnCount} columns · ${scopeSub}`}
                   />
                   <MetricCard

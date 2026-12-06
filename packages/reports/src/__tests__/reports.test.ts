@@ -111,4 +111,62 @@ describe('@dataverity/reports', () => {
     expect(md).toContain('0.1.0-alpha.3');
     expect(md).toContain(parsed.fingerprint);
   });
+
+  it('preserves raw completeness precision in JSON and formats 99.997% consistently in MD, HTML, and PDF', async () => {
+    const parsed = await parseCsvText(RETAIL_ORDERS_CSV);
+    const baseProfile = profileDataset({
+      datasetId: 'completeness-precision-test',
+      schema: parsed.schema,
+      rows: parsed.rows,
+      acceptedCount: parsed.acceptedCount,
+      rejectedCount: parsed.rejectedCount,
+    });
+    const rawCompleteness = ((3_000_000 - 100) / 3_000_000) * 100;
+    const profile3M = {
+      ...baseProfile,
+      rowCount: 250_000,
+      acceptedCount: 250_000,
+      columnCount: 12,
+      totalNullCells: 100,
+      completenessPercent: rawCompleteness,
+    };
+    const runSnapshot = executeRulePack({
+      runId: 'run-rpt-precision',
+      datasetId: 'completeness-precision-test',
+      datasetFingerprint: parsed.fingerprint,
+      schema: parsed.schema,
+      rows: parsed.rows,
+      rulePack: SALES_STARTER_RULE_PACK,
+    });
+    const scorecard = computeQualityScorecard({ profile: profile3M, run: runSnapshot });
+
+    const report: ReportModel = {
+      id: 'rpt-precision-003',
+      reportVersion: '1.0.0',
+      createdAt: '2026-12-06T12:00:00.000Z',
+      appVersion: '0.1.0-alpha.4',
+      engineVersion: '0.1.0',
+      datasetName: '02_corrupted_loans_250k.csv',
+      datasetFingerprint: parsed.fingerprint,
+      profile: profile3M,
+      runSnapshot,
+      scorecard,
+      redactionConfig: { maskSampleValues: true },
+      limitationsNote: 'Browser-local evaluation.',
+    };
+
+    const jsonObj = JSON.parse(exportReportJson(report)) as ReportModel;
+    expect(jsonObj.profile.completenessPercent).toBeCloseTo(99.99666666666667, 10);
+
+    const md = exportReportMarkdown(report);
+    expect(md).toContain('99.997%');
+
+    const html = exportReportHtml(report);
+    expect(html).toContain('99.997%');
+
+    const pdfBytes = await generateExecutivePdf(report);
+    expect(new TextDecoder().decode(pdfBytes.slice(0, 5))).toBe('%PDF-');
+    const loaded = await PDFDocument.load(pdfBytes);
+    expect(loaded.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
 });

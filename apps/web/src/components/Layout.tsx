@@ -373,6 +373,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 text-sm">
               {[
                 { to: '/features', label: 'Features' },
+                { to: '/compare', label: 'Compare' },
                 { to: '/docs', label: 'Docs' },
                 { to: '/blog', label: 'Blog' },
                 { to: '/privacy', label: 'Privacy' },
@@ -454,6 +455,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           >
             <Link to="/features" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Features
+            </Link>
+            <Link to="/compare" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Compare
             </Link>
             <Link to="/tools" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Tools

@@ -184,4 +184,14 @@ describe('Quality Scoring Engine', () => {
     expect(scorecard.failedSeverityCounts.critical).toBe(3);
     expect(scorecard.releaseBlocked).toBe(true);
   });
+
+  it('computes adaptive profiling completeness precision (100 nulls / 3,000,000 cells -> 99.997%)', () => {
+    const totalCells = 3_000_000;
+    const nullCells = 100;
+    const rawCompleteness = ((totalCells - nullCells) / totalCells) * 100;
+    expect(rawCompleteness).toBeCloseTo(99.99666666666667, 10);
+    expect(formatQualityScore(rawCompleteness, nullCells)).toBe('99.997%');
+    expect(formatQualityScore(100, 0)).toBe('100%');
+    expect(formatQualityScore(null, 0)).toBe('N/A');
+  });
 });

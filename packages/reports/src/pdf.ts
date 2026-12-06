@@ -193,33 +193,119 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
 
   // 1. Executive Assessment
   drawSectionHeader('Executive Assessment');
-  const completeness =
-    p.completenessPercent !== undefined && p.completenessPercent !== null
-      ? `${p.completenessPercent}%`
-      : 'N/A';
-  drawWrapped(
-    `Profiled ${p.rowCount.toLocaleString()} of ${p.acceptedCount.toLocaleString()} accepted rows (${((p.coverageRatio ?? 1) * 100).toFixed(2)}% coverage, ${p.sampling.exactness}) across ${p.columnCount} columns in ${p.durationMs} ms.`,
-    { font: fontBold }
-  );
-  drawWrapped(
-    `${scopePrefix} Completeness: ${completeness}  |  ${scopePrefix} Null Cells: ${p.totalNullCells.toLocaleString()}  |  ${scopePrefix} Blank Cells: ${(p.totalBlankCells ?? 0).toLocaleString()}  |  ${scopePrefix} Invalid Cells: ${(p.totalInvalidCells ?? 0).toLocaleString()}  |  ${scopePrefix} Duplicate Groups: ${p.duplicateRowGroups}`
-  );
-  if (report.scorecard) {
-    const sc = report.scorecard;
-    const totalFailed = getTotalFailedEvaluations(sc);
-    const formattedComposite =
-      sc.compositeScore !== null
-        ? formatQualityScore(sc.compositeScore, totalFailed)
-        : 'Not Assessed';
-    drawWrapped(
-      `Quality Score: ${formattedComposite} (${sc.assessedDimensions}/${sc.totalDimensions} dimensions, ${totalFailed.toLocaleString()} failed evals)  |  Release Blocked: ${sc.releaseBlocked ? 'YES (Critical Failure)' : 'NO'}`,
-      { color: sc.releaseBlocked ? C_DANGER : C_SUCCESS, font: fontBold }
-    );
-  } else {
-    drawWrapped('Business Rule Validation & Quality Score: Not Assessed (no rule pack executed).', {
-      color: C_WARNING,
-      font: fontBold,
+  const completeness = formatQualityScore(p.completenessPercent ?? null, p.totalNullCells);
+  const sc = report.scorecard;
+  const rs = report.runSnapshot;
+  const totalFailed = sc ? getTotalFailedEvaluations(sc) : 0;
+  const compositeStr =
+    sc && sc.compositeScore !== null
+      ? formatQualityScore(sc.compositeScore, totalFailed)
+      : 'Not Assessed';
+  const gateLabel = sc
+    ? sc.releaseBlocked
+      ? 'RELEASE BLOCKED'
+      : sc.failedSeverityCounts.error > 0 || rs?.status === 'FAIL'
+        ? 'FAIL'
+        : 'PASS'
+    : 'NOT ASSESSED';
+  const gateColor =
+    gateLabel === 'RELEASE BLOCKED' || gateLabel === 'FAIL'
+      ? C_DANGER
+      : gateLabel === 'PASS'
+        ? C_SUCCESS
+        : C_WARNING;
+
+  // 4 Executive KPI Cards
+  ensureSpace(56);
+  const cardGap = 8;
+  const cardW = (contentW - cardGap * 3) / 4;
+  const cardH = 44;
+  const kpiCards = [
+    {
+      label: 'Rows Profiled',
+      val: `${p.rowCount.toLocaleString()} / ${p.acceptedCount.toLocaleString()}`,
+      sub: `${p.sampling.exactness} (${((p.coverageRatio ?? 1) * 100).toFixed(1)}%)`,
+      color: C_NAVY,
+    },
+    {
+      label: `${scopePrefix} Completeness`,
+      val: completeness,
+      sub: `${p.totalNullCells.toLocaleString()} null cells`,
+      color: p.totalNullCells > 0 ? C_WARNING : C_SUCCESS,
+    },
+    {
+      label: 'Composite Score',
+      val: compositeStr,
+      sub: sc ? `${sc.assessedDimensions}/${sc.totalDimensions} dims assessed` : 'No rules run',
+      color: C_BLUE,
+    },
+    {
+      label: 'Release Gate',
+      val: gateLabel,
+      sub: sc
+        ? `${sc.failedSeverityCounts.critical} crit / ${sc.failedSeverityCounts.error} err`
+        : 'Profiling only',
+      color: gateColor,
+    },
+  ];
+  kpiCards.forEach((card, idx) => {
+    const cx = marginX + idx * (cardW + cardGap);
+    page.drawRectangle({
+      x: cx,
+      y: y - cardH + 10,
+      width: cardW,
+      height: cardH,
+      color: C_ICE,
+      borderColor: idx === 3 ? gateColor : C_BORDER,
+      borderWidth: idx === 3 ? 1.2 : 0.75,
     });
+    page.drawText(toPdfSafeText(card.label), {
+      x: cx + 7,
+      y: y - 2,
+      size: 7,
+      font: fontBold,
+      color: C_SECONDARY,
+    });
+    page.drawText(toPdfSafeText(card.val), {
+      x: cx + 7,
+      y: y - 16,
+      size: 10.5,
+      font: fontBold,
+      color: card.color,
+    });
+    page.drawText(toPdfSafeText(card.sub), {
+      x: cx + 7,
+      y: y - 28,
+      size: 7,
+      font: fontMono,
+      color: C_SECONDARY,
+    });
+  });
+  y -= cardH + 6;
+
+  // Performance & Duplicate Distinction summary
+  const profThroughput = p.effectiveRowsPerSec ? `${p.effectiveRowsPerSec.toLocaleString()} rows/s` : 'N/A';
+  drawWrapped(
+    `Profiling Performance: ${p.durationMs} ms (${profThroughput}) across ${p.columnCount} columns  |  ${scopePrefix} Blank Cells: ${(p.totalBlankCells ?? 0).toLocaleString()}  |  ${scopePrefix} Invalid Cells: ${(p.totalInvalidCells ?? 0).toLocaleString()}`,
+    { size: 8.5 }
+  );
+  const uniqueKeyRules = rs?.results.filter((r) => r.operator === 'unique_key') ?? [];
+  const uniqueKeyStatus =
+    uniqueKeyRules.length === 0
+      ? 'Not Assessed'
+      : `${uniqueKeyRules.filter((r) => r.status === 'FAIL').length} failed / ${uniqueKeyRules.length} evaluated`;
+  drawWrapped(
+    `Duplicate Accounting: Full-Row Duplicate Groups = ${p.duplicateRowGroups} (${p.excessDuplicateRows ?? 0} excess rows)  |  Duplicate Business Key Rules = ${uniqueKeyStatus}`,
+    { size: 8.5 }
+  );
+  if (rs) {
+    const valSecs = Math.max(0.001, rs.durationMs / 1000);
+    const valThroughput = Math.round(rs.sampling.sampleSize / valSecs);
+    const totalEvals = rs.results.reduce((acc, r) => acc + r.evaluatedCount, 0);
+    drawWrapped(
+      `Validation Performance: ${rs.durationMs} ms (${valThroughput.toLocaleString()} rows/s, ${totalEvals.toLocaleString()} rule-row evaluations)  |  Status: ${gateLabel}`,
+      { size: 8.5, font: fontBold, color: gateColor }
+    );
   }
 
   // 2. Dataset Identity & Processing Scope
@@ -285,29 +371,87 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   // 4. Business Rule Validation & Quality Score
   drawSectionHeader('Business Rule Validation & Quality Score');
   if (report.scorecard) {
+    // Data Quality Dimension Visualization (Horizontal Bar Chart)
+    ensureSpace(16 + report.scorecard.dimensions.length * 14);
+    page.drawText('Data Quality Dimension Scores', {
+      x: marginX,
+      y,
+      size: 8.5,
+      font: fontBold,
+      color: C_NAVY,
+    });
+    y -= 14;
+    const barX = marginX + 95;
+    const barMaxW = 190;
+    for (const d of report.scorecard.dimensions) {
+      ensureSpace(14);
+      const failed = getDimensionFailedCount(d);
+      const label = d.dimension.charAt(0).toUpperCase() + d.dimension.slice(1);
+      page.drawText(toPdfSafeText(label), {
+        x: marginX + 4,
+        y,
+        size: 8,
+        font: fontRegular,
+        color: C_NAVY,
+      });
+      page.drawRectangle({
+        x: barX,
+        y: y - 2,
+        width: barMaxW,
+        height: 8,
+        color: C_ICE,
+        borderColor: C_BORDER,
+        borderWidth: 0.5,
+      });
+      if (d.assessed && d.score !== null) {
+        const fillW = Math.max(2, (Math.min(100, Math.max(0, d.score)) / 100) * barMaxW);
+        page.drawRectangle({
+          x: barX,
+          y: y - 2,
+          width: fillW,
+          height: 8,
+          color: failed > 0 ? C_CYAN : C_BLUE,
+        });
+        page.drawText(
+          `${formatQualityScore(d.score, failed)} (${failed.toLocaleString()} failed)`,
+          { x: barX + barMaxW + 8, y, size: 7.5, font: fontMono, color: C_NAVY },
+        );
+      } else {
+        page.drawText('N/A (Not Assessed)', {
+          x: barX + barMaxW + 8,
+          y,
+          size: 7.5,
+          font: fontRegular,
+          color: C_SECONDARY,
+        });
+      }
+      y -= 13;
+    }
+    y -= 6;
+
     const drawDimHeader = () => {
       page.drawRectangle({ x: marginX, y: y - 4, width: contentW, height: 16, color: C_ICE });
       page.drawText('Dimension', { x: marginX + 4, y, size: 8, font: fontBold, color: C_NAVY });
       page.drawText('Score', { x: marginX + 115, y, size: 8, font: fontBold, color: C_NAVY });
-      page.drawText('Num / Denom', { x: marginX + 175, y, size: 8, font: fontBold, color: C_NAVY });
-      page.drawText('Notes', { x: marginX + 275, y, size: 8, font: fontBold, color: C_NAVY });
+      page.drawText('Passed / Evaluated (Failed)', { x: marginX + 175, y, size: 8, font: fontBold, color: C_NAVY });
+      page.drawText('Notes', { x: marginX + 305, y, size: 8, font: fontBold, color: C_NAVY });
       y -= 18;
     };
     ensureSpace(22);
     drawDimHeader();
     for (const d of report.scorecard.dimensions) {
       const failed = getDimensionFailedCount(d);
-      const noteLines = wrapText(d.exclusionNotes, fontRegular, 7.5, contentW - 280);
+      const noteLines = wrapText(d.exclusionNotes, fontRegular, 7.5, contentW - 310);
       const rowH = Math.max(1, noteLines.length) * 10 + 4;
       ensureSpace(rowH, drawDimHeader);
       page.drawText(toPdfSafeText(d.dimension), { x: marginX + 4, y, size: 8, font: fontRegular, color: C_NAVY });
       page.drawText(formatQualityScore(d.score, failed), { x: marginX + 115, y, size: 8, font: fontMono, color: C_NAVY });
       page.drawText(
-        d.assessed ? `${d.numerator}/${d.denominator} (${failed} failed)` : `${d.numerator}/${d.denominator}`,
+        d.assessed ? `${d.numerator}/${d.denominator} (${failed})` : `${d.numerator}/${d.denominator}`,
         { x: marginX + 175, y, size: 7.5, font: fontMono, color: C_NAVY },
       );
       noteLines.forEach((ln, li) => {
-        page.drawText(ln, { x: marginX + 275, y: y - li * 10, size: 7.5, font: fontRegular, color: C_SECONDARY });
+        page.drawText(ln, { x: marginX + 305, y: y - li * 10, size: 7.5, font: fontRegular, color: C_SECONDARY });
       });
       y -= rowH;
     }
@@ -316,14 +460,69 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   }
 
   if (report.runSnapshot) {
-    const rs = report.runSnapshot;
     const mask = report.redactionConfig.maskSampleValues;
     y -= 4;
     drawWrapped(
-      `Validation Scope: ${rs.sampling.exactness} (${rs.sampling.sampleSize.toLocaleString()}/${rs.sampling.totalRows.toLocaleString()} rows)  |  Status: ${rs.status}  |  Distinct Affected Rows: ${rs.distinctAffectedRows ?? 0}  |  Total Violation Events: ${rs.totalViolationEvents ?? 0}  |  Redaction: ${mask ? 'MASKED' : 'RAW'}`,
+      `Validation Scope: ${rs!.sampling.exactness} (${rs!.sampling.sampleSize.toLocaleString()}/${rs!.sampling.totalRows.toLocaleString()} rows)  |  Status: ${rs!.status}  |  Distinct Affected Rows: ${rs!.distinctAffectedRows ?? 0}  |  Total Violation Events: ${rs!.totalViolationEvents ?? 0}  |  Redaction: ${mask ? 'MASKED' : 'RAW'}`,
       { size: 8, font: fontMono, color: C_NAVY }
     );
-    for (const r of rs.results) {
+
+    // Violation Distribution Bar Chart by Severity
+    const sevOrder: Array<{ key: 'critical' | 'error' | 'warning' | 'info'; label: string; color: ReturnType<typeof rgb> }> = [
+      { key: 'critical', label: 'Critical', color: C_DANGER },
+      { key: 'error', label: 'Error', color: C_WARNING },
+      { key: 'warning', label: 'Warning', color: C_CYAN },
+      { key: 'info', label: 'Info', color: C_BLUE },
+    ];
+    const sevFailures = sevOrder.map((s) => ({
+      ...s,
+      count: rs!.results
+        .filter((r) => r.severity === s.key && (r.status === 'FAIL' || r.status === 'ERROR'))
+        .reduce((acc, r) => acc + r.failedCount, 0),
+    }));
+    const maxSev = Math.max(1, ...sevFailures.map((s) => s.count));
+    ensureSpace(70);
+    page.drawText('Violation Distribution (Failed Evaluations by Severity)', {
+      x: marginX,
+      y,
+      size: 8.5,
+      font: fontBold,
+      color: C_NAVY,
+    });
+    y -= 13;
+    for (const s of sevFailures) {
+      ensureSpace(13);
+      page.drawText(s.label, { x: marginX + 4, y, size: 7.5, font: fontRegular, color: C_NAVY });
+      page.drawRectangle({
+        x: marginX + 65,
+        y: y - 2,
+        width: 180,
+        height: 7,
+        color: C_ICE,
+        borderColor: C_BORDER,
+        borderWidth: 0.5,
+      });
+      if (s.count > 0) {
+        page.drawRectangle({
+          x: marginX + 65,
+          y: y - 2,
+          width: Math.max(3, (s.count / maxSev) * 180),
+          height: 7,
+          color: s.color,
+        });
+      }
+      page.drawText(`${s.count.toLocaleString()} failed`, {
+        x: marginX + 253,
+        y,
+        size: 7.5,
+        font: fontMono,
+        color: s.count > 0 ? s.color : C_SECONDARY,
+      });
+      y -= 12;
+    }
+    y -= 4;
+
+    for (const r of rs!.results) {
       drawWrapped(
         `[${r.status}] (${r.severity}) ${r.ruleName} - Passed ${r.passedCount}/${r.evaluatedCount}, Failed ${r.failedCount} | ${r.reason}`,
         { size: 8, color: r.status === 'FAIL' ? C_DANGER : C_NAVY }
@@ -343,7 +542,44 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     drawWrapped('Reconciliation: Not Assessed in this session.', { color: C_SECONDARY });
   }
 
-  // 6. Technical Methodology, Limitations & Reproducibility Appendix
+  // 6. Actionable Remediation Recommendations
+  drawSectionHeader('Actionable Remediation Recommendations');
+  const recommendations: string[] = [];
+  if (rs) {
+    for (const r of rs.results) {
+      if (r.status !== 'FAIL' && r.status !== 'ERROR') continue;
+      recommendations.push(
+        `[${r.severity.toUpperCase()}] ${r.ruleName} (${r.operator}): Remediate ${r.failedCount.toLocaleString()} failing evaluation(s) — ${r.reason}.`
+      );
+    }
+  }
+  if (p.totalNullCells > 0) {
+    recommendations.push(
+      `Null Completeness: Inspect ${p.totalNullCells.toLocaleString()} null cell(s) across profiled columns (${completeness} completeness).`
+    );
+  }
+  if ((p.totalInvalidCells ?? 0) > 0) {
+    recommendations.push(
+      `Type Integrity: Resolve ${(p.totalInvalidCells ?? 0).toLocaleString()} invalid type conversion(s) before downstream ingestion.`
+    );
+  }
+  if (p.duplicateRowGroups > 0) {
+    recommendations.push(
+      `Row Deduplication: Review ${p.duplicateRowGroups.toLocaleString()} full-row duplicate group(s) (${p.excessDuplicateRows ?? 0} excess rows).`
+    );
+  }
+  if (recommendations.length === 0) {
+    drawWrapped('No remediation actions required for evaluated rules and profiled metrics.', {
+      color: C_SUCCESS,
+      font: fontBold,
+    });
+  } else {
+    for (const recLine of recommendations.slice(0, 12)) {
+      drawWrapped(`• ${recLine}`, { size: 8.5, color: C_NAVY });
+    }
+  }
+
+  // 7. Technical Methodology, Limitations & Reproducibility Appendix
   drawSectionHeader('Methodology, Limitations & Reproducibility Appendix');
   drawWrapped(`Sampling Methodology: ${p.sampling.method} (${p.sampling.estimator}) - ${p.sampling.limitations}`, {
     size: 8.5,

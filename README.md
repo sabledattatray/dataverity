@@ -2,18 +2,24 @@
 
 **Trust your data. Trust your decisions.**
 
+**DataVerity — The Open-Source, Privacy-First Data Quality & Reliability Engineering Workbench**
+
+Profile, validate, reconcile, and verify datasets directly in your browser—without complex infrastructure or uploading raw datasets for remote processing.
+
+No installation. No subscription. Browser-local data processing.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Version: 0.1.0-alpha.4](https://img.shields.io/badge/Version-0.1.0--alpha.4-slate.svg)](./package.json)
 [![Node >= 22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](./package.json)
 
-**DataVerity** is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Schema-Contract Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export audit-ready evidence reports directly in your browser or via CLI—without uploading data or creating an account.
-
-- **Website:** [https://dataverity.dattasable.com/](https://dataverity.dattasable.com/)
+- **Live Workbench:** [https://dataverity.dattasable.com/](https://dataverity.dattasable.com/)
+- **Comparison Guide:** [https://dataverity.dattasable.com/compare](https://dataverity.dattasable.com/compare)
+- **Documentation:** [https://dataverity.dattasable.com/docs](https://dataverity.dattasable.com/docs)
 - **Repository:** [https://github.com/sabledattatray/dataverity](https://github.com/sabledattatray/dataverity)
 
 ---
 
-## Screenshots (Real Application Captures)
+## Product Screenshot
 
 | Landing & Privacy Overview | Local Workbench — Profile Summary | Rules & Transparent Quality Scorecard |
 |---|---|---|
@@ -21,28 +27,143 @@
 
 ---
 
-## Verified Feature Matrix
+## Why DataVerity?
+
+DataVerity is designed for **data analysts, Power BI developers, MIS professionals, data engineers, finance teams, and BI consultants** who need practical data quality verification without provisioning cloud infrastructure.
+
+1. **Privacy-First Data Validation:** Validate datasets using browser-local processing without uploading raw records to a remote processing service. Imported rows remain in tab memory by default; OPFS project persistence is strictly opt-in. See [Privacy Architecture](https://dataverity.dattasable.com/privacy) and [Security Model](./SECURITY.md).
+2. **Zero Installation:** Start using the browser workbench immediately without installing Python, Docker, Spark, database servers, or cloud pipelines.
+3. **Free and Open Source (MIT):** Inspect the source code, contribute improvements, or self-host static builds and CLI checks subject to the MIT License (self-hosting or CI runners still entail normal infrastructure costs).
+4. **High-Performance Browser Processing:** Dataset parsing, Welford profiling, rule evaluation, and reconciliation run off the main UI thread in browser Web Workers.
+5. **Unified Data Quality Workbench:** Combines ingestion, schema inference, profiling, 17 validation rule operators, reusable JSON rule packs, quality scorecards, exact-decimal financial reconciliation, schema contracts & drift detection, data exploration, and PDF/JSON/CSV/HTML/Markdown exports.
+6. **Business-Critical Quality Gates:** High composite scores do not automatically indicate release readiness. Critical rule failures block dataset release even when the overall quality score remains above 99%.
+
+---
+
+## Core Capabilities
 
 | Capability | Status | Details |
 |---|---|---|
 | **CSV / TSV Ingestion** | Verified Complete | Streaming `papaparse`, BOM stripping, multiline fields, 1-based rejected row refs, leading-zero & `> MAX_SAFE_INTEGER` string preservation |
 | **XLSX Safe Ingestion** | Verified Complete | `fflate` ZIP-bomb header inspection (`>100:1` ratio blocked) + `read-excel-file` cached values only; `.xlsm`/`.xls` rejected |
 | **JSON / NDJSON Ingestion** | Verified Complete | Explicit nested path resolution, depth limit (`32`), prototype-pollution key filtering, line-level NDJSON errors |
-| **Parquet Ingestion** | Verified Complete | PAR1 magic-byte check + zero-network pure-JS hyparquet in Web Worker and CLI (Chromium, Firefox, WebKit E2E verified) |
+| **Parquet Ingestion** | Verified Complete | PAR1 magic-byte check + zero-network pure-JS `hyparquet` in Web Worker and CLI (Chromium, Firefox, WebKit E2E verified) |
 | **Profiling Engine** | Verified Complete | Welford-stable mean/stddev, quantiles (`p25`/`median`/`p75`), histograms, null vs. blank separation, `EXACT` vs. seeded `SAMPLED` |
 | **Virtualized Data Explorer** | Verified Complete | `@tanstack/react-virtual` grid, column visibility (`Escape` to close), search, sort, row inspector, formula-safe CSV export |
-| **15 Rule Operators & Scorecard** | Verified Complete | `re2js` linear-time regex, `decimal.js` aggregates, composite keys, `N/A` zero-denominator scoring, critical `releaseBlocked` |
-| **Exact-Decimal Reconciliation** | Verified Complete | Duplicate/null key pre-checks, 1:1 ambiguity blocking (`aggregate_sum`/`first_occurrence`), absolute/relative tolerances, count conservation |
-| **Schema Contracts & Drift** | Verified Complete | Baseline capture, deterministic diff (`added`/`removed`/`type_changed`/`nullability`/`reordered`/advisory rename), impacted rules |
-| **Evidence Reports** | Verified Complete | Single `ReportModel` → A4 PDF (`pdf-lib`, repeating headers, page numbers, masked samples), JSON, formula-safe CSV, Markdown, HTML |
+| **17 Rule Operators & Scorecard** | Verified Complete | `re2js` linear-time regex, AST expressions, functional dependencies, `decimal.js` aggregates, adaptive precision (`100%` reserved for 0 failures), `N/A` zero-denominator scoring, critical `releaseBlocked` |
+| **Exact-Decimal Reconciliation** | Verified Complete | Duplicate/null key pre-checks, 1:1 ambiguity blocking (`aggregate_sum`/`first_occurrence`), tolerances, count conservation, mismatch CSV export |
+| **Schema Contracts & Drift** | Verified Complete | Baseline capture, JSON baseline import/export, deterministic diff (`added`/`removed`/`type_changed`/`nullability`/`reordered`), impacted rules |
+| **Evidence Reports** | Verified Complete | Single `ReportModel` → A4 PDF (`pdf-lib`, Precision Blue, sequential sections, masked samples), JSON (raw precision), formula-safe CSV, Markdown, HTML |
 | **Local Persistence & Bundles** | Verified Complete | IndexedDB (`dataverity_db`), opt-in OPFS (`dataverity_projects`), SHA-256 integrity-verified `.dataverity.json` manifests |
-| **CLI & Anomaly/Freshness** | Verified Complete | `dataverity` CLI (`profile`, `validate`, `reconcile`, `schema diff`, `report`) with exit codes `0`/`1`/`2`; IQR & MAD outlier detection |
-
-See [docs/FEATURE-MATURITY-MATRIX.md](./docs/FEATURE-MATURITY-MATRIX.md) for full details.
+| **CLI & Anomaly/Freshness** | Verified Complete | `@dataverity/cli` (`profile`, `validate`, `reconcile`, `schema diff`, `report`) with exit codes `0`/`1`/`2`; IQR & MAD outlier detection |
 
 ---
 
-## Architecture
+## Observed Synthetic Validation Evidence (v0.1.0-alpha.4)
+
+### Why a 99.98% Quality Score Can Still Fail
+An aggregate quality score can conceal a small number of serious business-critical defects. DataVerity separates quality scoring from release governance so critical failures cannot be ignored simply because the overall score is high.
+
+### Observed Manual Alpha.4 Synthetic Banking Results
+
+| Metric | Clean Banking Dataset (`01_clean_loans_2000.csv`) | Corrupted Banking Dataset (`02_corrupted_loans_250k.csv`) |
+|---|---|---|
+| **Rows** | 2,000 | 250,000 |
+| **Active rules** | 11 | 11 |
+| **Rule-row evaluations** | 22,000 | 2,750,000 |
+| **Execution time** | 12.4 ms | 1,758 ms |
+| **Passed / Failed rules** | 11 passed / 0 failed | 5 passed / 6 failed (3 critical, 3 error) |
+| **Distinct affected rows / Violation events** | 0 / 0 | 236 / 236 |
+| **Composite score** | 100% | 99.98% |
+| **Dataset / Dimension coverage** | 100% | 100% dataset / 4 of 6 dimensions |
+| **Run status & Release decision** | `PASS` (Allowed) | `FAIL` (**Blocked**) |
+
+*Methodology & limitations:* These are observed manual Alpha.4 synthetic-data test results, not independently certified benchmarks. Execution times vary depending on hardware, browser, dataset characteristics, and validation complexity. Complete defect-detection accuracy is not claimed until compared against the original expected-results manifest, and results should not be extrapolated to unlimited dataset sizes.
+
+---
+
+## Competitive Positioning
+
+**How DataVerity Fits Into the Data Quality Ecosystem** *(last reviewed: 2026-12-06)*
+
+DataVerity complements established data quality and engineering tools. It is not intended to replace every enterprise data observability, governance, or orchestration platform.
+
+| Existing solution | Primary approach | DataVerity's potential advantage | Official docs |
+|---|---|---|---|
+| **Great Expectations** | Programmatic and managed data validation workflows | Visual browser-local validation for ad hoc datasets | [docs.greatexpectations.io](https://docs.greatexpectations.io/) |
+| **Soda Core** | Configuration-driven data quality checks | Lower initial setup requirements for local analysis | [docs.soda.io](https://docs.soda.io/) |
+| **AWS Deequ** | Spark-based data quality validation | No Spark infrastructure required for the browser workbench | [pydeequ.readthedocs.io](https://pydeequ.readthedocs.io/) |
+| **Monte Carlo** | Enterprise data observability | Lightweight local-first ad hoc validation | [docs.montecarlodata.com](https://docs.montecarlodata.com/) |
+| **Microsoft Purview** | Enterprise data governance and discovery | Standalone dataset-level quality verification | [learn.microsoft.com/purview](https://learn.microsoft.com/en-us/purview/) |
+| **OpenRefine** | Interactive data cleaning and transformation | Dedicated business rule validation and quality gates | [openrefine.org/docs](https://openrefine.org/docs) |
+| **Excel / Power Query** | Spreadsheet analysis and transformation | Reusable validation packs and dedicated quality scoring | [learn.microsoft.com/power-query](https://learn.microsoft.com/en-us/power-query/) |
+| **Python / Pandas** | Programmatic data analysis and validation | Visual configuration without custom scripts for supported rules | [pandas.pydata.org/docs](https://pandas.pydata.org/docs/) |
+
+See the full [DataVerity vs Traditional Data Quality Tools](https://dataverity.dattasable.com/compare) guide for architectural tradeoffs and scope boundaries.
+
+---
+
+## Target Users & Practical Use Cases
+
+- **Data Analysts:** Validate unfamiliar CSV and spreadsheet datasets before performing analysis.
+- **Power BI Developers:** Check source data quality, duplicate keys, and stripped leading zeros before creating semantic models and dashboards.
+- **MIS Professionals:** Identify missing identifiers, duplicate records, and inconsistent operational reporting data.
+- **Data Engineers:** Verify schemas, baseline validation contracts, and Parquet/NDJSON staging files.
+- **Finance & Banking Teams:** Evaluate financial balances, loan records, date sequences, and exact-decimal reconciliation results.
+- **Logistics Teams:** Validate shipment records, identifiers, status values, and numeric fields using custom reusable rule packs.
+- **BI Consultants:** Perform repeatable client dataset assessments using portable JSON rule packs and exportable reports.
+
+---
+
+## Getting Started
+
+1. Open [https://dataverity.dattasable.com/workspace](https://dataverity.dattasable.com/workspace) (or load the built-in synthetic demo at `/workspace?demo=retail-orders`).
+2. Drop a local CSV, TSV, XLSX, JSON, NDJSON, or Parquet file.
+3. Confirm inferred column types and run browser-local profiling (`EXACT` or `SAMPLED`).
+4. Configure or import a JSON rule pack, execute full-dataset validation, inspect failures, reconcile against a target file, or export A4 PDF/JSON/CSV/Markdown/HTML reports.
+
+### CLI Usage Examples
+
+```bash
+dataverity profile orders.csv --format json
+dataverity validate orders.csv --rules sales_rules.json --format human
+dataverity reconcile source.csv target.csv --source-key id --target-key id --value-col amount --policy block
+dataverity schema diff baseline.json current.csv
+dataverity report orders.csv --rules sales_rules.json --out report.pdf --type pdf
+```
+
+---
+
+## Supported File Formats
+
+- **CSV / TSV:** Streaming `papaparse`, BOM stripping, multiline fields, leading-zero & large-integer string preservation.
+- **XLSX:** `fflate` ZIP-bomb protection (`>100:1` ratio blocked) + `read-excel-file` cached cell values only (`.xlsm`/`.xlsb`/`.xls` rejected).
+- **JSON / NDJSON:** Explicit nested path extraction, depth cap (`32`), prototype-pollution guard, line-level NDJSON error tracking.
+- **Parquet:** `PAR1` magic-byte check + pure-JS `hyparquet` (`UNCOMPRESSED` and `SNAPPY` codecs).
+
+---
+
+## Validation Engine Capabilities
+
+- **17 Deterministic Operators:** `not_null`, `not_blank`, `unique_key`, `accepted_values`, `numeric_range`, `date_range`, `regex` (`re2js`), `type_check`, `length_range`, `cross_column_comparison`, `cross_column_expression` (AST + `decimal.js`), `functional_dependency`, `conditional_required`, `row_count_bounds`, `duplicate_rows`, `foreign_key`, `aggregate_reconciliation`.
+- **Transparent Quality Scoring:** Reserves `100%` exclusively for zero failed evaluations with adaptive decimal precision, reports `N/A` for unassessed dimensions, preserves raw numeric precision in JSON exports, and blocks release on critical failures.
+
+---
+
+## Privacy & Security Architecture
+
+- **Browser-Local Raw Data Processing:** File parsing, Web Worker profiling, rule evaluation, reconciliation, and client-side PDF generation run in browser memory.
+- **Temporary In-Memory Session State:** Imported rows and custom rules stay in session memory and clear on tab reload or close.
+- **Optional Local Persistence:** Project metadata uses IndexedDB (`dataverity_db`); raw file persistence in OPFS (`dataverity_projects`) is strictly opt-in and user-deletable.
+- **Application Asset Requests & External Links:** Static JS/CSS/WASM assets load from the hosting origin under strict CSP (`connect-src 'self'`, `object-src 'none'`); outbound documentation/GitHub links open external URLs only when clicked.
+- **Exported Reports & Bundles:** PDFs and issue CSVs mask sample values by default; CSV exports neutralize formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`).
+- **Self-Hosting Considerations:** Self-hosting requires standard static web hosting and appropriate HTTP security headers (`_headers` / `.htaccess` included).
+
+*Note: DataVerity provides documented engineering controls and transparent metrics; it does not claim absolute security or regulatory certification.*
+
+---
+
+## Technical Architecture
 
 ```mermaid
 flowchart LR
@@ -59,38 +180,20 @@ flowchart LR
 
 ---
 
-## Privacy & Security Model
-
-- **Local-First Processing (No Server Uploads):** File parsing, profiling, validation, and reconciliation run locally in browser Web Workers, and PDF generation (`pdf-lib`) runs client-side in your browser. Automated Playwright tests assert zero external network requests during local workspace analysis.
-- **Self-Hosted Analytical Assets:** All parsers (`hyparquet`, `papaparse`, `fflate`, `read-excel-file`) and Web Workers are bundled locally—no third-party CDN or extension calls.
-- **Ephemeral Raw Data by Default:** Imported rows stay in session memory and clear on reload unless you explicitly opt into local OPFS storage. Project deletion purges IndexedDB, OPFS, and active worker state.
-- **Hardened Parsing & Exports:** Rejects `.xlsm`/`.xls`, inspects ZIP headers before XLSX decompression, evaluates regex via `re2js` (ReDoS-safe), neutralizes CSV formula-injection triggers (`=`, `+`, `-`, `@`, `\t`, `\r`, `\n`) by default, and enforces strict CSP (`connect-src 'self'`, `object-src 'none'`).
-
-*Note: DataVerity provides engineering controls and transparent metrics; it does not claim regulatory or security certification.*
-
----
-
-## Technology Stack
-
-- **Frontend:** React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, React Router, `@tanstack/react-virtual`
-- **Analytical Core:** `hyparquet`, `papaparse`, `fflate`, `read-excel-file`, `re2js`, `decimal.js`, `zod`
-- **Reporting:** `pdf-lib`
-- **Testing & Quality:** Vitest, Playwright, `@axe-core/playwright`, CycloneDX SBOM (`scripts/generate-sbom.mjs`)
-
----
-
-## Installation & Quick Start
+## Local Development & Self-Hosting
 
 **Prerequisites:** Node.js `>= 22`, pnpm `>= 10`.
 
 ```bash
-# Install workspace dependencies
 pnpm install --frozen-lockfile
-
-# Start the local Web Workbench (http://127.0.0.1:5173)
 pnpm --filter @dataverity/web dev
+```
 
-# Run all verification gates
+---
+
+## Testing & Verification
+
+```bash
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -100,48 +203,37 @@ pnpm --filter @dataverity/web test:e2e
 pnpm audit --prod --audit-level=high
 ```
 
-### CLI Usage Examples
+---
 
-```bash
-dataverity profile orders.csv --format json
-dataverity validate orders.csv --rules sales_rules.json --format human
-dataverity reconcile source.csv target.csv --source-key id --target-key id --value-col amount --policy block
-dataverity schema diff baseline.json current.csv
-dataverity report orders.csv --rules sales_rules.json --out report.pdf --type pdf
-```
+## Known Limitations & Alpha Status
+
+DataVerity (`v0.1.0-alpha.4`) is an **alpha prerelease**:
+- Browser memory is bounded (`150 MB` CSV/NDJSON/Parquet, `50 MB` compressed / `250 MB` uncompressed XLSX, `32` JSON depth).
+- Parquet supports `UNCOMPRESSED` and `SNAPPY` codecs only; XLSX reads cached values only.
+- Manual screen-reader UAT (NVDA, VoiceOver, Narrator) and full expected-results manifest verification for private banking QA fixtures remain pending before `v1.0.0`.
+- See [docs/KNOWN-LIMITATIONS.md](./docs/KNOWN-LIMITATIONS.md) for full details.
 
 ---
 
-## Verified Performance Benchmarks
+## Roadmap
 
-Measured locally in Vitest (`packages/engine/src/__tests__/benchmark.test.ts`, Node.js `v24.15.0`, 3-column synthetic dataset):
-
-| Dataset Size | Mode | Measured Duration |
-|---|---|---|
-| `10,000` rows × 3 cols | `EXACT` | `38.4 ms` |
-| `100,000` rows × 3 cols | `EXACT` | `142.9 ms` |
-| `1,000,000` rows × 3 cols | `SAMPLED` (`100,000` reservoir) | `549.0 ms` |
+See [docs/roadmap.md](./docs/roadmap.md) and [https://dataverity.dattasable.com/roadmap](https://dataverity.dattasable.com/roadmap) for planned P1/P2 capabilities (`DT-FIX-01` transformation recipes, `DT-DB-01` local read-only DB agent, `DT-MON-01`, `DT-FAB-01`, `DT-MCP-01`).
 
 ---
 
-## Known Limitations & Roadmap
+## Contribution Guidelines
 
-- Browser memory is bounded; resource limits (`150 MB` CSV/NDJSON/Parquet, `50 MB` compressed / `250 MB` uncompressed XLSX, `32` JSON depth) return `RESOURCE_LIMIT` rather than crashing the tab.
-- Parquet supports `UNCOMPRESSED` and `SNAPPY` codecs natively via pure-JS `hyparquet` (`GZIP`/`ZSTD`/`BROTLI`/`LZ4` are not bundled in `v0.1.0-alpha.1`).
-- Manual NVDA/VoiceOver/Narrator screen-reader walkthroughs and 200% zoom human UAT remain pending before `v1.0.0`.
-- See [docs/KNOWN-LIMITATIONS.md](./docs/KNOWN-LIMITATIONS.md) and [docs/roadmap.md](./docs/roadmap.md) for P1/P2 planned work (`DT-FIX-01` transformation recipes, `DT-DB-01` local read-only DB agent, `DT-MON-01`, `DT-FAB-01`, `DT-MCP-01`).
+Read [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md) before opening issues or pull requests.
 
 ---
 
-## Audits & Governance
+## License
 
-- **Technical Audits:** [Repository](./docs/audits/REPOSITORY-AUDIT.md) | [Architecture](./docs/audits/ARCHITECTURE-AUDIT.md) | [Security](./docs/audits/SECURITY-AUDIT.md) | [Performance](./docs/audits/PERFORMANCE-AUDIT.md) | [Accessibility](./docs/audits/ACCESSIBILITY-AUDIT.md) | [Production Readiness](./docs/audits/PRODUCTION-READINESS.md)
-- **Contributing & Security Reporting:** See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md).
-- **Master Specification:** [DataVerity-Master-PRD.md](./DataVerity-Master-PRD.md)
-
----
-
-## Author & License
-
-Created by **Datta Sable** as an independent open-source project (not affiliated with or endorsed by Microsoft or any third-party vendor).  
 Licensed under the **MIT License** — see [LICENSE](./LICENSE).
+
+---
+
+## Author & Maintainer
+
+Created and maintained by **Datta Sable** as an independent open-source project (not affiliated with or endorsed by Microsoft or any third-party vendor).  
+Website: [https://dattasable.com/](https://dattasable.com/)

@@ -4,17 +4,26 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronRight,
+  Cpu,
   Database,
   ExternalLink,
   FileCheck2,
   FileText,
   GitCompare,
+  Layers,
   Lock,
   Scale,
+  ShieldAlert,
   ShieldCheck,
   Terminal,
+  Zap,
 } from 'lucide-react';
 import rootPkg from '../../../../package.json';
+import {
+  ECOSYSTEM_COMPARISON_ROWS,
+  ECOSYSTEM_LAST_REVIEWED,
+  SYNTHETIC_WORKLOAD_OBSERVATIONS,
+} from '../data/ecosystemComparison.js';
 
 const REPO_URL = 'https://github.com/sabledattatray/dataverity';
 const APP_VERSION = `v${rootPkg.version}`;
@@ -121,34 +130,82 @@ const WORKFLOW_STEPS = [
   },
 ];
 
-const USE_CASES = [
+const WHY_DATAVERITY = [
   {
-    title: 'Power BI and BI reporting readiness',
-    desc: 'Catch duplicate dimension keys, stripped leading-zero customer IDs, and unparsed dates in CSV or Excel extracts before loading semantic models.',
+    id: 'privacy',
+    icon: Lock,
+    title: 'Privacy-First Data Validation',
+    body: 'Validate datasets using browser-local processing without uploading raw records to a remote processing service. Imported rows stay in tab memory by default; OPFS project persistence is strictly opt-in.',
+    links: [
+      { to: '/privacy', label: 'Privacy Architecture' },
+      { to: '/security', label: 'Security Model' },
+    ],
   },
   {
-    title: 'Financial reconciliation',
-    desc: 'Compare source vs. target ledger exports with exact decimal arithmetic, tolerance thresholds, and unmatched-row breakdowns.',
+    id: 'zero-install',
+    icon: Zap,
+    title: 'Zero Installation',
+    body: 'Start using the browser workbench immediately without installing Python, Docker, Spark, database servers, or cloud infrastructure. Open a file from disk and inspect it in seconds.',
+    links: [{ to: '/workspace', label: 'Open Workbench' }],
   },
   {
-    title: 'MIS reporting quality',
-    desc: 'Inspect operational spreadsheets safely with macro rejection, cached-value extraction, and formula-injection-protected exports.',
+    id: 'oss',
+    icon: ShieldCheck,
+    title: 'Free and Open Source',
+    body: 'DataVerity is MIT-licensed. Inspect the source code, contribute improvements, or self-host static builds and CLI checks subject to your own hosting or compute infrastructure.',
+    links: [{ to: '/licenses', label: 'MIT License & Notices' }],
   },
   {
-    title: 'Data engineering pipeline validation',
-    desc: 'Verify Parquet, NDJSON, and CSV staging artifacts locally during development without spinning up cloud compute.',
+    id: 'performance',
+    icon: Cpu,
+    title: 'High-Performance Browser Processing',
+    body: 'Dataset parsing, Welford profiling, rule evaluation, and reconciliation run off the main UI thread in browser Web Workers. Engine-only tests profiled 100k rows in ~176–208 ms (EXACT) and 1M rows in ~579–635 ms (SAMPLED) on a desktop workstation.',
+    links: [{ to: '/docs', label: 'Methodology & Limits' }],
   },
   {
-    title: 'Schema change detection',
-    desc: 'Diff current deliveries against a saved baseline contract to identify removed columns, narrowed types, or nullability regressions.',
+    id: 'unified',
+    icon: Layers,
+    title: 'Unified Data Quality Workbench',
+    body: 'Combines dataset ingestion, schema inference, profiling, 17 validation rule operators, reusable JSON rule packs, quality scorecards, exact-decimal financial reconciliation, schema drift detection, data exploration, and PDF/JSON/CSV/HTML/Markdown exports.',
+    links: [{ to: '/features', label: 'Explore All Features' }],
   },
   {
-    title: 'Sensitive spreadsheet inspection',
-    desc: 'Profile payroll, healthcare, or customer extracts on your local machine without uploading raw files to external servers.',
+    id: 'gates',
+    icon: ShieldAlert,
+    title: 'Business-Critical Quality Gates',
+    body: 'High composite scores do not automatically indicate release readiness. Critical rule failures explicitly block dataset release even when the overall quality score remains above 99%.',
+    links: [{ to: '/compare', label: 'Compare Approaches' }],
+  },
+];
+
+const WORKFLOW_ROLES = [
+  {
+    title: 'Data Analysts',
+    desc: 'Validate unfamiliar CSV and spreadsheet datasets before performing analysis—catching nulls, blanks, and type conflicts early.',
   },
   {
-    title: 'Automated CI data quality checks',
-    desc: 'Run @dataverity/cli in GitHub Actions or local scripts with deterministic exit codes (0, 1, 2) and JSON/PDF output.',
+    title: 'Power BI Developers',
+    desc: 'Check source data quality, duplicate keys, and stripped leading zeros before creating semantic models and dashboards.',
+  },
+  {
+    title: 'MIS Professionals',
+    desc: 'Identify missing identifiers, duplicate records, and inconsistent operational reporting data with formula-safe CSV exports.',
+  },
+  {
+    title: 'Data Engineers',
+    desc: 'Verify schemas, baseline contracts, Parquet/NDJSON staging files, and dataset consistency locally or in CI via @dataverity/cli.',
+  },
+  {
+    title: 'Finance & Banking Teams',
+    desc: 'Evaluate financial balances, loan bounds, date sequences, and exact-decimal reconciliation results without floating-point drift.',
+  },
+  {
+    title: 'Logistics Teams',
+    desc: 'Validate shipment records, tracking identifiers, status enumerations, and numeric bounds using custom reusable rule packs.',
+  },
+  {
+    title: 'BI Consultants',
+    desc: 'Perform repeatable client dataset assessments using portable JSON rule packs and masked A4 PDF or HTML evidence reports.',
   },
 ];
 
@@ -212,16 +269,20 @@ export function HomePage() {
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-[var(--dv-primary)]/20 bg-[var(--dv-surface-brand)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--dv-primary)]">
-              Open Source · Local First · Privacy by Design
+              {APP_VERSION} (Alpha) · MIT Open Source · Browser-Local
             </p>
             <h1 className="font-sans text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight leading-[1.06]">
               <span className="block text-[var(--dv-text-primary)]">Trust your data.</span>
               <span className="block text-[var(--dv-primary)]">Trust your decisions.</span>
             </h1>
             <p className="text-base sm:text-lg text-[var(--dv-text-secondary)] leading-relaxed max-w-xl">
-              Profile, validate and reconcile your datasets directly within your browser. Identify data
-              quality problems before they reach dashboards, financial reports or critical business
-              decisions.
+              <strong>DataVerity</strong> is the open-source, privacy-first data quality &amp;
+              reliability engineering workbench. Profile, validate, reconcile and verify datasets
+              directly in your browser—without complex infrastructure or uploading raw datasets for
+              remote processing.
+            </p>
+            <p className="text-xs sm:text-sm font-medium text-[var(--dv-text-primary)]">
+              No installation. No subscription. Browser-local data processing.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -229,20 +290,23 @@ export function HomePage() {
                 to="/workspace"
                 className="inline-flex items-center gap-2 px-6 py-3 min-h-[48px] rounded-[var(--dv-radius-md)] text-sm font-semibold bg-[var(--dv-primary)] text-[var(--dv-primary-foreground)] hover:bg-[var(--dv-primary-hover)] active:bg-[var(--dv-primary-active)] shadow-[var(--dv-shadow-sm)] transition-colors duration-[var(--dv-duration-fast)]"
               >
-                <span>Open DataVerity</span>
+                <span>Open Workbench</span>
                 <ArrowRight className="w-4 h-4" aria-hidden={true} />
               </Link>
-              <Link
-                to="/workspace?demo=retail-orders"
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-3 min-h-[48px] rounded-[var(--dv-radius-md)] text-sm font-semibold border border-[var(--dv-border-strong)] bg-[var(--dv-surface)] text-[var(--dv-text-primary)] hover:bg-[var(--dv-surface-hover)] transition-colors duration-[var(--dv-duration-fast)]"
               >
-                Try Sample Dataset
-              </Link>
+                <span>View on GitHub</span>
+                <ExternalLink className="w-4 h-4" aria-hidden={true} />
+              </a>
               <Link
-                to="/docs"
+                to="/features"
                 className="inline-flex items-center gap-1 px-3 py-2.5 rounded-[var(--dv-radius-md)] text-sm font-semibold text-[var(--dv-primary)] hover:underline"
               >
-                <span>Read Documentation</span>
+                <span>Explore Features</span>
                 <ChevronRight className="w-4 h-4" aria-hidden={true} />
               </Link>
             </div>
@@ -358,6 +422,115 @@ export function HomePage() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* 3.5 Why DataVerity? (6 Core Pillars) */}
+      <section aria-labelledby="why-heading" className="space-y-8">
+        <div className="max-w-3xl space-y-2">
+          <h2 id="why-heading" className="text-2xl sm:text-3xl font-semibold text-[var(--color-text-primary)]">
+            Why DataVerity?
+          </h2>
+          <p className="text-sm sm:text-base text-[var(--color-text-secondary)]">
+            Built for data analysts, Power BI developers, MIS professionals, data engineers, finance
+            teams, and BI consultants who need practical data quality verification without
+            unnecessary infrastructure.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {WHY_DATAVERITY.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article
+                key={item.id}
+                className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3 flex flex-col justify-between"
+              >
+                <div className="space-y-2.5">
+                  <div className="inline-flex p-2 rounded-md bg-[var(--color-bg-muted)] text-[var(--color-primary)]">
+                    <Icon className="w-5 h-5" aria-hidden={true} />
+                  </div>
+                  <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+                    {item.body}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2 text-xs font-medium">
+                  {item.links.map((lnk) => (
+                    <Link
+                      key={lnk.to}
+                      to={lnk.to}
+                      className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline"
+                    >
+                      <span>{lnk.label}</span>
+                      <ArrowRight className="w-3 h-3" aria-hidden={true} />
+                    </Link>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3.6 Practical Product Demonstration: Why a 99.98% Quality Score Can Still Fail */}
+      <section
+        aria-labelledby="score-gate-heading"
+        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 sm:p-8 space-y-6"
+      >
+        <div className="max-w-3xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-danger)]">
+            RELEASE GOVERNANCE DEMONSTRATION
+          </p>
+          <h2 id="score-gate-heading" className="text-2xl sm:text-3xl font-semibold text-[var(--color-text-primary)]">
+            Why a 99.98% Quality Score Can Still Fail
+          </h2>
+          <p className="text-sm sm:text-base text-[var(--color-text-secondary)] leading-relaxed">
+            An aggregate quality score can conceal a small number of serious business-critical
+            defects. DataVerity separates quality scoring from release governance so critical
+            failures cannot be ignored simply because the overall score is high.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)] p-4">
+            <div className="text-xs text-[var(--color-text-muted)]">Records Validated</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-[var(--color-text-primary)] mt-1">
+              250,000
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)] p-4">
+            <div className="text-xs text-[var(--color-text-muted)]">Composite Score</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-[var(--color-text-primary)] mt-1">
+              99.98%
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)] p-4">
+            <div className="text-xs text-[var(--color-text-muted)]">Violation Events</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-[var(--color-text-primary)] mt-1">
+              236
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] p-4">
+            <div className="text-xs text-[var(--color-text-secondary)]">Critical Rules Failed</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-[var(--color-danger)] mt-1">
+              3
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] p-4 col-span-2 sm:col-span-1">
+            <div className="text-xs text-[var(--color-text-secondary)]">Release Decision</div>
+            <div className="text-xl font-bold text-[var(--color-danger)] mt-1">
+              Release Blocked
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs text-[var(--color-text-muted)]">
+          Observed manual Alpha.4 validation run on synthetic{' '}
+          <code className="font-mono">02_corrupted_loans_250k.csv</code> with 11 active banking
+          rules (2,750,000 rule-row evaluations).
+        </p>
       </section>
 
       {/* 4. Core Capabilities */}
@@ -620,15 +793,15 @@ export function HomePage() {
           <ul className="space-y-2.5 text-sm text-[var(--color-text-secondary)]">
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
-              <span><strong>40 passing</strong> unit &amp; integration tests across 15 files (above the 39-test baseline).</span>
+              <span><strong>52 passing</strong> unit &amp; integration tests across workspace packages (1 private 350k benchmark skipped).</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
-              <span><strong>33/33 passing</strong> cross-browser Playwright E2E tests (Chromium, Firefox, WebKit).</span>
+              <span><strong>45/45 passing</strong> cross-browser Playwright E2E tests (Chromium, Firefox, WebKit).</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
-              <span><strong>15 validation rule operators</strong> plus linear-time <code className="font-mono">re2js</code> regex and <code className="font-mono">decimal.js</code> reconciliation.</span>
+              <span><strong>17 validation rule operators</strong> plus linear-time <code className="font-mono">re2js</code> regex, AST expressions, and <code className="font-mono">decimal.js</code> reconciliation.</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden={true} />
@@ -705,18 +878,179 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 9. Practical Use Cases */}
+      {/* 8.5 Tested with Realistic Synthetic Data Workloads */}
+      <section aria-labelledby="synthetic-evidence-heading" className="space-y-6">
+        <div className="max-w-3xl space-y-1.5">
+          <h2 id="synthetic-evidence-heading" className="text-2xl font-semibold text-[var(--color-text-primary)]">
+            Tested with Realistic Synthetic Data Workloads
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            Observed manual Alpha.4 validation results on synthetic banking datasets. These are
+            observed manual test runs—not independently certified benchmarks.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {SYNTHETIC_WORKLOAD_OBSERVATIONS.map((obs) => (
+            <div
+              key={obs.id}
+              className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
+                    {obs.label}
+                  </h3>
+                  <p className="text-xs font-mono text-[var(--color-text-muted)]">{obs.dataset}</p>
+                </div>
+                <span
+                  className={`text-xs font-mono font-semibold px-2.5 py-1 rounded ${
+                    obs.runStatus === 'PASS'
+                      ? 'bg-[var(--color-bg-muted)] text-[var(--color-primary)]'
+                      : 'bg-[var(--color-danger-bg)] text-[var(--color-text-primary)] border border-[var(--color-danger)]/40'
+                  }`}
+                >
+                  {obs.runStatus} · {obs.releaseDecision}
+                </span>
+              </div>
+
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Rows</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.rows}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Active rules</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.activeRules}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Rule-row evaluations</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.ruleRowEvaluations}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Execution time</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.executionTime}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Passed / Failed rules</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">
+                    {obs.passedRules} / {obs.failedRules}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Composite score</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.compositeScore}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Dataset coverage</dt>
+                  <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.datasetCoverage}</dd>
+                </div>
+                {obs.dimensionCoverage ? (
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Dimension coverage</dt>
+                    <dd className="font-mono font-semibold text-[var(--color-text-primary)]">{obs.dimensionCoverage}</dd>
+                  </div>
+                ) : null}
+                {obs.criticalFailed ? (
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Critical / Error failed</dt>
+                    <dd className="font-mono font-semibold text-[var(--color-danger)]">
+                      {obs.criticalFailed} critical / {obs.errorFailed} error
+                    </dd>
+                  </div>
+                ) : null}
+                {obs.distinctAffectedRows ? (
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Affected rows / Events</dt>
+                    <dd className="font-mono font-semibold text-[var(--color-text-primary)]">
+                      {obs.distinctAffectedRows} / {obs.violationEvents}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+          <strong>Methodology &amp; limitations:</strong> Execution times vary depending on
+          hardware, browser, dataset characteristics, and validation complexity. Complete
+          defect-detection accuracy is not claimed until compared against the original
+          expected-results manifest, and these results should not be extrapolated to unlimited
+          dataset sizes.
+        </p>
+      </section>
+
+      {/* 8.6 Competitive Positioning: How DataVerity Fits Into the Data Quality Ecosystem */}
+      <section aria-labelledby="ecosystem-fit-heading" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="max-w-3xl space-y-1.5">
+            <h2 id="ecosystem-fit-heading" className="text-2xl font-semibold text-[var(--color-text-primary)]">
+              How DataVerity Fits Into the Data Quality Ecosystem
+            </h2>
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              DataVerity complements established data quality and engineering tools. It is not
+              intended to replace every enterprise data observability, governance, or orchestration
+              platform. Last reviewed: {ECOSYSTEM_LAST_REVIEWED}.
+            </p>
+          </div>
+          <Link
+            to="/compare"
+            className="text-sm font-medium text-[var(--color-primary)] hover:underline shrink-0"
+          >
+            Read full comparison guide →
+          </Link>
+        </div>
+
+        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead className="bg-[var(--color-bg-muted)] border-b border-[var(--color-border)]">
+              <tr>
+                <th className="px-4 py-3 font-semibold text-[var(--color-text-primary)]">Existing solution</th>
+                <th className="px-4 py-3 font-semibold text-[var(--color-text-primary)]">Primary approach</th>
+                <th className="px-4 py-3 font-semibold text-[var(--color-text-primary)]">DataVerity&apos;s potential advantage</th>
+                <th className="px-4 py-3 font-semibold text-[var(--color-text-primary)]">Official docs</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--color-border-subtle)] text-[var(--color-text-secondary)]">
+              {ECOSYSTEM_COMPARISON_ROWS.map((row) => (
+                <tr key={row.tool} className="align-top">
+                  <td className="px-4 py-2.5 font-semibold text-[var(--color-text-primary)] whitespace-nowrap">
+                    {row.tool}
+                  </td>
+                  <td className="px-4 py-2.5">{row.primaryApproach}</td>
+                  <td className="px-4 py-2.5 text-[var(--color-text-primary)]">{row.dataverityAdvantage}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <a
+                      href={row.docsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline font-mono text-xs"
+                    >
+                      <span>{row.docsLabel}</span>
+                      <ExternalLink className="w-3 h-3" aria-hidden={true} />
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 9. Built for Your Workflow */}
       <section aria-labelledby="use-cases-heading" className="space-y-6">
         <div className="space-y-1">
           <h2 id="use-cases-heading" className="text-2xl font-semibold text-[var(--color-text-primary)]">
-            Illustrative use cases
+            Built for Your Workflow
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Practical scenarios where local-first profiling, reconciliation, and contract checks prevent downstream rework.
+            Practical use cases across analytics, BI, engineering, finance, and operations using
+            user-configured and reusable JSON rule packs.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {USE_CASES.map((u) => (
+          {WORKFLOW_ROLES.map((u) => (
             <div
               key={u.title}
               className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 space-y-1.5"

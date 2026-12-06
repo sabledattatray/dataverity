@@ -16,14 +16,23 @@ const SITE_ORIGIN = 'https://dataverity.dattasable.com';
 
 const PUBLIC_ROUTE_META = {
   '/': {
-    title: 'DataVerity — Open-Source Data Quality & Reconciliation',
+    title: 'DataVerity — Open-Source, Privacy-First Data Quality Workbench',
     description:
-      'Profile, validate and reconcile CSV, Excel, JSON and Parquet data locally in your browser with DataVerity, an open-source data quality workbench.',
+      'Profile, validate, reconcile and verify CSV, Excel, JSON and Parquet datasets directly in your browser. No installation, no subscription, browser-local processing.',
+    keywords:
+      'open-source data quality tool, browser-based data validation, privacy-first data profiling, local CSV data quality checker, Excel data validation tool, data quality rules for Power BI, data reconciliation workbench, schema drift detection tool, no-code data quality validation',
   },
   '/features': {
     title: 'Features & Capabilities — DataVerity',
     description:
       'Multi-format local ingestion, Welford profiling, 15 rule operators, exact-decimal reconciliation, schema diff, and A4 PDF reports.',
+  },
+  '/compare': {
+    title: 'DataVerity vs Traditional Data Quality Tools — Compare',
+    description:
+      'Compare browser-local DataVerity against Great Expectations, Soda Core, AWS Deequ, Monte Carlo, Microsoft Purview, OpenRefine, Excel/Power Query, and Python/Pandas.',
+    keywords:
+      'DataVerity vs Great Expectations, DataVerity vs Soda Core, browser-local data validation, open-source data reliability engineering',
   },
   '/tools': {
     title: 'Workbench Tools — DataVerity',
