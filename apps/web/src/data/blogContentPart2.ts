@@ -125,7 +125,7 @@ const isValid = pattern.matcher(cellValue).matches();`,
     relatedLinks: [
       { label: 'Security Model & Threat Mitigations', href: '/security', note: 'Full breakdown of CSP, ZIP-bomb guards, and RE2.' },
       { label: 'Excel & MIS Platform', href: 'https://excel.dattasable.com/', external: true, note: 'Safe Excel dashboard and KPI reporting workflows.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Security and automation engineering articles.' },
+      { label: 'Cybersecurity & Cloud Security Guide', href: 'https://dattasable.com/blog/cybersecurity-cloud-security-guide-2026', external: true, note: 'Security controls and threat mitigations on dattasable.com/blog.' },
     ],
   },
   {
@@ -257,7 +257,7 @@ const isValid = pattern.matcher(cellValue).matches();`,
     relatedLinks: [
       { label: 'Workbench Tools: Schema Diff', href: '/tools', note: 'Capture and compare baseline schema contracts.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Medallion architecture and schema governance in Microsoft Fabric.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Power BI and data engineering articles.' },
+      { label: 'OneLake Architecture Guide', href: 'https://dattasable.com/blog/microsoft-fabric-onelake-architecture-guide', external: true, note: 'Lakehouse storage and schema contracts on dattasable.com/blog.' },
     ],
   },
   {
@@ -399,7 +399,7 @@ const objects = await parquetReadObjects({ file: fileBuffer });`,
     relatedLinks: [
       { label: 'Known Limitations & Codec Support', href: 'https://github.com/sabledattatray/dataverity/blob/main/docs/KNOWN-LIMITATIONS.md', external: true, note: 'Exact Parquet codec and browser memory boundaries.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Microsoft Fabric Lakehouse & Parquet engineering guides.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Technical articles on data engineering and analytics.' },
+      { label: 'Apache Iceberg vs. Delta Lake', href: 'https://dattasable.com/blog/apache-iceberg-vs-delta-lake-uniform-guide-2026', external: true, note: 'Parquet-backed open table formats on dattasable.com/blog.' },
     ],
   },
   {
@@ -548,7 +548,7 @@ dataverity report orders.csv --rules sales_rules.json --out report.pdf --type pd
     ],
     relatedLinks: [
       { label: 'CLI & Usage Documentation', href: '/docs', note: 'Full reference for profile, validate, reconcile, schema diff, and report.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'CI/CD, BI automation, and engineering articles.' },
+      { label: 'CI/CD Deployment Pipelines Guide', href: 'https://dattasable.com/blog/microsoft-fabric-cicd-deployment-pipelines-complete-automation-guide', external: true, note: 'Automated CI/CD deployment patterns on dattasable.com/blog.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Enterprise pipeline governance in Microsoft Fabric.' },
     ],
   },
@@ -688,7 +688,7 @@ dataverity report orders.csv --rules sales_rules.json --out report.pdf --type pd
       { label: 'Explore Retail Orders Demo', href: '/workspace?demo=retail-orders', note: 'See duplicate keys, leading zeros, and invalid dates caught live.' },
       { label: 'Excel & MIS Platform', href: 'https://excel.dattasable.com/', external: true, note: 'Automated Excel dashboard generator & KPI reporting.' },
       { label: 'Fabric Master', href: 'https://fabric.dattasable.com/', external: true, note: 'Microsoft Fabric architecture and lakehouse guides.' },
-      { label: 'Datta Sable Blog', href: 'https://dattasable.com/blog', external: true, note: 'Power BI, Fabric, and BI automation articles.' },
+      { label: 'Power BI Calculation Groups & DAX', href: 'https://dattasable.com/blog/power-bi-calculation-groups-in-2026-enterprise-dax-architecture-dynamic-formatting-model-optimization', external: true, note: 'Enterprise DAX & semantic model optimization on dattasable.com/blog.' },
     ],
   },
 ];
