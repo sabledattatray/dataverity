@@ -1,13 +1,15 @@
-# Task Completion Tracker — DataVerity
+# DataVerity — Task Completion Tracker
 
-| Phase / Workstream | Status | Commit / Branch | Notes |
-|---|---|---|---|
-| Phase 0: Architecture, ADRs, Threat Model, Tokens, CI | **Verified Complete** | `main` (`9ecaec4`) | 3 ADRs, threat model, traceability baseline |
-| Phase 1: Public Shell, CSV/TSV, Profiler, Explorer | **Verified Complete** | `main` (`2430254`) | Golden fixtures, virtualized grid, Web Worker |
-| Phase 2: XLSX/JSON/NDJSON/Parquet, Rules, Scorecard | **Verified Complete** | `main` (`b082221`) | `re2js`, `fflate` ZIP guard, `N/A` scoring |
-| Phase 3: Reconciliation, Schema Diff, Persistence | **Verified Complete** | `main` (`6424a41`) | `decimal.js`, IndexedDB, SHA-256 manifests |
-| Phase 4: Reports, SEO/CSP, Benchmarks | **Verified Complete** | `main` (`eb52fdc`) | A4 PDF (`pdf-lib`), `_headers`, `sitemap.xml` |
-| Phase 5: SBOM, Deployment & Rollback Runbook | **Verified Complete** | `main` (`b46782e`) | CycloneDX SBOM, release evidence |
-| Phase 6 (P1): CLI & Anomaly/Freshness Engine | **Verified Complete** | `main` (`66d1ed7`) | `apps/cli` + IQR/MAD + freshness SLA |
-| Enterprise Audit, `DataVerity` Standardization & Governance | **Verified Complete** | `chore/enterprise-audit-and-dataverity-polish` | 6 audits, `DataVerity-Master-PRD.md`, SEO/JSON-LD, lazy workspace, governance templates, screenshots |
-| Independent Verification & Stabilization (`v0.1.0-alpha.1`) | **Verified Complete** | `chore/enterprise-audit-and-dataverity-polish` | Flat ESLint, `hyparquet` zero-network Parquet, worker lifecycle tests, 10 pre-rendered SEO routes, `33/33` cross-browser E2E, local Lighthouse `100/100/100/100` |
+| Task ID | Requirement | Priority | Status | Files Affected | Verification Method | Evidence |
+|---|---|---|---|---|---|---|
+| DV-00 | Phase 0 Repository & Engine Audit | P0 | Verified complete | `docs/audits/*.md` | Direct code inspection & baselines | 5 audit docs committed (`af06879`) |
+| DV-01 | Full-Dataset Rule Validation by Default | P0 | Verified complete | `packages/engine/src/rules/evaluate.ts`, `apps/web/src/workers/analytics.worker.ts` | Vitest (`reliability-upgrade.test.ts`) + Playwright E2E | `105k` row rare-failure test passes (`EXACT`) |
+| DV-02 | Schema Inference Scope & Match Rate | P0 | Verified complete | `packages/contracts/src/dataset.ts`, `packages/connectors/src/infer.ts`, `csv.ts`, `WorkspacePage.tsx` | Typecheck + Vitest + UI inspection | `inspectedCount` & `inferenceScope` displayed |
+| DV-03 | Sampling Scope, Throughput & Modes | P0 | Verified complete | `packages/contracts/src/profile.ts`, `profiler.ts`, `WorkspacePage.tsx` | Vitest + Playwright E2E | Mode selector (`Exact` / `10k-250k`) & coverage ratio |
+| DV-04 | Scientific Notation `type_check` Fix | P1 | Verified complete | `packages/engine/src/rules/evaluate.ts` | Typecheck + Vitest | `matchesLogicalType('decimal')` aligned with `infer.ts` |
+| DV-05 | Safe AST Cross-Column Expressions | P1 | Verified complete | `packages/engine/src/rules/expression.ts`, `evaluate.ts`, `RulesAndScorecardPanel.tsx` | Vitest (`reliability-upgrade.test.ts`) | Decimal & date AST expressions pass |
+| DV-06 | Functional Dependency Validation | P1 | Verified complete | `packages/engine/src/rules/evaluate.ts`, `RulesAndScorecardPanel.tsx` | Vitest (`reliability-upgrade.test.ts`) | `Product_ID -> Product_Name` conflict detected |
+| DV-07 | Overlapping Violation Accounting | P1 | Verified complete | `packages/contracts/src/run.ts`, `evaluate.ts`, `RulesAndScorecardPanel.tsx` | Vitest (`reliability-upgrade.test.ts`) | `totalViolationEvents` vs `distinctAffectedRows` verified |
+| DV-08 | Boolean Summary & Candidate Key Labels | P1 | Verified complete | `packages/engine/src/profiler.ts` | Vitest (`reliability-upgrade.test.ts`) | `trueCount/falseCount/invalidCount` & key notes |
+| DV-09 | Network Privacy Canary Regression Test | P0 | Verified complete | `apps/web/tests/privacy-canary.spec.ts` | Playwright Chromium/Firefox/WebKit | `0` external URLs, `0` canary leaks |
+| DV-10 | 350k Owner CSV Exact Reproduction | P2 | Blocked | — | Requires private `ecommerce_analytics_350k.csv` from owner | Documented in `DATA-CORRECTNESS-AUDIT.md` |

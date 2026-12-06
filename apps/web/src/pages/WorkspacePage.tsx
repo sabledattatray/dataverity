@@ -726,7 +726,7 @@ export function WorkspacePage() {
                     }}
                     className="px-2 py-1 rounded border border-[var(--dv-border)] bg-[var(--dv-surface)] text-xs"
                   >
-                    <option value="exact">Exact (100% Full Scan)</option>
+                    <option value="exact">Exact Full Scan</option>
                     <option value="10000">Sample 10,000</option>
                     <option value="25000">Sample 25,000</option>
                     <option value="50000">Sample 50,000</option>
@@ -762,7 +762,7 @@ export function WorkspacePage() {
                   <MetricCard
                     label="Duplicate Groups"
                     value={profile.duplicateRowGroups}
-                    sublabel={`${profile.excessDuplicateRows} excess (${profile.sampling.exactness.toLowerCase()})`}
+                    sublabel={`${profile.excessDuplicateRows} excess rows (${profile.sampling.exactness.toLowerCase()})`}
                   />
                   <MetricCard label="Rejected Rows" value={profile.rejectedCount} />
                   <MetricCard
