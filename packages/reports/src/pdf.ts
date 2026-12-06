@@ -1,7 +1,9 @@
 import { PDFDocument, PageSizes, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
-import type { ReportModel } from '@dataverity/contracts';
+import type { ReportModel, RuleResult } from '@dataverity/contracts';
 import {
+  computeNonBlankCompleteness,
   formatQualityScore,
+  formatThroughput,
   getDimensionFailedCount,
   getTotalFailedEvaluations,
 } from '@dataverity/engine';
@@ -25,9 +27,37 @@ function toPdfSafeText(input: string): string {
     .replace(/[\u2014\u2013]/g, '-')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2022/g, '-')
     .replace(/\u2026/g, '...')
     .replace(/[\r\n]+/g, ' ')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
+}
+
+function buildOperatorRemediation(r: RuleResult): string {
+  const countStr = r.failedCount.toLocaleString();
+  const cleanReason = r.reason.replace(/\.+$/, '');
+  switch (r.operator) {
+    case 'unique_key':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Review ${countStr} conflicting identifier(s) and determine whether records represent duplicates or distinct transactions (${cleanReason}).`;
+    case 'not_blank':
+    case 'not_null':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Investigate ${countStr} missing or whitespace-only value(s) and recover authoritative source values (${cleanReason}).`;
+    case 'type_check':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Inspect ${countStr} invalid or unparseable value(s) and standardize supported formats (${cleanReason}).`;
+    case 'numeric_range':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Investigate ${countStr} value(s) outside configured numeric bounds (${cleanReason}).`;
+    case 'date_range':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Review ${countStr} out-of-range date value(s) against configured bounds (${cleanReason}).`;
+    case 'accepted_values':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Inspect ${countStr} unexpected category value(s) not present in the accepted-values list (${cleanReason}).`;
+    case 'cross_column_expression':
+    case 'cross_column_comparison':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Reconcile ${countStr} row(s) failing cross-column consistency (${cleanReason}).`;
+    case 'functional_dependency':
+      return `[${r.severity.toUpperCase()}] ${r.ruleName}: Resolve ${countStr} conflicting determinant-to-dependent mapping(s) in source records (${cleanReason}).`;
+    default:
+      return `[${r.severity.toUpperCase()}] ${r.ruleName} (${r.operator}): Inspect ${countStr} failing evaluation(s) — ${cleanReason}.`;
+  }
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -194,6 +224,11 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   // 1. Executive Assessment
   drawSectionHeader('Executive Assessment');
   const completeness = formatQualityScore(p.completenessPercent ?? null, p.totalNullCells);
+  const nonBlankCompletenessVal = computeNonBlankCompleteness(p);
+  const nonBlankCompletenessStr = formatQualityScore(
+    nonBlankCompletenessVal,
+    p.totalNullCells + (p.totalBlankCells ?? 0),
+  );
   const sc = report.scorecard;
   const rs = report.runSnapshot;
   const totalFailed = sc ? getTotalFailedEvaluations(sc) : 0;
@@ -228,9 +263,9 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
       color: C_NAVY,
     },
     {
-      label: `${scopePrefix} Completeness`,
+      label: `${scopePrefix} Non-Null`,
       val: completeness,
-      sub: `${p.totalNullCells.toLocaleString()} null cells`,
+      sub: `Non-blank: ${nonBlankCompletenessStr}`,
       color: p.totalNullCells > 0 ? C_WARNING : C_SUCCESS,
     },
     {
@@ -284,10 +319,14 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   y -= cardH + 6;
 
   // Performance & Duplicate Distinction summary
-  const profThroughput = p.effectiveRowsPerSec ? `${p.effectiveRowsPerSec.toLocaleString()} rows/s` : 'N/A';
+  const profThroughput = formatThroughput(p.rowCount, p.durationMs);
   drawWrapped(
-    `Profiling Performance: ${p.durationMs} ms (${profThroughput}) across ${p.columnCount} columns  |  ${scopePrefix} Blank Cells: ${(p.totalBlankCells ?? 0).toLocaleString()}  |  ${scopePrefix} Invalid Cells: ${(p.totalInvalidCells ?? 0).toLocaleString()}`,
+    `Profiling Performance: ${p.durationMs} ms (${profThroughput}) across ${p.columnCount} columns  |  ${scopePrefix} Nulls: ${p.totalNullCells.toLocaleString()}  |  Blanks: ${(p.totalBlankCells ?? 0).toLocaleString()}  |  Invalid: ${(p.totalInvalidCells ?? 0).toLocaleString()}`,
     { size: 8.5 }
+  );
+  drawWrapped(
+    `Completeness Metrics: Non-Null Completeness = ${completeness} (formula: (totalCells - nullCells) / totalCells)  |  Non-Null & Non-Blank Completeness = ${nonBlankCompletenessStr}`,
+    { size: 8, color: C_SECONDARY }
   );
   const uniqueKeyRules = rs?.results.filter((r) => r.operator === 'unique_key') ?? [];
   const uniqueKeyStatus =
@@ -299,11 +338,10 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     { size: 8.5 }
   );
   if (rs) {
-    const valSecs = Math.max(0.001, rs.durationMs / 1000);
-    const valThroughput = Math.round(rs.sampling.sampleSize / valSecs);
+    const valThroughput = formatThroughput(rs.sampling.sampleSize, rs.durationMs);
     const totalEvals = rs.results.reduce((acc, r) => acc + r.evaluatedCount, 0);
     drawWrapped(
-      `Validation Performance: ${rs.durationMs} ms (${valThroughput.toLocaleString()} rows/s, ${totalEvals.toLocaleString()} rule-row evaluations)  |  Status: ${gateLabel}`,
+      `Validation Performance: ${rs.durationMs} ms (${valThroughput}, ${totalEvals.toLocaleString()} rule-row evaluations)  |  Status: ${gateLabel}`,
       { size: 8.5, font: fontBold, color: gateColor }
     );
   }
@@ -319,7 +357,17 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   // 3. Data Profiling Findings (Adaptive Multi-line Wrapping)
   drawSectionHeader('Data Profiling Findings');
   const colWidths = [132, 54, 40, 42, 46, 42, contentW - 356];
-  const drawColHeader = () => {
+  const drawColHeader = (continued = false) => {
+    if (continued) {
+      page.drawText('Data Profiling Findings (continued)', {
+        x: marginX,
+        y,
+        size: 8.5,
+        font: fontBold,
+        color: C_BLUE,
+      });
+      y -= 13;
+    }
     page.drawRectangle({ x: marginX, y: y - 4, width: contentW, height: 16, color: C_ICE });
     const headers = ['Column', 'Type', 'Nulls', 'Blanks', 'Distinct', 'Invalid', 'Min / Max Range'];
     let cx = marginX + 4;
@@ -330,7 +378,7 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     y -= 18;
   };
   ensureSpace(24);
-  drawColHeader();
+  drawColHeader(false);
 
   for (const col of p.columns) {
     const nameLines = wrapText(col.columnName, fontMono, 7.5, colWidths[0]! - 6);
@@ -339,7 +387,7 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     const rowLines = Math.max(nameLines.length, rangeLines.length);
     const rowH = rowLines * 10 + 4;
 
-    ensureSpace(rowH, drawColHeader);
+    ensureSpace(rowH, () => drawColHeader(true));
     const startY = y;
     let cx = marginX + 4;
     nameLines.forEach((ln, li) => {
@@ -522,11 +570,63 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     }
     y -= 4;
 
+    const drawRuleResultsHeader = (continued = false) => {
+      if (continued) {
+        page.drawText('Business Rule Validation Results (continued)', {
+          x: marginX,
+          y,
+          size: 8.5,
+          font: fontBold,
+          color: C_BLUE,
+        });
+        y -= 13;
+      }
+      page.drawRectangle({ x: marginX, y: y - 4, width: contentW, height: 15, color: C_ICE });
+      page.drawText('Status', { x: marginX + 4, y, size: 7.5, font: fontBold, color: C_NAVY });
+      page.drawText('Severity', { x: marginX + 48, y, size: 7.5, font: fontBold, color: C_NAVY });
+      page.drawText('Rule', { x: marginX + 100, y, size: 7.5, font: fontBold, color: C_NAVY });
+      page.drawText('Passed / Eval', { x: marginX + 265, y, size: 7.5, font: fontBold, color: C_NAVY });
+      page.drawText('Failed', { x: marginX + 345, y, size: 7.5, font: fontBold, color: C_NAVY });
+      page.drawText('Details', { x: marginX + 390, y, size: 7.5, font: fontBold, color: C_NAVY });
+      y -= 16;
+    };
+    ensureSpace(22);
+    drawRuleResultsHeader(false);
+
     for (const r of rs!.results) {
-      drawWrapped(
-        `[${r.status}] (${r.severity}) ${r.ruleName} - Passed ${r.passedCount}/${r.evaluatedCount}, Failed ${r.failedCount} | ${r.reason}`,
-        { size: 8, color: r.status === 'FAIL' ? C_DANGER : C_NAVY }
-      );
+      const ruleLines = wrapText(r.ruleName, fontRegular, 7.5, 160);
+      const detailLines = wrapText(r.reason.replace(/\.+$/, ''), fontRegular, 7.5, contentW - 394);
+      const rowH = Math.max(1, ruleLines.length, detailLines.length) * 10 + 4;
+      ensureSpace(rowH, () => drawRuleResultsHeader(true));
+      page.drawText(r.status, {
+        x: marginX + 4,
+        y,
+        size: 7.5,
+        font: fontBold,
+        color: r.status === 'FAIL' || r.status === 'ERROR' ? C_DANGER : C_SUCCESS,
+      });
+      page.drawText(r.severity, { x: marginX + 48, y, size: 7.5, font: fontMono, color: C_NAVY });
+      ruleLines.forEach((ln, li) => {
+        page.drawText(ln, { x: marginX + 100, y: y - li * 10, size: 7.5, font: fontRegular, color: C_NAVY });
+      });
+      page.drawText(`${r.passedCount}/${r.evaluatedCount}`, {
+        x: marginX + 265,
+        y,
+        size: 7.5,
+        font: fontMono,
+        color: C_NAVY,
+      });
+      page.drawText(String(r.failedCount), {
+        x: marginX + 345,
+        y,
+        size: 7.5,
+        font: fontMono,
+        color: r.failedCount > 0 ? C_DANGER : C_NAVY,
+      });
+      detailLines.forEach((ln, li) => {
+        page.drawText(ln, { x: marginX + 390, y: y - li * 10, size: 7.5, font: fontRegular, color: C_SECONDARY });
+      });
+      y -= rowH;
     }
   }
 
@@ -548,14 +648,17 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   if (rs) {
     for (const r of rs.results) {
       if (r.status !== 'FAIL' && r.status !== 'ERROR') continue;
-      recommendations.push(
-        `[${r.severity.toUpperCase()}] ${r.ruleName} (${r.operator}): Remediate ${r.failedCount.toLocaleString()} failing evaluation(s) — ${r.reason}.`
-      );
+      recommendations.push(buildOperatorRemediation(r));
     }
   }
   if (p.totalNullCells > 0) {
     recommendations.push(
-      `Null Completeness: Inspect ${p.totalNullCells.toLocaleString()} null cell(s) across profiled columns (${completeness} completeness).`
+      `Null Completeness: Inspect ${p.totalNullCells.toLocaleString()} null cell(s) across profiled columns (${completeness} non-null completeness).`
+    );
+  }
+  if ((p.totalBlankCells ?? 0) > 0) {
+    recommendations.push(
+      `Blank Cells: Review ${(p.totalBlankCells ?? 0).toLocaleString()} whitespace-only cell(s) (${nonBlankCompletenessStr} non-null & non-blank completeness).`
     );
   }
   if ((p.totalInvalidCells ?? 0) > 0) {
@@ -575,12 +678,39 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     });
   } else {
     for (const recLine of recommendations.slice(0, 12)) {
-      drawWrapped(`• ${recLine}`, { size: 8.5, color: C_NAVY });
+      const lines = wrapText(recLine, fontRegular, 8.5, contentW - 14);
+      ensureSpace(lines.length * 12 + 3);
+      page.drawRectangle({
+        x: marginX + 2,
+        y: y + 2,
+        width: 3.5,
+        height: 3.5,
+        color: C_BLUE,
+      });
+      for (const ln of lines) {
+        page.drawText(ln, { x: marginX + 12, y, size: 8.5, font: fontRegular, color: C_NAVY });
+        y -= 12;
+      }
+      y -= 2;
     }
   }
 
   // 7. Technical Methodology, Limitations & Reproducibility Appendix
   drawSectionHeader('Methodology, Limitations & Reproducibility Appendix');
+  const activeRuleCount = rs ? rs.results.filter((r) => r.status !== 'SKIPPED').length : 0;
+  const failedRuleCount = rs ? rs.results.filter((r) => r.status === 'FAIL' || r.status === 'ERROR').length : 0;
+  const critFailedRuleCount = sc ? sc.failedSeverityCounts.critical : 0;
+  drawWrapped(
+    `Application & Engine: DataVerity v${report.appVersion}  |  Engine v${report.engineVersion}  |  Scoring Formula: ${sc ? `v${sc.formulaVersion}` : 'N/A'}  |  Rule Pack Version: ${rs?.rulePackVersion ?? 'N/A'}`,
+    { size: 8, font: fontMono, color: C_NAVY }
+  );
+  drawWrapped(
+    `Reproducibility Summary: Profiling Scope = ${p.sampling.exactness}  |  Validation Scope = ${rs?.sampling.exactness ?? 'Not Assessed'}  |  Evaluated Rules = ${activeRuleCount}  |  Failed Rules = ${failedRuleCount} (${critFailedRuleCount} critical)  |  Distinct Affected Rows = ${rs?.distinctAffectedRows ?? 0}  |  Violation Events = ${rs?.totalViolationEvents ?? 0}`,
+    { size: 8, font: fontMono, color: C_NAVY }
+  );
+  if (sc) {
+    drawWrapped(`Scoring Methodology: ${sc.methodologyNote}`, { size: 8.5, color: C_SECONDARY });
+  }
   drawWrapped(`Sampling Methodology: ${p.sampling.method} (${p.sampling.estimator}) - ${p.sampling.limitations}`, {
     size: 8.5,
     color: C_SECONDARY,

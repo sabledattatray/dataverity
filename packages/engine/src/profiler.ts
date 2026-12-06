@@ -324,9 +324,9 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
   const durationMs = Number((performance.now() - start).toFixed(2));
   const totalPop = Math.max(1, sampling.totalRows);
   const coverageRatio = Number((rowCount / totalPop).toFixed(6));
-  const secs = Math.max(0.001, durationMs / 1000);
-  const effectiveRowsPerSec = Math.round(rowCount / secs);
-  const effectiveCellsPerSec = Math.round((rowCount * input.schema.length) / secs);
+  const secs = durationMs > 0 ? durationMs / 1000 : 0;
+  const effectiveRowsPerSec = secs > 0 ? Math.round(rowCount / secs) : 0;
+  const effectiveCellsPerSec = secs > 0 ? Math.round((rowCount * input.schema.length) / secs) : 0;
   const profilingMode: ProfilingMode =
     sampling.exactness === 'EXACT' ? 'exact' : 'sampled';
   const requestedMode: ProfilingMode =

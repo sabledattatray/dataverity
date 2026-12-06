@@ -9,7 +9,7 @@ Profile, validate, reconcile, and verify datasets directly in your browser—wit
 No installation. No subscription. Browser-local data processing.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version: 0.1.0-alpha.5](https://img.shields.io/badge/Version-0.1.0--alpha.5-slate.svg)](./package.json)
+[![Version: 0.1.0-alpha.6](https://img.shields.io/badge/Version-0.1.0--alpha.6-slate.svg)](./package.json)
 [![Node >= 22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](./package.json)
 
 - **Live Workbench:** [https://dataverity.dattasable.com/](https://dataverity.dattasable.com/)

@@ -3,9 +3,11 @@ import { parseCsvText } from '@dataverity/connectors';
 import { RETAIL_ORDERS_CSV, SALES_STARTER_RULE_PACK } from '@dataverity/fixtures';
 import type { Profile, RunSnapshot } from '@dataverity/contracts';
 import {
+  computeNonBlankCompleteness,
   computeQualityScorecard,
   executeRulePack,
   formatQualityScore,
+  formatThroughput,
   getDimensionFailedCount,
   getTotalFailedEvaluations,
   profileDataset,
@@ -196,5 +198,22 @@ describe('Quality Scoring Engine', () => {
     expect(formatQualityScore(Number.NaN, 0)).toBe('N/A');
     expect(formatQualityScore(0.001, 99999)).toBe('0.001%');
     expect(formatQualityScore(0.0000001, 99999999)).toBe('>0%');
+  });
+
+  it('reports throughput accurately without 1 ms clamp and separates non-null vs non-blank completeness', () => {
+    expect(formatThroughput(12, 0)).toBe('N/A');
+    expect(formatThroughput(12, 0.2)).toContain('N/A (<1 ms');
+    expect(formatThroughput(12, 0.4)).toContain('N/A (<1 ms');
+    expect(formatThroughput(2_000, 5)).toContain('unstable <10 ms');
+    expect(formatThroughput(250_000, 1758)).toBe('142,207 rows/s');
+
+    const nonBlank = computeNonBlankCompleteness({
+      rowCount: 12,
+      columnCount: 8,
+      totalNullCells: 3,
+      totalBlankCells: 1,
+    });
+    expect(nonBlank).toBeCloseTo(95.83333333333334, 10);
+    expect(formatQualityScore(nonBlank, 4)).toBe('95.83%');
   });
 });

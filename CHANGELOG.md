@@ -5,6 +5,13 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.6] — 2026-12-06
+
+### Fixed (PDF Evidence Report Quality & Throughput Accuracy — Alpha Prerelease)
+- **Throughput Accuracy:** Removed the 1 ms `Math.max(0.001, ...)` duration clamp in `profiler.ts` and `pdf.ts`; added `formatThroughput()` returning `N/A (<1 ms; timer resolution insufficient)` for sub-millisecond durations and marking `<10 ms` runs as unstable estimates.
+- **Non-Null vs. Non-Blank Completeness:** Preserved `completenessPercent` (`(totalCells - nullCells) / totalCells`) as **Non-Null Completeness** and added `computeNonBlankCompleteness()` as a separate **Non-Null & Non-Blank Completeness** metric across the workbench, PDF, Markdown, and HTML reports.
+- **PDF Typography, Pagination, Remediation & Reproducibility:** Replaced `?`-rendered Unicode bullets with vector-drawn Precision Blue bullets, removed duplicate trailing periods, added continuation headings (`(continued)`) and repeating table headers across page breaks, added operator-specific remediation guidance, and added scoring formula version, rule pack version, and rule/violation counts to the reproducibility appendix.
+
 ## [0.1.0-alpha.5] — 2026-12-06
 
 ### Added & Hardened (Product Differentiation & Evidence Reporting Stabilization — Alpha Prerelease)
