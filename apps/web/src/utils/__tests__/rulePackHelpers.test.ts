@@ -135,5 +135,20 @@ describe('rulePackHelpers', () => {
         version: '1.0.0',
       }),
     ).toBe('min: 0, max: 5000');
+    expect(
+      formatRuleParameters({
+        id: 'r3',
+        name: 'Due Date >= Disbursement Date',
+        description: '',
+        columns: ['Due_Date'],
+        operator: 'cross_column_comparison',
+        params: { comparisonOp: 'gte', otherColumn: 'Disbursement_Date' },
+        severity: 'error',
+        nullPolicy: 'ignore_null',
+        enabled: true,
+        threshold: { maxFailureCount: 0 },
+        version: '1.0.0',
+      }),
+    ).toBe('Due_Date >= Disbursement_Date');
   });
 });

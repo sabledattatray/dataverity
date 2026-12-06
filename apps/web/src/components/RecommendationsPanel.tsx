@@ -249,13 +249,54 @@ export function RecommendationsPanel({
       nextParams.expression = editExpression;
     }
 
+    const customName = editName.trim();
+    const userRenamedRule = customName.length > 0 && customName !== editingRec.ruleName;
+    const colLabel = editingRec.targetColumns.join(', ');
+
+    let syncedName = userRenamedRule ? customName : editingRec.ruleName;
+    let syncedDescription = editingRec.description;
+
+    if (editingRec.operator === 'numeric_range') {
+      const boundsText =
+        nextParams.min !== undefined && nextParams.max !== undefined
+          ? `[${nextParams.min}, ${nextParams.max}]`
+          : nextParams.min !== undefined
+            ? `>= ${nextParams.min}`
+            : nextParams.max !== undefined
+              ? `<= ${nextParams.max}`
+              : 'unbounded';
+      if (!userRenamedRule) {
+        syncedName = `${colLabel} Range (${boundsText})`;
+      }
+      syncedDescription = `Check candidate numeric bounds ${boundsText} on ${colLabel}.`;
+    } else if (editingRec.operator === 'accepted_values') {
+      const vals = nextParams.values ?? [];
+      if (!userRenamedRule) {
+        syncedName = `${colLabel} Accepted Values (${vals.length})`;
+      }
+      syncedDescription = `Allow values [${vals.join(', ')}] in ${colLabel}.`;
+    } else if (editingRec.operator === 'regex') {
+      if (!userRenamedRule) {
+        syncedName = `${colLabel} Pattern Match`;
+      }
+      syncedDescription = `Match pattern /${nextParams.pattern ?? ''}/ on ${colLabel}.`;
+    } else if (editingRec.operator === 'cross_column_expression') {
+      if (!userRenamedRule) {
+        syncedName = `Expression (${nextParams.expression ?? ''})`;
+      }
+      syncedDescription = `Verify cross-column expression ${nextParams.expression ?? ''}.`;
+    }
+
     onUpdateRecommendations((prev) => ({
       ...prev,
       recommendations: prev.recommendations.map((r) =>
         r.id === editingRec.id
           ? {
               ...r,
-              ruleName: editName.trim() || r.ruleName,
+              originalRuleName: r.originalRuleName ?? r.ruleName,
+              originalDescription: r.originalDescription ?? r.description,
+              ruleName: syncedName,
+              description: syncedDescription,
               suggestedSeverity: editSeverity,
               suggestedNullPolicy: editNullPolicy,
               params: nextParams,
@@ -550,6 +591,13 @@ export function RecommendationsPanel({
                           >
                             {rec.status}
                           </Badge>
+                          {rec.status !== 'already_configured' &&
+                          rec.matchingState === 'different_parameters' ? (
+                            <Badge tone="warning">different_parameters</Badge>
+                          ) : rec.status !== 'already_configured' &&
+                            rec.matchingState === 'conflicting_constraint' ? (
+                            <Badge tone="danger">conflicting_constraint</Badge>
+                          ) : null}
                         </div>
                         <div className="text-xs text-[var(--dv-text-secondary)]">
                           Target: <code className="font-mono">{rec.targetColumns.join(', ')}</code> ·

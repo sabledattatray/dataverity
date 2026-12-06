@@ -2,7 +2,7 @@ import { FileFormatSchema } from './dataset.js';
 import { RuleOperatorSchema } from './rules.js';
 import { SCORE_FORMULA_VERSION } from './scoring.js';
 
-export const APP_VERSION = '0.2.0-alpha.2' as const;
+export const APP_VERSION = '0.2.0-alpha.3' as const;
 export const CAPABILITY_ENGINE_VERSION = '0.1.0' as const;
 
 export const DATAVERITY_CAPABILITIES = {

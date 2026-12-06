@@ -261,6 +261,17 @@ export function reconcileDatasets(input: ReconcileInput): ReconcileResult {
     return base;
   };
 
+  const formatRowRawValues = (row: string[], isSource: boolean): string => {
+    if (mappings.length === 0) return row.join(' | ');
+    if (mappings.length === 1) {
+      const m = mappings[0]!;
+      return row[isSource ? m.sIdx : m.tIdx] ?? '';
+    }
+    return mappings
+      .map((m) => `${isSource ? m.sourceColumn : m.targetColumn}=${row[isSource ? m.sIdx : m.tIdx] ?? ''}`)
+      .join('; ');
+  };
+
   for (const [key, sList] of srcIdx.map.entries()) {
     const tList = tgtIdx.map.get(key);
     if (sList.length > 1) {
@@ -273,6 +284,7 @@ export function reconcileDatasets(input: ReconcileInput): ReconcileResult {
           category: 'source_only',
           key,
           sourceRowNumber: sList[0]!.rowNumber,
+          sourceRaw: formatRowRawValues(sList[0]!.row, true),
           reason: 'Key present in source only.',
         });
       }
@@ -322,6 +334,7 @@ export function reconcileDatasets(input: ReconcileInput): ReconcileResult {
           category: 'target_only',
           key,
           targetRowNumber: tList[0]!.rowNumber,
+          targetRaw: formatRowRawValues(tList[0]!.row, false),
           reason: 'Key present in target only.',
         });
       }

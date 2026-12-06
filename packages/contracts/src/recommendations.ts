@@ -53,6 +53,14 @@ export const RecommendationStatusSchema = z.enum([
 ]);
 export type RecommendationStatus = z.infer<typeof RecommendationStatusSchema>;
 
+export const RecommendationMatchingStateSchema = z.enum([
+  'exact_equivalent',
+  'different_parameters',
+  'conflicting_constraint',
+  'new',
+]);
+export type RecommendationMatchingState = z.infer<typeof RecommendationMatchingStateSchema>;
+
 export const RecommendationPreviewSchema = z.object({
   evaluatedCount: z.number().int().nonnegative(),
   passingCount: z.number().int().nonnegative(),
@@ -93,6 +101,10 @@ export const RuleRecommendationSchema = z.object({
   requiresBusinessConfirmation: z.boolean(),
   confirmationPrompt: z.string(),
   status: RecommendationStatusSchema,
+  matchingState: RecommendationMatchingStateSchema.optional(),
+  matchingReason: z.string().optional(),
+  originalRuleName: z.string().optional(),
+  originalDescription: z.string().optional(),
   preview: RecommendationPreviewSchema.optional(),
 });
 export type RuleRecommendation = z.infer<typeof RuleRecommendationSchema>;

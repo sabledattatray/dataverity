@@ -5,6 +5,16 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-alpha.3] — 2026-12-06
+
+### Fixed (Quality & Reliability Stabilization — Manual UAT Remediation)
+- **Generated Rule Metadata Synchronization (`DV-UAT-001`):** Editing parameters on discovered rule recommendations (`RecommendationsPanel.tsx`) now automatically synchronizes generated rule names and descriptions unless manually renamed by the user, while preserving `originalRuleName` and `originalDescription`.
+- **Banking Risk Rating Scale Compatibility (`DV-UAT-002`):** Updated `@dataverity/fixtures` (`banking.ts`) and `@dataverity/engine` (`compatibility.ts`) so `risk_rating` supports both categorical string scales (`bnk-risk-rating-values`) and numeric integer scales (`bnk-risk-rating-numeric-range`, default `[1, 5]`) with type-compatibility guards.
+- **Cross-Column Comparison Parameter Visibility (`DV-UAT-003`):** Updated `formatRuleParameters` (`rulePackHelpers.ts`) and the Rules table (`RulesAndScorecardPanel.tsx`) to display both compared columns and the formatted comparison expression (e.g. `Due_Date >= Disbursement_Date`) instead of `—`.
+- **Canonical Rule Identity & Duplicate Prevention (`DV-UAT-004`, `DV-UAT-005`):** Added `@dataverity/engine` `rules/canonical.ts` (`getCanonicalRuleKey`, `getCanonicalRuleSignature`, `compareRuleEquivalence`) to normalize `cross_column_comparison` (including directional flips like `A >= B` ≡ `B <= A`), `functional_dependency`, and other operators across Discovery, Industry Mapping, `WorkspacePage.handleAddApprovedRules`, and `RulesAndScorecardPanel.handleSubmitRule`, distinguishing `exact_equivalent`, `different_parameters`, `conflicting_constraint`, and `new`.
+- **Brittle Constant Numeric Range Suppression (`DV-UAT-006`):** `discoverRecommendations` no longer emits narrow constant `[x, x]` `numeric_range` rules when all observed values in the evaluated sample are identical.
+- **Reconciliation Orphan Raw Values & Tolerance Label (`DV-UAT-007`):** `reconcileDatasets` now populates `sourceRaw` for `source_only` and `targetRaw` for `target_only` examples, and `ReconciliationPanel.tsx` displays `Matched Within Tolerance` when `absTolerance > 0`.
+
 ## [0.2.0-alpha.2] — 2026-12-06
 
 ### Added (Industry Intelligence, Smart Column Mapping & Reusable Rule Packs — Alpha Prerelease)

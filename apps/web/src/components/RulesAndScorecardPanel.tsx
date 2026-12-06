@@ -24,6 +24,7 @@ import {
   type RunSnapshot,
 } from '@dataverity/contracts';
 import {
+  compareRuleEquivalence,
   formatQualityScore,
   getDimensionFailedCount,
   getTotalFailedEvaluations,
@@ -364,6 +365,15 @@ export function RulesAndScorecardPanel({
       threshold: { maxFailureCount: 0 },
       version: '1.0.0',
     };
+
+    const equivalence = compareRuleEquivalence(rule, pack.rules);
+    if (equivalence.state === 'exact_equivalent') {
+      setBuilderError(
+        equivalence.reason ??
+          'An equivalent rule with the same target columns and parameters already exists in this pack.',
+      );
+      return;
+    }
 
     onPackChange({
       ...pack,
@@ -758,7 +768,13 @@ export function RulesAndScorecardPanel({
                         />
                       </td>
                       <td className="px-2 py-1.5 font-medium">{r.name}</td>
-                      <td className="px-2 py-1.5 font-mono">{r.columns.join(', ') || 'dataset'}</td>
+                      <td className="px-2 py-1.5 font-mono">
+                        {r.operator === 'cross_column_comparison' &&
+                        r.params.otherColumn &&
+                        !r.columns.includes(r.params.otherColumn)
+                          ? [...r.columns, r.params.otherColumn].join(', ')
+                          : r.columns.join(', ') || 'dataset'}
+                      </td>
                       <td className="px-2 py-1.5 font-mono">{r.operator}</td>
                       <td className="px-2 py-1.5 font-mono text-[11px] text-[var(--color-text-secondary)]">
                         {formatRuleParameters(r)}
