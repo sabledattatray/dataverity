@@ -169,6 +169,49 @@ describe('DataVerity v0.2.0-alpha.3 UAT Stabilization & Regression Suite', () =>
     ]);
     expect(deduped.removedCount).toBe(1);
     expect(deduped.rules).toHaveLength(4);
+
+    // Policy-aware recommendation matching: differing severity/nullPolicy/threshold must NOT
+    // be marked 'already_configured' in discoverRuleRecommendations or evaluatePackCompatibility
+    const policySchema = [col('Loan_ID', 'string'), col('Disbursement_Date', 'date'), col('Due_Date', 'date')];
+    const policyRows = [
+      ['LN-1', '2026-01-01', '2026-12-01'],
+      ['LN-2', '2026-02-01', '2026-12-01'],
+      ['LN-3', '2026-03-01', '2026-12-01'],
+    ];
+    const policyProfile = profileDataset({
+      datasetId: 'ds-policy',
+      schema: policySchema,
+      rows: policyRows,
+      acceptedCount: policyRows.length,
+      rejectedCount: 0,
+    });
+    const criticalDateRule: Rule = {
+      id: 'r-due-critical',
+      name: 'Due_Date >= Disbursement_Date (Critical)',
+      description: 'Critical policy variant',
+      dimension: 'consistency',
+      columns: ['Due_Date'],
+      operator: 'cross_column_comparison',
+      params: { comparisonOp: 'gte', otherColumn: 'Disbursement_Date' },
+      severity: 'critical',
+      nullPolicy: 'ignore_null',
+      enabled: true,
+      threshold: { maxFailureCount: 0 },
+      version: '1.0.0',
+    };
+    const recWithDiffPolicy = discoverRuleRecommendations({
+      datasetId: 'ds-policy',
+      datasetFingerprint: 'fp-policy',
+      schema: policySchema,
+      profile: policyProfile,
+      rows: policyRows,
+      existingRules: [criticalDateRule],
+    });
+    const dateRec = recWithDiffPolicy.recommendations.find(
+      (r) => r.operator === 'cross_column_comparison'
+    );
+    expect(dateRec?.status).toBe('pending');
+    expect(dateRec?.matchingState).toBe('different_parameters');
   });
 
   it('DV-UAT-006: handles constant distributions, dominant+rare-outlier distributions, and legitimate wide distributions', () => {

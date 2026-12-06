@@ -139,9 +139,12 @@ function validateAgainstRuleContract(
       operator: rec.operator,
       columns: rec.targetColumns,
       params: rec.params,
+      severity: rec.suggestedSeverity,
+      nullPolicy: rec.suggestedNullPolicy,
+      threshold: { maxFailureCount: 0 },
     },
     existingRules,
-    { includePolicy: false }
+    { includePolicy: true }
   );
 
   if (eq.state === 'exact_equivalent') {

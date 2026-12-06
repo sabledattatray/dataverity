@@ -101,6 +101,7 @@ export function RulesAndScorecardPanel({
   const [dependentCol, setDependentCol] = useState(schema[1]?.name ?? schema[0]?.name ?? '');
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
+  const [packNotice, setPackNotice] = useState<string | null>(null);
   const [pendingPackReplace, setPendingPackReplace] = useState<RulePack | null>(null);
   const [lastDeleted, setLastDeleted] = useState<{ rule: Rule; index: number } | null>(null);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
@@ -118,6 +119,11 @@ export function RulesAndScorecardPanel({
   const ruleCompatibilities = useMemo(
     () => new Map(pack.rules.map((r) => [r.id, assessRuleCompatibility(r, schemaNames)])),
     [pack.rules, schemaNames],
+  );
+
+  const preflightDuplicateCount = useMemo(
+    () => deduplicateCanonicalRules(pack.rules.filter((r) => r.enabled)).removedCount,
+    [pack.rules],
   );
 
   const hasMappableRules = useMemo(
@@ -228,7 +234,14 @@ export function RulesAndScorecardPanel({
         seenIds.add(r.id);
         return r;
       });
-      const { rules: dedupedRules } = deduplicateCanonicalRules(idNormalized);
+      const { rules: dedupedRules, removedCount } = deduplicateCanonicalRules(idNormalized);
+      if (removedCount > 0) {
+        setPackNotice(
+          `Excluded ${removedCount} exact canonical duplicate rule(s) during JSON import; all distinct constraints and policies were preserved.`,
+        );
+      } else {
+        setPackNotice(null);
+      }
       const normalizedPack: RulePack = {
         ...validated.data,
         rules: dedupedRules,
@@ -487,6 +500,20 @@ export function RulesAndScorecardPanel({
             <span>Run Rules ({pack.rules.filter((r) => r.enabled).length} active)</span>
           </Button>
         </div>
+
+        {packNotice ? (
+          <Alert tone="info" title="Duplicate Rule Import Notice">
+            {packNotice}
+          </Alert>
+        ) : null}
+
+        {preflightDuplicateCount > 0 ? (
+          <Alert tone="warning" title="Validation Preflight: Canonical Duplicates Detected">
+            {preflightDuplicateCount} enabled rule(s) in this pack are exact canonical duplicates of
+            another rule (identical target, parameters, severity, null policy, and threshold). User
+            rules are preserved; review or disable duplicates before running if unintended.
+          </Alert>
+        ) : null}
 
         {pendingPackReplace ? (
           <Alert tone="warning" title="Confirm Rule Pack Replacement">

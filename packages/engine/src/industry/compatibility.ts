@@ -282,9 +282,12 @@ export function evaluatePackCompatibility(
         operator: template.operator,
         columns: ruleTargetCols,
         params,
+        severity: template.suggestedSeverity,
+        nullPolicy: template.suggestedNullPolicy,
+        threshold: { maxFailureCount: 0 },
       },
       existingRules,
-      { includePolicy: false }
+      { includePolicy: true }
     );
 
     if (eq.state === 'exact_equivalent') {

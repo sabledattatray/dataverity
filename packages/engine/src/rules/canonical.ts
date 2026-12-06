@@ -347,10 +347,17 @@ export function compareRuleEquivalence<T extends RuleLike>(
   }
 
   const firstMatch = sameTargetRules[0]!;
+  const sameParams = sameTargetRules.some(
+    (r) =>
+      getCanonicalRuleSignature(r, { includePolicy: false }) ===
+      getCanonicalRuleSignature(candidate, { includePolicy: false }),
+  );
   return {
     state: 'different_parameters',
     matchedRule: firstMatch,
-    reason: 'A rule targeting the same column(s) already exists with different parameters.',
+    reason: sameParams
+      ? 'An equivalent constraint targets the same column(s) with a different severity, null policy, or threshold.'
+      : 'A rule targeting the same column(s) already exists with different parameters.',
   };
 }
 
