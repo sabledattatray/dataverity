@@ -92,8 +92,8 @@ export function FeaturesPage() {
     },
     {
       icon: ShieldCheck,
-      title: '15 Rule Operators & Scorecard',
-      body: 'Evaluate not-null, not-blank, single/composite unique keys, accepted values, numeric/date ranges, ReDoS-safe regex (re2js), cross-column checks, conditional required, foreign keys, and exact-decimal aggregates with N/A for zero-denominator dimensions.',
+      title: '17 Rule Operators & Scorecard',
+      body: 'Evaluate not-null, not-blank, single/composite unique keys, accepted values, numeric/date ranges, ReDoS-safe regex (re2js), AST cross-column expressions, functional dependencies, conditional required, foreign keys, and exact-decimal aggregates with adaptive precision and N/A for zero-denominator dimensions.',
     },
     {
       icon: Scale,
@@ -271,10 +271,13 @@ export function PrivacyPage() {
           </ul>
         </section>
 
-        <p>
-          See also our <Link to="/security" className="text-[var(--color-primary)] underline">Security Model</Link>{' '}
-          for parser hardening and Content Security Policy details.
-        </p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Note: Self-hosted deployments load static application assets from your hosting origin,
+            and outbound documentation/GitHub links open external destinations when clicked.
+            DataVerity does not claim regulatory certification; review our{' '}
+            <Link to="/security" className="text-[var(--color-primary)] underline">Security Model</Link>{' '}
+            for parser hardening and Content Security Policy details.
+          </p>
       </div>
     </DocShell>
   );
@@ -404,6 +407,30 @@ export function ChangelogPage() {
       <div className="max-w-[72ch] space-y-6">
         <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
           <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">v0.1.0-alpha.5</h2>
+            <span className="text-xs font-mono text-[var(--color-text-muted)]">2026-12-06</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm">
+            <li>Preserved raw profiling completeness precision in JSON exports and added adaptive percentage formatting across the workbench, PDF, HTML, and Markdown reports.</li>
+            <li>Upgraded the client-side PDF evidence report with Precision Blue KPI cards, dimension &amp; violation bar charts, throughput metrics, and deterministic remediation recommendations.</li>
+            <li>Launched <code className="font-mono">/compare</code>, refined homepage product positioning, and completed Alpha.5 stabilization verification.</li>
+          </ul>
+        </section>
+
+        <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">v0.1.0-alpha.4</h2>
+            <span className="text-xs font-mono text-[var(--color-text-muted)]">2026-12-06</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm">
+            <li>Lifted rule packs, validation lifecycle state, and schema baselines to session-level <code className="font-mono">WorkspacePage</code> ownership so tab navigation and profiling mode switches never reset rules.</li>
+            <li>Added stale-result protection (<code className="font-mono">validationRevisionRef</code>), duplicate-safe rule IDs (<code className="font-mono">createUniqueRuleId</code>), separate numeric min/max bounds, AST/FD validation, in-place editing, and undoable deletion.</li>
+            <li>Verified across Chromium, Firefox, and WebKit with zero external network leaks.</li>
+          </ul>
+        </section>
+
+        <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
+          <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">v0.1.0-alpha.1</h2>
             <span className="text-xs font-mono text-[var(--color-text-muted)]">2026-12-06</span>
           </div>
@@ -444,7 +471,7 @@ export function RoadmapPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-3">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-            Implemented (v0.1.0-alpha.1)
+            Implemented (v0.1.0-alpha.5)
           </h2>
           <ul className="list-disc pl-5 space-y-1.5 text-sm">
             <li>Local CSV, TSV, XLSX, JSON, NDJSON, and Parquet ingestion</li>

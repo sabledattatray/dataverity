@@ -373,6 +373,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 text-sm">
               {[
                 { to: '/features', label: 'Features' },
+                { to: '/compare', label: 'Compare' },
                 { to: '/docs', label: 'Docs' },
                 { to: '/blog', label: 'Blog' },
                 { to: '/privacy', label: 'Privacy' },
@@ -455,6 +456,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link to="/features" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Features
             </Link>
+            <Link to="/compare" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+              Compare
+            </Link>
             <Link to="/tools" className="py-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
               Tools
             </Link>
@@ -489,7 +493,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-10 text-xs text-[var(--color-text-muted)]">
+      {isWorkspace ? (
+        <footer className="border-t border-[var(--dv-border)] bg-[var(--dv-surface)] py-3 text-xs text-[var(--dv-text-muted)]">
+          <div className="w-full lg:w-[95vw] max-w-[1680px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold text-[var(--dv-text-primary)]">DataVerity</span>
+              <span className="font-mono text-[11px]">{APP_VERSION}</span>
+              <span>·</span>
+              <span>Browser-Local Workbench (MIT)</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/docs" className="hover:text-[var(--dv-text-primary)] hover:underline">
+                Docs
+              </Link>
+              <Link to="/privacy" className="hover:text-[var(--dv-text-primary)] hover:underline">
+                Privacy
+              </Link>
+              <Link to="/security" className="hover:text-[var(--dv-text-primary)] hover:underline">
+                Security
+              </Link>
+              <Link to="/licenses" className="hover:text-[var(--dv-text-primary)] hover:underline">
+                License
+              </Link>
+            </div>
+          </div>
+        </footer>
+      ) : (
+        <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] py-10 text-xs text-[var(--color-text-muted)]">
         <div className="max-w-[1160px] mx-auto px-4 sm:px-6 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-6 border-b border-[var(--color-border-subtle)]">
             <Link
@@ -678,6 +708,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
+      )}
       {showBackToTop && (
         <button
           type="button"

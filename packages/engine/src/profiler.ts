@@ -114,6 +114,10 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
   }
 
   let totalNullCells = 0;
+  let totalBlankCells = 0;
+  let totalInvalidCells = 0;
+  let candidateKeyCount = 0;
+  let constantColumnCount = 0;
   const columns: ColumnProfile[] = input.schema.map((col, colIdx) => {
     if (input.signal?.aborted) throw new Error('CANCELLED');
 
@@ -205,6 +209,8 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
     }
 
     totalNullCells += nullCount;
+    totalBlankCells += blankCount;
+    totalInvalidCells += invalidConversionCount;
 
     const distinctCount = freq.size;
     const uniquenessRatio =
@@ -270,6 +276,9 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
       blankCount === 0 &&
       distinctCount === nonNullCount;
 
+    if (isCandidateKey) candidateKeyCount++;
+    if (cardinalityClass === 'constant') constantColumnCount++;
+
     const candidateKeyNote = isCandidateKey
       ? sampling.exactness === 'EXACT'
         ? 'Verified candidate key (100% full scan: 0 nulls, 0 blanks, 100% unique).'
@@ -319,7 +328,13 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
   const effectiveRowsPerSec = Math.round(rowCount / secs);
   const effectiveCellsPerSec = Math.round((rowCount * input.schema.length) / secs);
   const profilingMode: ProfilingMode =
-    input.profilingMode ?? (sampling.exactness === 'EXACT' ? 'exact' : 'sampled');
+    sampling.exactness === 'EXACT' ? 'exact' : 'sampled';
+  const requestedMode: ProfilingMode =
+    input.profilingMode ?? (input.sampleLimit !== undefined && input.sampleLimit < input.rows.length ? 'sampled' : 'exact');
+  const requestedSampleLimit = input.sampleLimit ?? null;
+  const totalCells = rowCount * input.schema.length;
+  const completenessPercent =
+    totalCells > 0 ? ((totalCells - totalNullCells) / totalCells) * 100 : null;
 
   const warnings: string[] = [];
   if (rowCount === 0) {
@@ -334,6 +349,8 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
     engineVersion: ENGINE_VERSION,
     sampling,
     profilingMode,
+    requestedMode,
+    requestedSampleLimit,
     coverageRatio,
     effectiveRowsPerSec,
     effectiveCellsPerSec,
@@ -342,6 +359,11 @@ export function profileDataset(input: ProfileDatasetInput): Profile {
     acceptedCount: input.acceptedCount,
     rejectedCount: input.rejectedCount,
     totalNullCells,
+    totalBlankCells,
+    totalInvalidCells,
+    candidateKeyCount,
+    constantColumnCount,
+    completenessPercent,
     duplicateRowGroups,
     excessDuplicateRows,
     durationMs,

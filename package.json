@@ -1,6 +1,6 @@
 {
   "name": "dataverity",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.5",
   "private": true,
   "description": "DataVerity — Local-first open-source Data Quality, Profiling, Reconciliation & Observability Workbench",
   "license": "MIT",

@@ -15,10 +15,16 @@ import {
   type ReconcileResult,
   type RulePack,
   type RunSnapshot,
+  type SchemaBaseline,
+  type SchemaDiffResult,
 } from '@dataverity/contracts';
-import { serializeRowsToCsv } from '@dataverity/engine';
-import { RETAIL_ORDERS_FIXTURE, STARTER_RULE_PACKS } from '@dataverity/fixtures';
-import { BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
+import { formatQualityScore, serializeRowsToCsv } from '@dataverity/engine';
+import { RETAIL_ORDERS_FIXTURE } from '@dataverity/fixtures';
+import {
+  EMPTY_CUSTOM_PACK,
+  selectDefaultRulePackForSchema,
+} from '../utils/rulePackHelpers.js';
+import { Alert, Badge, BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
 import { ReportsPanel } from '../components/ReportsPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
@@ -47,15 +53,24 @@ export function WorkspacePage() {
   const [parsed, setParsed] = useState<ParsedTable | null>(null);
   const [schemaOverrides, setSchemaOverrides] = useState<Column[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [rulePack, setRulePack] = useState<RulePack>(() => structuredClone(EMPTY_CUSTOM_PACK));
+  const [validationState, setValidationState] = useState<
+    'not_assessed' | 'running' | 'completed' | 'stale' | 'failed'
+  >('not_assessed');
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [datasetChangeNotice, setDatasetChangeNotice] = useState<string | null>(null);
   const [runSnapshot, setRunSnapshot] = useState<RunSnapshot | null>(null);
   const [scorecard, setScorecard] = useState<QualityScorecard | null>(null);
   const [reconcileResult, setReconcileResult] = useState<ReconcileResult | null>(null);
+  const [schemaBaseline, setSchemaBaseline] = useState<SchemaBaseline | null>(null);
+  const [schemaDiff, setSchemaDiff] = useState<SchemaDiffResult | null>(null);
   const [projects, setProjects] = useState<ProjectMetadata[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
   const [activeTab, setActiveTab] = useState<
     'profile' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
   >('profile');
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
+  const [showIdFreqTable, setShowIdFreqTable] = useState(false);
   const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
 
   const [busyPhase, setBusyPhase] = useState<string | null>(null);
@@ -68,6 +83,7 @@ export function WorkspacePage() {
   const opfsSupported = useMemo(() => isOpfsSupported(), []);
 
   const coordinatorRef = useRef<WorkerJobCoordinator | null>(null);
+  const validationRevisionRef = useRef(0);
 
   useEffect(() => {
     if (!busyPhase) return;
@@ -150,6 +166,19 @@ export function WorkspacePage() {
         setProfile(null);
         setRunSnapshot(null);
         setScorecard(null);
+        setValidationError(null);
+        setValidationState('not_assessed');
+        validationRevisionRef.current += 1;
+        setRulePack((prev) => {
+          if (prev.rules.length > 0) {
+            setDatasetChangeNotice(
+              `Retained ${prev.rules.length} existing rule(s) from your session and revalidated compatibility against "${name}".`,
+            );
+            return prev;
+          }
+          setDatasetChangeNotice(null);
+          return selectDefaultRulePackForSchema(table.schema);
+        });
         setSelectedRow(null);
         setStage('preview');
       } catch (err) {
@@ -201,6 +230,19 @@ export function WorkspacePage() {
         setProfile(null);
         setRunSnapshot(null);
         setScorecard(null);
+        setValidationError(null);
+        setValidationState('not_assessed');
+        validationRevisionRef.current += 1;
+        setRulePack((prev) => {
+          if (prev.rules.length > 0) {
+            setDatasetChangeNotice(
+              `Retained ${prev.rules.length} existing rule(s) from your session and revalidated compatibility against "${file.name}".`,
+            );
+            return prev;
+          }
+          setDatasetChangeNotice(null);
+          return selectDefaultRulePackForSchema(table.schema);
+        });
         setSelectedRow(null);
         setStage('preview');
         return;
@@ -215,18 +257,23 @@ export function WorkspacePage() {
   };
 
   const handleTypeOverride = (colId: string, nextType: LogicalType) => {
+    validationRevisionRef.current += 1;
     setSchemaOverrides((prev) =>
       prev.map((c) => (c.id === colId ? { ...c, logicalType: nextType } : c))
     );
+    if (runSnapshot || scorecard) {
+      setValidationState('stale');
+    }
   };
 
   const runProfile = async (overrideLimit?: number | 'exact') => {
     if (!parsed) return;
     const chosen = overrideLimit ?? profilingSampleLimit;
     const effectiveLimit = chosen === 'exact' ? parsed.rows.length : chosen;
-    const mode = chosen === 'exact' || parsed.rows.length <= effectiveLimit ? 'exact' : 'sampled';
+    const requestedMode = chosen === 'exact' ? 'exact' : 'sampled';
+    const effectiveMode = parsed.rows.length <= effectiveLimit ? 'exact' : 'sampled';
     setErrorMsg(null);
-    setBusyPhase(`Running ${mode} profiler in Web Worker...`);
+    setBusyPhase(`Running ${effectiveMode} profiler in Web Worker...`);
     try {
       const res = await runWorkerJob<Profile>('PROFILE', {
         datasetId: isDemo ? RETAIL_ORDERS_FIXTURE.id : `local_${Date.now()}`,
@@ -235,7 +282,7 @@ export function WorkspacePage() {
         acceptedCount: parsed.acceptedCount,
         rejectedCount: parsed.rejectedCount,
         sampleLimit: effectiveLimit,
-        profilingMode: mode,
+        profilingMode: requestedMode,
       });
       setProfile(res);
       setSelectedColumnId(res.columns[0]?.columnId ?? null);
@@ -278,26 +325,71 @@ export function WorkspacePage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleRulePackChange = useCallback(
+    (nextPack: RulePack) => {
+      validationRevisionRef.current += 1;
+      if (validationState === 'running') {
+        coordinatorRef.current?.cancelActiveJob();
+      }
+      setRulePack(nextPack);
+      setValidationError(null);
+      if (
+        runSnapshot !== null ||
+        scorecard !== null ||
+        validationState === 'completed' ||
+        validationState === 'failed' ||
+        validationState === 'running'
+      ) {
+        setValidationState('stale');
+      }
+    },
+    [runSnapshot, scorecard, validationState],
+  );
+
+  const handleResetRulePackToDefault = useCallback(() => {
+    validationRevisionRef.current += 1;
+    setRulePack(selectDefaultRulePackForSchema(schemaOverrides));
+    setRunSnapshot(null);
+    setScorecard(null);
+    setValidationError(null);
+    setValidationState('not_assessed');
+    setDatasetChangeNotice(null);
+  }, [schemaOverrides]);
+
   const handleRunRulePack = async (pack: RulePack) => {
     if (!parsed || !profile) return;
+    const jobRevision = validationRevisionRef.current;
+    const jobFingerprint = parsed.fingerprint;
     setErrorMsg(null);
+    setValidationError(null);
+    setValidationState('running');
     setBusyPhase('Evaluating rules in Web Worker...');
     try {
       const res = await runWorkerJob<{ run: RunSnapshot; scorecard: QualityScorecard }>(
         'RUN_RULES',
         {
           datasetId: profile.datasetId,
-          datasetFingerprint: parsed.fingerprint,
+          datasetFingerprint: jobFingerprint,
           schema: schemaOverrides,
           rows: parsed.rows,
           rulePack: pack,
           profile,
         }
       );
+      if (validationRevisionRef.current !== jobRevision) {
+        return;
+      }
       setRunSnapshot(res.run);
       setScorecard(res.scorecard);
+      setValidationState('completed');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Rule execution failed.');
+      if (validationRevisionRef.current !== jobRevision) {
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Rule execution failed.';
+      setErrorMsg(msg);
+      setValidationError(msg);
+      setValidationState('failed');
     }
   };
 
@@ -359,10 +451,10 @@ export function WorkspacePage() {
       project: proj,
       datasets: [],
       profiles: profile ? [profile] : [],
-      rulePacks: [],
+      rulePacks: rulePack.rules.length > 0 ? [rulePack] : [],
       runs: runSnapshot ? [runSnapshot] : [],
       reconciliations: reconcileResult ? [reconcileResult] : [],
-      schemaBaselines: [],
+      schemaBaselines: schemaBaseline ? [schemaBaseline] : [],
     });
     const blob = new Blob([JSON.stringify(manifest, null, 2)], {
       type: 'application/json',
@@ -401,13 +493,19 @@ export function WorkspacePage() {
   };
 
   const resetWorkspace = () => {
+    validationRevisionRef.current += 1;
     coordinatorRef.current?.terminate();
     setStage('empty');
     setParsed(null);
     setProfile(null);
     setRunSnapshot(null);
     setScorecard(null);
+    setValidationError(null);
+    setValidationState('not_assessed');
+    setDatasetChangeNotice(null);
     setReconcileResult(null);
+    setSchemaBaseline(null);
+    setSchemaDiff(null);
     setRawTextCache(null);
     setErrorMsg(null);
     setSelectedRow(null);
@@ -423,7 +521,7 @@ export function WorkspacePage() {
 
   return (
     <ErrorBoundary fallbackTitle="Workspace encountered an unexpected error">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="w-full lg:w-[95vw] max-w-[1680px] mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-4">
           <div>
             <h1 className="text-2xl font-bold">Local Workbench</h1>
@@ -745,26 +843,70 @@ export function WorkspacePage() {
               </div>
             </div>
 
-            {activeTab === 'profile' ? (
+            {activeTab === 'profile' ? (() => {
+              const isSampled = profile.sampling.exactness === 'SAMPLED';
+              const scopePrefix = isSampled ? 'Sample' : 'Full-Dataset';
+              const scopeSub = isSampled ? 'Within sample' : '100% of accepted rows';
+              const isIdentifierCol =
+                selectedColProfile !== null &&
+                (selectedColProfile.cardinalityClass === 'unique_identifier' ||
+                  Boolean(selectedColProfile.isCandidateKey));
+              return (
               <div className="space-y-6">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {profile.requestedMode === 'sampled' && !isSampled ? (
+                  <Alert tone="info" title="Requested vs Effective Mode">
+                    Requested <strong>Sample {(profile.requestedSampleLimit ?? 0).toLocaleString()}</strong>{' '}
+                    → Executed <strong>Exact Full Scan (100%)</strong>. Because the population (
+                    {profile.acceptedCount.toLocaleString()} rows) is smaller than the requested sample
+                    limit, all available records were analyzed and sampling was unnecessary.
+                  </Alert>
+                ) : null}
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                   <MetricCard
                     label="Dataset / Profiled"
                     value={`${profile.acceptedCount.toLocaleString()} / ${profile.rowCount.toLocaleString()}`}
                     sublabel={`${profile.sampling.exactness} (${((profile.coverageRatio ?? 1) * 100).toFixed(1)}% coverage)`}
                   />
-                  <MetricCard label="Columns" value={profile.columnCount} />
                   <MetricCard
-                    label="Sample Null Cells"
-                    value={profile.totalNullCells.toLocaleString()}
-                    sublabel={profile.sampling.exactness === 'SAMPLED' ? 'Within sample' : 'Full dataset'}
+                    label={`${scopePrefix} Completeness`}
+                    value={formatQualityScore(
+                      profile.completenessPercent ?? null,
+                      profile.totalNullCells,
+                    )}
+                    sublabel={`${profile.columnCount} columns · ${scopeSub}`}
                   />
                   <MetricCard
-                    label="Duplicate Groups"
+                    label={`${scopePrefix} Null Cells`}
+                    value={profile.totalNullCells.toLocaleString()}
+                    sublabel={scopeSub}
+                  />
+                  <MetricCard
+                    label={`${scopePrefix} Blank Cells`}
+                    value={(profile.totalBlankCells ?? 0).toLocaleString()}
+                    sublabel={scopeSub}
+                  />
+                  <MetricCard
+                    label={`${scopePrefix} Invalid Cells`}
+                    value={(profile.totalInvalidCells ?? 0).toLocaleString()}
+                    sublabel={scopeSub}
+                  />
+                  <MetricCard
+                    label={`${scopePrefix} Duplicate Groups`}
                     value={profile.duplicateRowGroups}
                     sublabel={`${profile.excessDuplicateRows} excess rows (${profile.sampling.exactness.toLowerCase()})`}
                   />
-                  <MetricCard label="Rejected Rows" value={profile.rejectedCount} />
+                  <MetricCard
+                    label="Candidate Keys"
+                    value={profile.candidateKeyCount ?? 0}
+                    sublabel={isSampled ? 'Requires full-dataset check' : '0 nulls, 0 blanks, 100% unique'}
+                  />
+                  <MetricCard
+                    label="Constant Columns"
+                    value={profile.constantColumnCount ?? 0}
+                    sublabel="Single distinct non-null value"
+                  />
+                  <MetricCard label="Rejected Rows" value={profile.rejectedCount} sublabel="Ingestion accounting" />
                   <MetricCard
                     label="Compute Time"
                     value={`${profile.durationMs} ms`}
@@ -774,8 +916,8 @@ export function WorkspacePage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="lg:col-span-2 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-7 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead className="bg-[var(--color-bg-muted)] border-b border-[var(--color-border)]">
                         <tr>
@@ -794,7 +936,10 @@ export function WorkspacePage() {
                           return (
                             <tr
                               key={col.columnId}
-                              onClick={() => setSelectedColumnId(col.columnId)}
+                              onClick={() => {
+                                setSelectedColumnId(col.columnId);
+                                setShowIdFreqTable(false);
+                              }}
                               className={`border-b border-[var(--color-border-subtle)] cursor-pointer ${
                                 selected
                                   ? 'bg-[var(--color-bg-muted)]'
@@ -825,14 +970,21 @@ export function WorkspacePage() {
                     </table>
                   </div>
 
-                  <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 space-y-4">
+                  <div className="lg:col-span-5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 space-y-4">
                     {selectedColProfile ? (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          <h2 className="font-mono font-semibold text-sm">
-                            {selectedColProfile.columnName}
-                          </h2>
-                          <span className="text-xs font-mono text-[var(--color-text-muted)]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <h2 className="font-mono font-semibold text-sm truncate">
+                              {selectedColProfile.columnName}
+                            </h2>
+                            {selectedColProfile.cardinalityClass ? (
+                              <Badge tone={selectedColProfile.isCandidateKey ? 'success' : 'neutral'}>
+                                {selectedColProfile.cardinalityClass.replace('_', ' ')}
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <span className="text-xs font-mono text-[var(--color-text-muted)] shrink-0">
                             {selectedColProfile.logicalType}
                           </span>
                         </div>
@@ -867,24 +1019,110 @@ export function WorkspacePage() {
                           </dl>
                         ) : null}
 
-                        <BarChart
-                          title={
-                            selectedColProfile.histogram.length > 0
-                              ? 'Numeric Histogram'
-                              : 'Top Values'
-                          }
-                          data={
-                            selectedColProfile.histogram.length > 0
-                              ? selectedColProfile.histogram.map((b) => ({
-                                  label: b.label,
-                                  count: b.count,
-                                }))
-                              : selectedColProfile.topValues.map((tv) => ({
+                        {isIdentifierCol && selectedColProfile.histogram.length === 0 ? (
+                          <div className="space-y-3 rounded-lg border border-[var(--dv-border)] bg-[var(--dv-background-secondary)] p-3.5 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[var(--dv-text-primary)]">
+                                Identifier &amp; Candidate Key Analysis
+                              </span>
+                              <span className="text-[11px] text-[var(--dv-text-muted)]">
+                                {scopePrefix}
+                              </span>
+                            </div>
+                            <dl className="grid grid-cols-2 gap-2">
+                              <div>
+                                <dt className="text-[var(--dv-text-muted)]">Distinct / Uniqueness</dt>
+                                <dd className="font-mono tabular-nums font-medium">
+                                  {selectedColProfile.distinctCount.toLocaleString()} (
+                                  {((selectedColProfile.uniquenessRatio ?? 0) * 100).toFixed(2)}%)
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--dv-text-muted)]">Duplicate Occurrences</dt>
+                                <dd className="font-mono tabular-nums font-medium">
+                                  {Math.max(
+                                    0,
+                                    selectedColProfile.nonNullCount - selectedColProfile.distinctCount
+                                  ).toLocaleString()}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--dv-text-muted)]">Null / Blank / Invalid</dt>
+                                <dd className="font-mono tabular-nums">
+                                  {selectedColProfile.nullCount} / {selectedColProfile.blankCount} /{' '}
+                                  {selectedColProfile.invalidConversionCount}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-[var(--dv-text-muted)]">Candidate Key Status</dt>
+                                <dd className="font-medium">
+                                  {selectedColProfile.isCandidateKey
+                                    ? isSampled
+                                      ? 'Potential (needs full scan)'
+                                      : 'Verified candidate key'
+                                    : 'Not a candidate key'}
+                                </dd>
+                              </div>
+                            </dl>
+                            {selectedColProfile.candidateKeyNote ? (
+                              <p className="text-[11px] text-[var(--dv-text-secondary)]">
+                                {selectedColProfile.candidateKeyNote}
+                              </p>
+                            ) : null}
+                            {selectedColProfile.topValues.length > 0 ? (
+                              <div>
+                                <div className="text-[11px] font-medium text-[var(--dv-text-muted)] mb-1">
+                                  Representative example values (not a business primary key claim)
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {selectedColProfile.topValues.slice(0, 5).map((tv) => (
+                                    <code
+                                      key={tv.value}
+                                      className="px-1.5 py-0.5 rounded bg-[var(--dv-surface)] border border-[var(--dv-border)] font-mono text-[11px]"
+                                    >
+                                      {tv.value}
+                                    </code>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => setShowIdFreqTable((v) => !v)}
+                              className="text-xs underline text-[var(--dv-primary)] cursor-pointer"
+                            >
+                              {showIdFreqTable ? 'Hide frequency table' : 'Show frequency table'}
+                            </button>
+                            {showIdFreqTable ? (
+                              <BarChart
+                                title={`Top Values (${scopePrefix})`}
+                                data={selectedColProfile.topValues.map((tv) => ({
                                   label: tv.value,
                                   count: tv.count,
-                                }))
-                          }
-                        />
+                                }))}
+                              />
+                            ) : null}
+                          </div>
+                        ) : (
+                          <BarChart
+                            title={
+                              selectedColProfile.histogram.length > 0
+                                ? `Numeric Histogram (${scopePrefix})`
+                                : `Top Values (${scopePrefix})`
+                            }
+                            data={
+                              selectedColProfile.histogram.length > 0
+                                ? selectedColProfile.histogram.map((b) => ({
+                                    label: b.label,
+                                    count: b.count,
+                                  }))
+                                : selectedColProfile.topValues.map((tv) => ({
+                                    label: tv.value,
+                                    count: tv.count,
+                                  }))
+                            }
+                          />
+                        )}
 
                         {selectedColProfile.warnings.length > 0 ? (
                           <div className="space-y-1 pt-2 border-t border-[var(--color-border-subtle)]">
@@ -903,15 +1141,25 @@ export function WorkspacePage() {
                   </div>
                 </div>
               </div>
-            ) : activeTab === 'rules' ? (
+              );
+            })() : null}
+            <div className={activeTab === 'rules' ? '' : 'hidden'}>
               <RulesAndScorecardPanel
                 schema={schemaOverrides}
+                pack={rulePack}
+                onPackChange={handleRulePackChange}
+                onResetPackToDefault={handleResetRulePackToDefault}
+                validationState={validationState}
+                validationError={validationError}
+                datasetChangeNotice={datasetChangeNotice}
+                onDismissDatasetNotice={() => setDatasetChangeNotice(null)}
                 onRunRulePack={handleRunRulePack}
-                runSnapshot={runSnapshot}
-                scorecard={scorecard}
+                runSnapshot={validationState === 'completed' ? runSnapshot : null}
+                scorecard={validationState === 'completed' ? scorecard : null}
                 busy={Boolean(busyPhase)}
               />
-            ) : activeTab === 'reconcile' ? (
+            </div>
+            <div className={activeTab === 'reconcile' ? '' : 'hidden'}>
               <ReconciliationPanel
                 sourceName={datasetName}
                 sourceSchema={schemaOverrides}
@@ -919,22 +1167,27 @@ export function WorkspacePage() {
                 result={reconcileResult}
                 busy={Boolean(busyPhase)}
               />
-            ) : activeTab === 'schema' ? (
+            </div>
+            {activeTab === 'schema' ? (
               <SchemaContractPanel
                 datasetName={datasetName}
                 currentColumns={schemaOverrides}
-                rules={STARTER_RULE_PACKS[0]!.rules}
+                rules={rulePack.rules}
+                baseline={schemaBaseline}
+                diff={schemaDiff}
+                onBaselineChange={setSchemaBaseline}
+                onDiffChange={setSchemaDiff}
               />
             ) : activeTab === 'reports' ? (
               <ReportsPanel
                 datasetName={datasetName}
                 datasetFingerprint={parsed.fingerprint}
                 profile={profile}
-                runSnapshot={runSnapshot}
-                scorecard={scorecard}
+                runSnapshot={validationState === 'completed' ? runSnapshot : null}
+                scorecard={validationState === 'completed' ? scorecard : null}
                 reconciliation={reconcileResult}
               />
-            ) : (
+            ) : activeTab === 'explorer' ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
@@ -985,7 +1238,7 @@ export function WorkspacePage() {
                   </div>
                 ) : null}
               </div>
-            )}
+            ) : null}
           </section>
         ) : null}
       </div>

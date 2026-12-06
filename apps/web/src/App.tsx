@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.js';
 import { AboutPage } from './pages/AboutPage.js';
+import { ComparePage } from './pages/ComparePage.js';
 import { HomePage } from './pages/HomePage.js';
 import {
   ChangelogPage,
@@ -39,6 +40,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/compare" element={<ComparePage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/docs" element={<DocsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

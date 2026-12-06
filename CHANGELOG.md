@@ -5,6 +5,28 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.5] — 2026-12-06
+
+### Added & Hardened (Product Differentiation & Evidence Reporting Stabilization — Alpha Prerelease)
+- **Adaptive Profiling Completeness Precision:** Preserved raw floating-point precision in `profile.completenessPercent` (`profiler.ts`) and JSON exports while formatting UI, PDF, Markdown, and HTML outputs adaptively (`99.997%` for 100 nulls / 3,000,000 cells; `100%` reserved exclusively for 0 null cells).
+- **Enterprise-Grade PDF Evidence Report:** Added 4 Precision Blue Executive KPI Cards, `PASS` / `FAIL` / `RELEASE BLOCKED` status highlighting, vector Data Quality Dimension horizontal bar chart, Severity Violation Distribution bar chart, profiling & validation execution time + throughput (`rows/s`), full-row vs. business-key duplicate accounting, and deterministic remediation recommendations (`packages/reports/src/pdf.ts`).
+- **Product Positioning & Ecosystem Comparison:** Added `/compare` (*DataVerity vs Traditional Data Quality Tools*) covering 8 tools with official documentation references, upgraded `HomePage` with *Why DataVerity?*, *Why a 99.98% Quality Score Can Still Fail*, *Tested with Realistic Synthetic Data Workloads*, and *Built for Your Workflow*, and restructured `README.md`.
+- **Independent Stabilization & Governance:** Added `ALPHA-5-INDEPENDENT-VERIFICATION.md`, `CLAIM-VERIFICATION-MATRIX.md`, `REPORT-VERIFICATION.md`, and `v0.1.0-alpha.5` release notes & P1/P2 roadmap specifications.
+
+## [0.1.0-alpha.4] — 2026-12-06
+
+### Fixed & Hardened (Workspace Reliability & Rule Management Update — Alpha Prerelease)
+- **P0 Session-Level Rule State Ownership:** Lifted `rulePack`, `validationState`, `validationError`, `schemaBaseline`, and `schemaDiff` into `WorkspacePage.tsx` and kept `RulesAndScorecardPanel` and `ReconciliationPanel` mounted across tab switches so custom rules, expressions, and configurations are never lost when navigating tabs or switching profiling modes (`Exact Full Scan` vs `Sampled`).
+- **Stable Rule Identifiers & Concurrency Guard:** Replaced `Date.now()` rule IDs with `createUniqueRuleId()` (`crypto.randomUUID()` with monotonic fallback), normalized duplicate imported rule IDs, and added `validationRevisionRef` in `WorkspacePage.tsx` so stale or cancelled worker jobs cannot overwrite current results.
+- **Rule Builder & Validation Lifecycle:** Added separate minimum/maximum numeric bounds inputs with `min <= max` validation, AST expression syntax validation, dropdown-based `functional_dependency` dependent column selection, in-place `Edit Rule`, `Duplicate Rule`, `Delete Rule` with `Undo Delete`, inline pack-replacement confirmation, and explicit `not_assessed` / `running` / `completed` / `stale` / `failed` lifecycle states.
+- **Dataset Replacement Compatibility:** Retaining an active rule pack across dataset changes revalidates compatibility against the new schema, preserves incompatible rules for editing, and clears prior validation scores.
+
+## [0.1.0-alpha.3] — 2026-12-06
+
+### Added & Fixed
+- **Workspace Shell & Evidence Reporting:** Separated `/workspace` and `/datasets` compact footer from public marketing pages; upgraded `pdf.ts` with Precision Blue palette, sequential section numbering, multi-line `wrapText()`, full 64-char SHA-256 fingerprints, and dynamic `package.json` versioning in `ReportsPanel` and CLI.
+- **Rule Compatibility & Portability:** Added compatibility classification (`Compatible`, `Requires mapping`, `Missing column`, `Disabled`), `Apply Safe Case-Insensitive Mapping`, `Export Pack` / `Import Pack`, reconciliation `aggregateDiffs` + mismatch CSV export, and schema baseline JSON import/export.
+
 ## [0.1.0-alpha.2] — 2026-12-06
 
 ### Added

@@ -37,6 +37,7 @@ test.describe('Network Privacy Canary Regression', () => {
 
     await expect(page.getByText(/Dataset \/ Profiled/i)).toBeVisible({ timeout: 10000 });
     await page.getByRole('tab', { name: /Rules & Quality Score/i }).click();
+    await page.getByRole('button', { name: /Add Rule/i }).click();
     await page.getByRole('button', { name: /Run Rules/i }).click();
     await expect(page.getByText(/Run Status/i)).toBeVisible({ timeout: 10000 });
 

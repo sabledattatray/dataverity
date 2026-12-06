@@ -314,4 +314,38 @@ describe('Analytical Engine Reliability Upgrade (P0/P1)', () => {
     expect(run.results[0]!.failedCount).toBe(1);
     expect(run.results[1]!.status).toBe('PASS');
   });
+
+  it('tracks requested vs effective profiling mode and full summary totals on 1,000-row dataset', () => {
+    const schema = [
+      makeCol('c0', 'id', 'string'),
+      makeCol('c1', 'region', 'string'),
+      makeCol('c2', 'amount', 'decimal'),
+    ];
+    const rows: string[][] = [];
+    for (let i = 0; i < 1000; i++) {
+      rows.push([`ID-${i}`, 'APAC', String((i + 1) * 1.5)]);
+    }
+
+    const prof = profileDataset({
+      datasetId: 'ds_1000',
+      schema,
+      rows,
+      acceptedCount: 1000,
+      rejectedCount: 0,
+      sampleLimit: 100_000,
+      profilingMode: 'sampled',
+    });
+
+    expect(prof.requestedMode).toBe('sampled');
+    expect(prof.requestedSampleLimit).toBe(100_000);
+    expect(prof.profilingMode).toBe('exact');
+    expect(prof.sampling.exactness).toBe('EXACT');
+    expect(prof.totalBlankCells).toBe(0);
+    expect(prof.totalInvalidCells).toBe(0);
+    expect(prof.candidateKeyCount).toBe(2); // id and amount are 100% unique
+    expect(prof.constantColumnCount).toBe(1); // region is constant ('APAC')
+    expect(prof.completenessPercent).toBe(100);
+    expect(prof.columns[0]!.cardinalityClass).toBe('unique_identifier');
+    expect(prof.columns[1]!.cardinalityClass).toBe('constant');
+  });
 });

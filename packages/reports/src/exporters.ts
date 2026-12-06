@@ -1,4 +1,9 @@
 import type { ReportModel } from '@dataverity/contracts';
+import {
+  formatQualityScore,
+  getDimensionFailedCount,
+  getTotalFailedEvaluations,
+} from '@dataverity/engine';
 import { serializeRowsToCsv, type CsvExportOptions } from '@dataverity/engine';
 
 export function exportReportJson(report: ReportModel): string {
@@ -39,6 +44,8 @@ export function exportIssuesCsv(
 
 export function exportReportMarkdown(report: ReportModel): string {
   const p = report.profile;
+  const scopePrefix = p.sampling.exactness === 'SAMPLED' ? 'Sample' : 'Full-Dataset';
+  const completenessStr = formatQualityScore(p.completenessPercent ?? null, p.totalNullCells);
   const lines: string[] = [
     `# DataVerity Quality Report — ${report.datasetName}`,
     '',
@@ -46,27 +53,28 @@ export function exportReportMarkdown(report: ReportModel): string {
     `- **Generated UTC:** ${report.createdAt}`,
     `- **Dataset Fingerprint:** \`${report.datasetFingerprint}\``,
     `- **App / Engine:** ${report.appVersion} / ${report.engineVersion}`,
-    `- **Sampling:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
+    `- **Profiling Scope:** ${p.sampling.exactness} (${p.sampling.sampleSize}/${p.sampling.totalRows} rows)`,
     '',
     '## Executive Summary',
-    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | Null Cells: **${p.totalNullCells}** | Duplicate Groups: **${p.duplicateRowGroups}**`,
+    `- Rows: **${p.rowCount}** | Columns: **${p.columnCount}** | ${scopePrefix} Completeness: **${completenessStr}** | ${scopePrefix} Null Cells: **${p.totalNullCells}** | ${scopePrefix} Blank Cells: **${p.totalBlankCells ?? 0}** | ${scopePrefix} Invalid Cells: **${p.totalInvalidCells ?? 0}** | ${scopePrefix} Duplicate Groups: **${p.duplicateRowGroups}**`,
   ];
 
   if (report.scorecard) {
     const sc = report.scorecard;
+    const totalFailed = getTotalFailedEvaluations(sc);
     lines.push(
       '',
       '## Quality Scorecard',
-      `- **Composite Score:** ${sc.compositeScore !== null ? `${sc.compositeScore}%` : 'N/A'}`,
+      `- **Composite Score:** ${formatQualityScore(sc.compositeScore, totalFailed)}`,
       `- **Coverage:** ${sc.assessedDimensions}/${sc.totalDimensions} dimensions`,
       `- **Release Blocked:** ${sc.releaseBlocked ? 'YES' : 'NO'}`,
       '',
-      '| Dimension | Score | Num / Denom | Notes |',
-      '|---|---:|---:|---|',
-      ...sc.dimensions.map(
-        (d) =>
-          `| ${d.dimension} | ${d.score !== null ? `${d.score}%` : 'N/A'} | ${d.numerator}/${d.denominator} | ${d.exclusionNotes} |`
-      )
+      '| Dimension | Score | Passed / Evaluated | Failed | Notes |',
+      '|---|---:|---:|---:|---|',
+      ...sc.dimensions.map((d) => {
+        const failed = getDimensionFailedCount(d);
+        return `| ${d.dimension} | ${formatQualityScore(d.score, failed)} | ${d.numerator}/${d.denominator} | ${d.assessed ? failed : 'N/A'} | ${d.exclusionNotes} |`;
+      })
     );
   }
 
@@ -101,12 +109,13 @@ function escapeHtml(raw: string): string {
 
 export function exportReportHtml(report: ReportModel): string {
   const p = report.profile;
+  const scopePrefix = p.sampling.exactness === 'SAMPLED' ? 'Sample' : 'Full-Dataset';
   const dimRows = report.scorecard
     ? report.scorecard.dimensions
-        .map(
-          (d) =>
-            `<tr><td>${escapeHtml(d.dimension)}</td><td>${d.score !== null ? `${d.score}%` : 'N/A'}</td><td>${d.numerator}/${d.denominator}</td><td>${escapeHtml(d.exclusionNotes)}</td></tr>`
-        )
+        .map((d) => {
+          const failed = getDimensionFailedCount(d);
+          return `<tr><td>${escapeHtml(d.dimension)}</td><td>${formatQualityScore(d.score, failed)}</td><td>${d.numerator}/${d.denominator}</td><td>${d.assessed ? failed : 'N/A'}</td><td>${escapeHtml(d.exclusionNotes)}</td></tr>`;
+        })
         .join('\n')
     : '';
 
@@ -121,10 +130,10 @@ export function exportReportHtml(report: ReportModel): string {
 <main>
 <h1>DataVerity Quality Report: ${escapeHtml(report.datasetName)}</h1>
 <p><strong>Report ID:</strong> <code>${escapeHtml(report.id)}</code> | <strong>UTC:</strong> ${escapeHtml(report.createdAt)}</p>
-<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>Null Cells:</strong> ${p.totalNullCells}</p>
+<p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>${scopePrefix} Completeness:</strong> ${formatQualityScore(p.completenessPercent ?? null, p.totalNullCells)} | <strong>${scopePrefix} Null Cells:</strong> ${p.totalNullCells} | <strong>${scopePrefix} Blank Cells:</strong> ${p.totalBlankCells ?? 0} | <strong>${scopePrefix} Invalid Cells:</strong> ${p.totalInvalidCells ?? 0}</p>
 ${
   report.scorecard
-    ? `<h2>Quality Dimensions</h2><table><thead><tr><th>Dimension</th><th>Score</th><th>Num/Denom</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`
+    ? `<h2>Quality Dimensions</h2><p><strong>Composite Score:</strong> ${formatQualityScore(report.scorecard.compositeScore, getTotalFailedEvaluations(report.scorecard))}</p><table><thead><tr><th>Dimension</th><th>Score</th><th>Passed / Evaluated</th><th>Failed</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`
     : ''
 }
 <footer><p><small>Generated locally by DataVerity (MIT). Not a regulatory certification.</small></p></footer>

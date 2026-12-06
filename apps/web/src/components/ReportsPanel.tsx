@@ -15,6 +15,7 @@ import {
   generateExecutivePdf,
 } from '@dataverity/reports';
 import { Button, Status } from '@dataverity/ui';
+import rootPkg from '../../../../package.json';
 
 export interface ReportsPanelProps {
   datasetName: string;
@@ -49,7 +50,7 @@ export function ReportsPanel({
     id: `rpt_${Date.now()}`,
     reportVersion: '1.0.0',
     createdAt: new Date().toISOString(),
-    appVersion: '0.1.0-alpha',
+    appVersion: rootPkg.version,
     engineVersion: profile.engineVersion,
     datasetName,
     datasetFingerprint,
