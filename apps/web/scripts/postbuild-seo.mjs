@@ -112,6 +112,7 @@ function buildRouteHtml(route, meta) {
         '@type': 'Person',
         name: 'Datta Sable',
         jobTitle: 'Independent BI & Automation Consultant',
+        image: `${SITE_ORIGIN}/images/datta-sable.webp`,
         url: 'https://dattasable.com/',
         sameAs: [
           'https://github.com/sabledattatray',
@@ -129,6 +130,7 @@ function buildRouteHtml(route, meta) {
       author: {
         '@type': 'Person',
         name: 'Datta Sable',
+        image: `${SITE_ORIGIN}/images/datta-sable.webp`,
         url: 'https://dattasable.com/',
       },
     })}</script>`;
@@ -149,6 +151,7 @@ function buildRouteHtml(route, meta) {
       author: {
         '@type': 'Person',
         name: 'Datta Sable',
+        image: `${SITE_ORIGIN}/images/datta-sable.webp`,
         url: 'https://dattasable.com/',
         sameAs: [
           'https://github.com/sabledattatray',

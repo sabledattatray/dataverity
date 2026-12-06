@@ -178,9 +178,20 @@ export function BlogIndexPage() {
             </div>
 
             <div className="lg:col-span-4 flex flex-col lg:items-end justify-between gap-4 border-t lg:border-t-0 lg:border-l border-[var(--color-border-subtle)] pt-4 lg:pt-0 lg:pl-6">
-              <div className="text-xs text-[var(--color-text-muted)] lg:text-right space-y-1">
-                <p className="font-semibold text-[var(--color-text-primary)]">Datta Sable</p>
-                <p>Published {featuredArticle.publishedAt}</p>
+              <div className="flex items-center gap-3 lg:flex-row-reverse text-xs text-[var(--color-text-muted)] lg:text-right">
+                <img
+                  src="/images/datta-sable.webp"
+                  alt="Datta Sable"
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-10 h-10 shrink-0 rounded-full object-cover border border-[var(--color-border)]"
+                />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-[var(--color-text-primary)]">Datta Sable</p>
+                  <p>Published {featuredArticle.publishedAt}</p>
+                </div>
               </div>
               <Link
                 to={`/blog/${featuredArticle.slug}`}
@@ -252,8 +263,19 @@ export function BlogIndexPage() {
                   </div>
 
                   <div className="px-6 py-3.5 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)]/40 flex items-center justify-between text-xs sm:text-sm">
-                    <span className="text-[var(--color-text-muted)]">
-                      By <strong className="font-medium text-[var(--color-text-primary)]">Datta Sable</strong> · {article.publishedAt}
+                    <span className="inline-flex items-center gap-2 text-[var(--color-text-muted)]">
+                      <img
+                        src="/images/datta-sable.webp"
+                        alt=""
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-6 h-6 shrink-0 rounded-full object-cover border border-[var(--color-border)]"
+                      />
+                      <span>
+                        By <strong className="font-medium text-[var(--color-text-primary)]">Datta Sable</strong> · {article.publishedAt}
+                      </span>
                     </span>
                     <Link
                       to={`/blog/${article.slug}`}

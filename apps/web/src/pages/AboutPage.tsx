@@ -286,12 +286,15 @@ export function AboutPage() {
           Meet the creator
         </h2>
         <div className="flex flex-col md:flex-row gap-6 items-start">
-          <div
-            aria-hidden={true}
-            className="w-16 h-16 shrink-0 rounded-full bg-[var(--color-primary)] text-[var(--color-primary-contrast)] flex items-center justify-center text-xl font-bold tracking-tight"
-          >
-            DS
-          </div>
+          <img
+            src="/images/datta-sable.webp"
+            alt="Datta Sable"
+            width={80}
+            height={80}
+            loading="lazy"
+            decoding="async"
+            className="w-20 h-20 shrink-0 rounded-full object-cover border border-[var(--color-border)]"
+          />
           <div className="space-y-3 max-w-[72ch]">
             <div>
               <h3 className="text-xl font-semibold text-[var(--color-text-primary)]">Datta Sable</h3>

@@ -188,6 +188,18 @@ export function BlogPostPage() {
           {/* Article Header */}
           <header className="space-y-4 border-b border-[var(--color-border-subtle)] pb-8">
             <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-muted)]">
+              <span className="inline-flex items-center gap-2 text-[var(--color-text-primary)] font-medium">
+                <img
+                  src="/images/datta-sable.webp"
+                  alt="Datta Sable"
+                  width={24}
+                  height={24}
+                  decoding="async"
+                  className="w-6 h-6 shrink-0 rounded-full object-cover border border-[var(--color-border)]"
+                />
+                <span>Datta Sable</span>
+              </span>
+              <span aria-hidden={true}>·</span>
               <span className="font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                 {article.category}
               </span>

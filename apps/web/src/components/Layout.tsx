@@ -222,6 +222,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             '@type': 'Person',
             name: 'Datta Sable',
             jobTitle: 'Independent BI & Automation Consultant',
+            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
             url: 'https://dattasable.com/',
             sameAs: [
               'https://github.com/sabledattatray',
@@ -239,6 +240,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           author: {
             '@type': 'Person',
             name: 'Datta Sable',
+            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
             url: 'https://dattasable.com/',
           },
         });
@@ -258,6 +260,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           author: {
             '@type': 'Person',
             name: 'Datta Sable',
+            image: `${SITE_ORIGIN}/images/datta-sable.webp`,
             url: 'https://dattasable.com/',
             sameAs: [
               'https://github.com/sabledattatray',

@@ -8,12 +8,15 @@ export function AuthorCard() {
       className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 sm:p-7 space-y-4"
     >
       <div className="flex flex-col sm:flex-row gap-5 items-start">
-        <div
-          aria-hidden={true}
-          className="w-14 h-14 shrink-0 rounded-full bg-[var(--color-primary)] text-[var(--color-primary-contrast)] flex items-center justify-center text-lg font-bold tracking-tight"
-        >
-          DS
-        </div>
+        <img
+          src="/images/datta-sable.webp"
+          alt="Datta Sable"
+          width={64}
+          height={64}
+          loading="lazy"
+          decoding="async"
+          className="w-16 h-16 shrink-0 rounded-full object-cover border border-[var(--color-border)]"
+        />
         <div className="space-y-2.5 flex-1">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
