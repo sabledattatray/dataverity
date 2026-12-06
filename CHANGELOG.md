@@ -5,6 +5,14 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-alpha.1] — 2026-12-06
+
+### Added (Intelligent Data Quality & Rule Discovery — Alpha Prerelease)
+- **Recommendation Contracts & Worker Operation (`@dataverity/contracts`):** Added `RuleRecommendationSchema`, `RecommendationRunResultSchema`, `SemanticColumnClassificationSchema`, 20 semantic column categories, 7 recommendation statuses, and `RECOMMEND_RULES` Web Worker operation.
+- **Deterministic Browser-Local Recommendation Engine (`@dataverity/engine`):** Added `classifyColumns`, `computeConfidence`, `isRe2SafePattern`, and `discoverRuleRecommendations` covering completeness (`not_null`/`not_blank`), single & bounded composite candidate keys (`unique_key`), data types (`type_check` with leading-zero preservation), safe RE2 patterns (`regex`), outlier-aware numeric ranges (`numeric_range`), low-cardinality `accepted_values`, cross-column date/financial expressions, and non-tautological functional dependencies.
+- **Workbench Recommendations Panel (`@dataverity/web`):** Added persistent `Recommendations` tab in `WorkspacePage` with `Discover Rules`, `Cancel Analysis`, `Regenerate`, search & filters (column, dimension, confidence, status), evidence & preview inspection, parameter/severity/null-policy editor, bulk/individual accept & reject, duplicate/already-configured protection, and stale invalidation on dataset change.
+- **Public Documentation & Feature Page:** Added `/intelligent-rule-discovery` route and updated homepage & capability registry (`v0.2.0-alpha.1`).
+
 ## [0.1.0-alpha.7] — 2026-12-06
 
 ### Fixed & Hardened (Independent Audit Remediation, SSR Static Rendering & Capability Registry)

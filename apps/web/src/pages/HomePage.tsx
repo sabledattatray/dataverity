@@ -1065,6 +1065,39 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* 9b. Intelligent Rule Discovery */}
+      <section
+        aria-labelledby="rule-discovery-heading"
+        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+      >
+        <div className="space-y-2 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--dv-primary)]">
+            Browser-Local Rule Discovery
+          </p>
+          <h2 id="rule-discovery-heading" className="text-xl sm:text-2xl font-semibold text-[var(--color-text-primary)]">
+            Discover the Rules Your Data Needs.
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+            DataVerity analyzes dataset characteristics and recommends explainable validation rules that you can review, customize and approve — entirely within your browser.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            to="/intelligent-rule-discovery"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold border border-[var(--color-border)] bg-[var(--color-bg-muted)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface)]"
+          >
+            <span>How Rule Discovery Works</span>
+          </Link>
+          <Link
+            to="/workspace?demo=retail-orders"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold bg-[var(--dv-primary)] text-[var(--dv-primary-foreground)] hover:bg-[var(--dv-primary-hover)]"
+          >
+            <span>Try on Synthetic Demo</span>
+            <ArrowRight className="w-4 h-4" aria-hidden={true} />
+          </Link>
+        </div>
+      </section>
+
       {/* 10. Open-Source Transparency */}
       <section
         aria-labelledby="oss-heading"

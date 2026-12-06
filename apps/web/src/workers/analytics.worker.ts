@@ -13,11 +13,13 @@ import type {
   Profile,
   ProfilingMode,
   ReconcileConfig,
+  Rule,
   RulePack,
 } from '@dataverity/contracts';
 import { WorkerMessageSchema } from '@dataverity/contracts';
 import {
   computeQualityScorecard,
+  discoverRuleRecommendations,
   executeRulePack,
   profileDataset,
   reconcileDatasets,
@@ -223,6 +225,34 @@ self.onmessage = async (event: MessageEvent) => {
         targetRows: msg.config.targetRows as string[][],
         config: msg.config.reconcileConfig as ReconcileConfig,
       });
+      activeControllers.delete(msg.jobId);
+      postSafe({ type: 'RESULT', jobId: msg.jobId, result });
+      return;
+    }
+
+    if (msg.operation === 'RECOMMEND_RULES') {
+      const datasetId = msg.config.datasetId as string;
+      const datasetFingerprint = msg.config.datasetFingerprint as string;
+      const schema = msg.config.schema as Column[];
+      const profile = msg.config.profile as Profile;
+      const rows = msg.config.rows as string[][];
+      const existingRules = (msg.config.existingRules as Rule[] | undefined) ?? [];
+      const sampleLimit = msg.config.sampleLimit as number | undefined;
+
+      const result = discoverRuleRecommendations({
+        datasetId,
+        datasetFingerprint,
+        schema,
+        profile,
+        rows,
+        existingRules,
+        ...(sampleLimit !== undefined ? { sampleLimit } : {}),
+        signal: controller.signal,
+        onProgress: (phase, completed, total) => {
+          postSafe({ type: 'PROGRESS', jobId: msg.jobId, phase, completed, total });
+        },
+      });
+
       activeControllers.delete(msg.jobId);
       postSafe({ type: 'RESULT', jobId: msg.jobId, result });
       return;

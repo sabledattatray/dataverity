@@ -7,3 +7,7 @@ export * from './scoring/scorecard.js';
 export * from './reconcile/reconcile.js';
 export * from './schema/diff.js';
 export * from './anomaly/analyze.js';
+export * from './recommendations/patterns.js';
+export * from './recommendations/confidence.js';
+export * from './recommendations/semantic.js';
+export * from './recommendations/discover.js';

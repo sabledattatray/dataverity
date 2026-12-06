@@ -34,6 +34,13 @@ export const ROUTE_SEO: Record<string, RouteSeoEntry> = {
     breadcrumbName: 'Features',
     lastmod: '2026-12-06',
   },
+  '/intelligent-rule-discovery': {
+    title: 'Intelligent Rule Discovery — DataVerity',
+    description:
+      'Analyze dataset characteristics and discover explainable validation rules locally in your browser with zero external AI services.',
+    breadcrumbName: 'Intelligent Rule Discovery',
+    lastmod: '2026-12-06',
+  },
   '/compare': {
     title: 'Compare DataVerity vs Great Expectations, Soda, Pandera & Power Query',
     description:

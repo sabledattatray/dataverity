@@ -7,6 +7,7 @@ export const WorkerOperationSchema = z.enum([
   'RUN_RULES',
   'RECONCILE',
   'SCHEMA_DIFF',
+  'RECOMMEND_RULES',
 ]);
 
 export type WorkerOperation = z.infer<typeof WorkerOperationSchema>;
