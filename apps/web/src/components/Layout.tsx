@@ -14,6 +14,7 @@ import {
   Info,
   Layers,
   Lock,
+  Mail,
   Map,
   Menu,
   Moon,
@@ -203,13 +204,78 @@ export function Layout({ children }: { children: React.ReactNode }) {
       if (location.pathname === '/') {
         ldScript.textContent = JSON.stringify({
           '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: 'DataVerity',
-          applicationCategory: 'DeveloperApplication',
-          operatingSystem: 'Web Browser, Node.js',
-          url: SITE_ORIGIN,
-          license: 'https://opensource.org/licenses/MIT',
-          description: seo.description,
+          '@graph': [
+            {
+              '@type': 'Organization',
+              '@id': `${SITE_ORIGIN}/#organization`,
+              name: 'DataVerity',
+              url: SITE_ORIGIN,
+              logo: `${SITE_ORIGIN}/favicon.svg`,
+              email: 'info@dattasable.com',
+              founder: {
+                '@type': 'Person',
+                name: 'Datta Sable',
+                url: 'https://dattasable.com/',
+              },
+              sameAs: [
+                'https://github.com/sabledattatray/dataverity',
+                'https://github.com/sabledattatray',
+                'https://www.linkedin.com/in/dattasable',
+                'https://dattasable.com/',
+                'https://fabric.dattasable.com/',
+                'https://excel.dattasable.com/',
+              ],
+            },
+            {
+              '@type': 'WebSite',
+              '@id': `${SITE_ORIGIN}/#website`,
+              url: SITE_ORIGIN,
+              name: 'DataVerity',
+              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+            },
+            {
+              '@type': 'SoftwareApplication',
+              '@id': `${SITE_ORIGIN}/#software`,
+              name: 'DataVerity',
+              applicationCategory: 'DeveloperApplication',
+              operatingSystem: 'Web Browser, Node.js',
+              softwareVersion: APP_VERSION,
+              url: SITE_ORIGIN,
+              license: 'https://opensource.org/licenses/MIT',
+              description: seo.description,
+              publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+            },
+            {
+              '@type': 'FAQPage',
+              '@id': `${SITE_ORIGIN}/#faq`,
+              mainEntity: [
+                {
+                  '@type': 'Question',
+                  name: 'What is DataVerity?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'DataVerity is an independent, local-first, open-source data quality, profiling, reconciliation, schema-contract, and reporting workbench running in your browser and as a Node.js CLI.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'Does DataVerity upload my files?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'No. Dataset ingestion, Web Worker profiling, rule evaluation, reconciliation, and client-side report generation run locally in your browser. Raw files are not uploaded to any server.',
+                  },
+                },
+                {
+                  '@type': 'Question',
+                  name: 'Which file formats are supported?',
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: 'CSV, TSV, XLSX (cached values only; macro-enabled .xlsm/.xlsb/.xls rejected), JSON, NDJSON, and Parquet (UNCOMPRESSED and SNAPPY codecs via pure-JS hyparquet).',
+                  },
+                },
+              ],
+            },
+          ],
         });
       } else if (location.pathname === '/about') {
         ldScript.textContent = JSON.stringify({
@@ -528,7 +594,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li>
                   <Link to="/licenses" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
                     <Scale className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
-                    <span>License</span>
+                    <span>Terms &amp; License</span>
                   </Link>
                 </li>
                 <li>
@@ -548,8 +614,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li>
                   <Link to="/about" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
                     <User className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
-                    <span>Datta Sable</span>
+                    <span>About (Datta Sable)</span>
                   </Link>
+                </li>
+                <li>
+                  <a href="mailto:info@dattasable.com" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
+                    <Mail className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden={true} />
+                    <span>Contact (info@dattasable.com)</span>
+                  </a>
                 </li>
                 <li>
                   <a href="https://dattasable.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-[var(--color-text-primary)] hover:underline">
