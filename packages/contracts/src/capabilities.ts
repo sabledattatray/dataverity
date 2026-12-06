@@ -2,7 +2,7 @@ import { FileFormatSchema } from './dataset.js';
 import { RuleOperatorSchema } from './rules.js';
 import { SCORE_FORMULA_VERSION } from './scoring.js';
 
-export const APP_VERSION = '0.1.0-alpha.7' as const;
+export const APP_VERSION = '0.2.0-alpha.1' as const;
 export const CAPABILITY_ENGINE_VERSION = '0.1.0' as const;
 
 export const DATAVERITY_CAPABILITIES = {
@@ -62,6 +62,7 @@ export const DATAVERITY_CAPABILITIES = {
   featureMaturity: {
     profiling: 'Alpha (Exact + Deterministic Reservoir)',
     validation: 'Alpha (17 Operators, AST Cross-Column, Functional Dependency)',
+    ruleDiscovery: 'Alpha (8 Heuristic Recommendation Categories, Semantic Detection, Confidence & Preview)',
     reconciliation: 'Alpha (Exact Decimal via decimal.js)',
     schemaContracts: 'Alpha (Baseline Capture & Breaking Drift Detection)',
     evidenceReporting: 'Alpha (Frozen after v0.1.0-alpha.6; complex-script PDF shaping deferred)',

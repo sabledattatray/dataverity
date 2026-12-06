@@ -6,6 +6,7 @@ import { BlogIndexPage } from './pages/BlogIndexPage.js';
 import { BlogPostPage } from './pages/BlogPostPage.js';
 import { ComparePage } from './pages/ComparePage.js';
 import { HomePage } from './pages/HomePage.js';
+import { IntelligentRuleDiscoveryPage } from './pages/IntelligentRuleDiscoveryPage.js';
 import {
   ChangelogPage,
   DocsPage,
@@ -35,6 +36,7 @@ export function AppRoutes() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/intelligent-rule-discovery" element={<IntelligentRuleDiscoveryPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/docs" element={<DocsPage />} />

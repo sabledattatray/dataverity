@@ -53,7 +53,7 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     expect(buildInfoRes.status()).toBe(200);
     const info = await buildInfoRes.json();
     expect(info.name).toBe('DataVerity');
-    expect(info.version).toContain('0.1.0-alpha.');
+    expect(info.version).toMatch(/^0\.\d+\.\d+-alpha\.\d+$/);
     expect(info.engineVersion).toBe('0.1.0');
     expect(info.scoringFormulaVersion).toBe('1.0.0');
     expect(info.commit).toMatch(/^[0-9a-f]{7,40}$|^local$/);

@@ -9,7 +9,7 @@ import {
 
 describe('DATAVERITY_CAPABILITIES registry', () => {
   it('matches contract schemas, formula version, and resource thresholds', () => {
-    expect(APP_VERSION).toMatch(/^0\.1\.0-alpha\.\d+$/);
+    expect(APP_VERSION).toMatch(/^0\.\d+\.\d+-alpha\.\d+$/);
     expect(DATAVERITY_CAPABILITIES.appVersion).toBe(APP_VERSION);
     expect(DATAVERITY_CAPABILITIES.scoringFormulaVersion).toBe(SCORE_FORMULA_VERSION);
     expect(DATAVERITY_CAPABILITIES.validationOperators.count).toBe(RuleOperatorSchema.options.length);

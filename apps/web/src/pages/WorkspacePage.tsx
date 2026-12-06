@@ -13,6 +13,8 @@ import {
   type QualityScorecard,
   type ReconcileConfig,
   type ReconcileResult,
+  type RecommendationRunResult,
+  type Rule,
   type RulePack,
   type RunSnapshot,
   type SchemaBaseline,
@@ -30,6 +32,7 @@ import {
 } from '../utils/rulePackHelpers.js';
 import { Alert, Badge, BarChart, Button, DataGrid, ErrorBoundary, MetricCard, Status } from '@dataverity/ui';
 import { ReconciliationPanel } from '../components/ReconciliationPanel.js';
+import { RecommendationsPanel } from '../components/RecommendationsPanel.js';
 import { ReportsPanel } from '../components/ReportsPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
 import { SchemaContractPanel } from '../components/SchemaContractPanel.js';
@@ -71,8 +74,14 @@ export function WorkspacePage() {
   const [projects, setProjects] = useState<ProjectMetadata[]>([]);
   const [activeProject, setActiveProject] = useState<ProjectMetadata | null>(null);
   const [activeTab, setActiveTab] = useState<
-    'profile' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
+    'profile' | 'recommendations' | 'rules' | 'reconcile' | 'schema' | 'reports' | 'explorer'
   >('profile');
+  const [recommendationResult, setRecommendationResult] = useState<RecommendationRunResult | null>(null);
+  const [recommendationState, setRecommendationState] = useState<
+    'idle' | 'running' | 'completed' | 'stale' | 'failed'
+  >('idle');
+  const [recommendationError, setRecommendationError] = useState<string | null>(null);
+  const recommendationRevisionRef = useRef(0);
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
   const [showIdFreqTable, setShowIdFreqTable] = useState(false);
   const [selectedRow, setSelectedRow] = useState<{ index: number; row: string[] } | null>(null);
@@ -173,6 +182,17 @@ export function WorkspacePage() {
         setValidationError(null);
         setValidationState('not_assessed');
         validationRevisionRef.current += 1;
+        recommendationRevisionRef.current += 1;
+        setRecommendationResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                recommendations: prev.recommendations.map((r) => ({ ...r, status: 'stale' as const })),
+              }
+            : null
+        );
+        setRecommendationState((prev) => (prev === 'idle' ? 'idle' : 'stale'));
+        setRecommendationError(null);
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -237,6 +257,17 @@ export function WorkspacePage() {
         setValidationError(null);
         setValidationState('not_assessed');
         validationRevisionRef.current += 1;
+        recommendationRevisionRef.current += 1;
+        setRecommendationResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                recommendations: prev.recommendations.map((r) => ({ ...r, status: 'stale' as const })),
+              }
+            : null
+        );
+        setRecommendationState((prev) => (prev === 'idle' ? 'idle' : 'stale'));
+        setRecommendationError(null);
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -262,11 +293,15 @@ export function WorkspacePage() {
 
   const handleTypeOverride = (colId: string, nextType: LogicalType) => {
     validationRevisionRef.current += 1;
+    recommendationRevisionRef.current += 1;
     setSchemaOverrides((prev) =>
       prev.map((c) => (c.id === colId ? { ...c, logicalType: nextType } : c))
     );
     if (runSnapshot || scorecard) {
       setValidationState('stale');
+    }
+    if (recommendationResult) {
+      setRecommendationState('stale');
     }
   };
 
@@ -396,6 +431,66 @@ export function WorkspacePage() {
       setValidationState('failed');
     }
   };
+
+  const handleDiscoverRules = async () => {
+    if (!parsed || !profile) return;
+    const jobRevision = ++recommendationRevisionRef.current;
+    setRecommendationError(null);
+    setRecommendationState('running');
+    setBusyPhase('Analyzing schema & distributions for rule recommendations...');
+    try {
+      const res = await runWorkerJob<RecommendationRunResult>('RECOMMEND_RULES', {
+        datasetId: profile.datasetId,
+        datasetFingerprint: parsed.fingerprint,
+        schema: schemaOverrides,
+        profile,
+        rows: parsed.rows,
+        existingRules: rulePack.rules,
+      });
+      if (recommendationRevisionRef.current !== jobRevision) return;
+      setRecommendationResult(res);
+      setRecommendationState('completed');
+    } catch (err) {
+      if (recommendationRevisionRef.current !== jobRevision) return;
+      const msg = err instanceof Error ? err.message : 'Rule recommendation failed.';
+      setRecommendationError(msg);
+      setRecommendationState(msg.toLowerCase().includes('cancel') ? 'idle' : 'failed');
+    }
+  };
+
+  const handleCancelDiscovery = () => {
+    recommendationRevisionRef.current += 1;
+    coordinatorRef.current?.cancelActiveJob();
+    setBusyPhase(null);
+    setRecommendationState(recommendationResult ? 'completed' : 'idle');
+  };
+
+  const handleAddApprovedRules = useCallback(
+    (approved: Rule[]) => {
+      if (approved.length === 0) return;
+      setRulePack((prev) => {
+        const existingSignatures = new Set(
+          prev.rules.map((r) => `${r.operator}::${[...r.columns].sort().join(',')}::${JSON.stringify(r.params)}`)
+        );
+        const deduped = approved.filter((r) => {
+          const sig = `${r.operator}::${[...r.columns].sort().join(',')}::${JSON.stringify(r.params)}`;
+          if (existingSignatures.has(sig)) return false;
+          existingSignatures.add(sig);
+          return true;
+        });
+        if (deduped.length === 0) return prev;
+        return {
+          ...prev,
+          rules: [...prev.rules, ...deduped],
+        };
+      });
+      validationRevisionRef.current += 1;
+      if (runSnapshot || scorecard) {
+        setValidationState('stale');
+      }
+    },
+    [runSnapshot, scorecard]
+  );
 
   const handleRunReconcile = async (targetTable: ParsedTable, config: ReconcileConfig) => {
     if (!parsed) return;
@@ -767,6 +862,15 @@ export function WorkspacePage() {
                   onClick={() => setActiveTab('profile')}
                 >
                   Profile Summary
+                </Button>
+                <Button
+                  role="tab"
+                  aria-selected={activeTab === 'recommendations'}
+                  variant={activeTab === 'recommendations' ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setActiveTab('recommendations')}
+                >
+                  Recommendations{recommendationResult ? ` (${recommendationResult.recommendations.length})` : ''}
                 </Button>
                 <Button
                   role="tab"
@@ -1150,6 +1254,23 @@ export function WorkspacePage() {
               </div>
               );
             })() : null}
+            <div className={activeTab === 'recommendations' ? '' : 'hidden'}>
+              <RecommendationsPanel
+                schema={schemaOverrides}
+                existingRules={rulePack.rules}
+                recommendationState={recommendationState}
+                recommendationError={recommendationError}
+                result={recommendationResult}
+                busy={Boolean(busyPhase)}
+                busyPhase={busyPhase}
+                onDiscoverRules={() => void handleDiscoverRules()}
+                onCancelDiscovery={handleCancelDiscovery}
+                onUpdateRecommendations={(updater) =>
+                  setRecommendationResult((prev) => (prev ? updater(prev) : prev))
+                }
+                onAddApprovedRules={handleAddApprovedRules}
+              />
+            </div>
             <div className={activeTab === 'rules' ? '' : 'hidden'}>
               <RulesAndScorecardPanel
                 schema={schemaOverrides}

@@ -5,7 +5,7 @@ export interface WorkerLike {
   terminate: () => void;
 }
 
-export type WorkerOperation = 'INGEST' | 'PROFILE' | 'RUN_RULES' | 'RECONCILE';
+export type WorkerOperation = 'INGEST' | 'PROFILE' | 'RUN_RULES' | 'RECONCILE' | 'RECOMMEND_RULES';
 
 interface PendingJob {
   jobId: string;
