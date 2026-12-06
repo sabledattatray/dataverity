@@ -341,6 +341,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <ul className="space-y-2">
                 <li><Link to="/about" className="hover:text-[var(--color-text-primary)] hover:underline">Datta Sable</Link></li>
                 <li><a href="https://dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Professional portfolio</a></li>
+                <li><a href="https://fabric.dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Fabric Master</a></li>
+                <li><a href="https://excel.dattasable.com/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">Excel &amp; MIS Platform</a></li>
                 <li><a href="https://github.com/sabledattatray" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">GitHub profile</a></li>
                 <li><a href="https://www.linkedin.com/in/dattasable" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] hover:underline">LinkedIn profile</a></li>
               </ul>

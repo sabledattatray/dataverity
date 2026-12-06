@@ -767,6 +767,62 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* 11.5 Related Engineering Projects */}
+      <section aria-labelledby="ecosystem-heading" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 id="ecosystem-heading" className="text-lg font-semibold text-[var(--color-text-primary)]">
+            Related engineering projects by Datta Sable
+          </h2>
+          <Link to="/about" className="text-xs font-medium text-[var(--color-primary)] hover:underline">
+            About the creator →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <a
+            href="https://fabric.dattasable.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-text-primary)] flex items-center justify-between">
+              <span>Fabric Master</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden={true} />
+            </div>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Microsoft Fabric architecture, lakehouse patterns, and engineering guides.
+            </p>
+          </a>
+          <a
+            href="https://excel.dattasable.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-text-primary)] flex items-center justify-between">
+              <span>Excel &amp; MIS Platform</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden={true} />
+            </div>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Automated Excel dashboard generator, KPI reporting, and MIS templates.
+            </p>
+          </a>
+          <a
+            href="https://dattasable.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 hover:border-[var(--color-primary)] transition-colors space-y-1"
+          >
+            <div className="font-semibold text-[var(--color-text-primary)] flex items-center justify-between">
+              <span>Datta Sable Portfolio</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden={true} />
+            </div>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              BI &amp; automation consulting background, technical articles, and projects.
+            </p>
+          </a>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
