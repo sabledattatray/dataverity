@@ -4,6 +4,7 @@ import { INDUSTRY_PACK_BY_ID } from '@dataverity/fixtures';
 import {
   compareRuleEquivalence,
   computeQualityScorecard,
+  deduplicateCanonicalRules,
   discoverRuleRecommendations,
   evaluatePackCompatibility,
   executeRulePack,
@@ -143,35 +144,126 @@ describe('DataVerity v0.2.0-alpha.3 UAT Stabilization & Regression Suite', () =>
         existing
       ).state
     ).toBe('new');
+
+    // Differences in severity, nullPolicy, and threshold must remain distinguishable
+    const diffSeverity: Rule = { ...existing[0]!, id: 'r-risk-err', severity: 'error' };
+    const diffNullPolicy: Rule = { ...existing[0]!, id: 'r-risk-null', nullPolicy: 'fail_on_null' };
+    const diffThreshold: Rule = {
+      ...existing[0]!,
+      id: 'r-risk-thresh',
+      threshold: { maxFailureCount: 5 },
+    };
+    const exactDup: Rule = { ...existing[0]!, id: 'r-risk-dup' };
+
+    expect(compareRuleEquivalence(diffSeverity, existing).state).toBe('different_parameters');
+    expect(compareRuleEquivalence(diffNullPolicy, existing).state).toBe('different_parameters');
+    expect(compareRuleEquivalence(diffThreshold, existing).state).toBe('different_parameters');
+    expect(compareRuleEquivalence(exactDup, existing).state).toBe('exact_equivalent');
+
+    const deduped = deduplicateCanonicalRules([
+      existing[0]!,
+      exactDup,
+      diffSeverity,
+      diffNullPolicy,
+      diffThreshold,
+    ]);
+    expect(deduped.removedCount).toBe(1);
+    expect(deduped.rules).toHaveLength(4);
   });
 
-  it('DV-UAT-006: avoids brittle constant [3, 3] numeric_range recommendation on constant observed values', () => {
+  it('DV-UAT-006: handles constant distributions, dominant+rare-outlier distributions, and legitimate wide distributions', () => {
+    // 1. Constant distribution: all 3s
     const schema = [col('Loan_ID', 'string'), col('Risk_Rating', 'integer')];
-    const rows = [
+    const constRows = [
       ['LN-1', '3'],
       ['LN-2', '3'],
       ['LN-3', '3'],
       ['LN-4', '3'],
     ];
-    const profile = profileDataset({
+    const constProfile = profileDataset({
       datasetId: 'ds-const',
       schema,
-      rows,
-      acceptedCount: rows.length,
+      rows: constRows,
+      acceptedCount: constRows.length,
       rejectedCount: 0,
     });
-    const result = discoverRuleRecommendations({
+    const constResult = discoverRuleRecommendations({
       datasetId: 'ds-const',
       datasetFingerprint: 'fp-const',
       schema,
-      profile,
-      rows,
+      profile: constProfile,
+      rows: constRows,
     });
+    expect(
+      constResult.recommendations.find(
+        (r) => r.operator === 'numeric_range' && r.targetColumns.includes('Risk_Rating')
+      )
+    ).toBeUndefined();
 
-    const riskRangeRec = result.recommendations.find(
-      (r) => r.operator === 'numeric_range' && r.targetColumns.includes('Risk_Rating')
+    // 2. Dominant value (3) with rare outlier (9): must NOT emit [3, 9] and must NOT infer [1, 5]
+    const outlierRows = [
+      ...Array.from({ length: 18 }, (_, i) => [`LN-${i + 1}`, '3']),
+      ['LN-19', '9'],
+      ['LN-20', '9'],
+    ];
+    const outlierProfile = profileDataset({
+      datasetId: 'ds-outlier',
+      schema,
+      rows: outlierRows,
+      acceptedCount: outlierRows.length,
+      rejectedCount: 0,
+    });
+    const outlierResult = discoverRuleRecommendations({
+      datasetId: 'ds-outlier',
+      datasetFingerprint: 'fp-outlier',
+      schema,
+      profile: outlierProfile,
+      rows: outlierRows,
+    });
+    expect(
+      outlierResult.recommendations.find(
+        (r) => r.operator === 'numeric_range' && r.targetColumns.includes('Risk_Rating')
+      )
+    ).toBeUndefined();
+
+    // 3. Legitimate wide distribution: emits candidate range with distribution evidence & confirmation required
+    const wideSchema = [col('Loan_ID', 'string'), col('Tenure_Months', 'integer')];
+    const wideRows = [
+      ['LN-1', '12'],
+      ['LN-2', '24'],
+      ['LN-3', '36'],
+      ['LN-4', '48'],
+      ['LN-5', '60'],
+      ['LN-6', '72'],
+      ['LN-7', '84'],
+      ['LN-8', '96'],
+    ];
+    const wideProfile = profileDataset({
+      datasetId: 'ds-wide',
+      schema: wideSchema,
+      rows: wideRows,
+      acceptedCount: wideRows.length,
+      rejectedCount: 0,
+    });
+    const wideResult = discoverRuleRecommendations({
+      datasetId: 'ds-wide',
+      datasetFingerprint: 'fp-wide',
+      schema: wideSchema,
+      profile: wideProfile,
+      rows: wideRows,
+    });
+    const wideRec = wideResult.recommendations.find(
+      (r) => r.operator === 'numeric_range' && r.targetColumns.includes('Tenure_Months')
     );
-    expect(riskRangeRec).toBeUndefined();
+    expect(wideRec).toBeDefined();
+    expect(wideRec?.params).toEqual({ min: 12, max: 96 });
+    expect(wideRec?.requiresBusinessConfirmation).toBe(true);
+    const joinedEvidence = wideRec?.evidence.join(' ') ?? '';
+    expect(joinedEvidence).toContain('Observed range: [12, 96]');
+    expect(joinedEvidence).toContain('Value frequency distribution');
+    expect(joinedEvidence).toContain('Dominant value:');
+    expect(joinedEvidence).toContain('IQR fence');
+    expect(joinedEvidence).toContain('NOT a business-approved constraint');
   });
 
   it('DV-UAT-002: Banking Risk_Rating supports both integer scale (1-5) and categorical scale', () => {
@@ -197,6 +289,8 @@ describe('DataVerity v0.2.0-alpha.3 UAT Stabilization & Regression Suite', () =>
     const intNumeric = intEval.find((t) => t.template.templateId === 'bnk-risk-rating-numeric-range');
     const intAccepted = intEval.find((t) => t.template.templateId === 'bnk-risk-rating-values');
     expect(intNumeric?.status).toBe('ready');
+    expect(intNumeric?.template.confirmationRequired).toBe(true);
+    expect(intNumeric?.template.description.toLowerCase()).toContain('configurable starter policy');
     expect(intAccepted?.status).toBe('requires_business_configuration');
 
     // String Risk_Rating schema

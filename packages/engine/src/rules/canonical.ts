@@ -1,4 +1,11 @@
-import type { ComparisonOp, NullPolicy, RuleOperator, RuleParams } from '@dataverity/contracts';
+import type {
+  ComparisonOp,
+  NullPolicy,
+  RuleOperator,
+  RuleParams,
+  RuleSeverity,
+  RuleThreshold,
+} from '@dataverity/contracts';
 
 export interface RuleLike {
   id?: string;
@@ -6,7 +13,9 @@ export interface RuleLike {
   operator: RuleOperator;
   columns: string[];
   params?: RuleParams;
+  severity?: RuleSeverity;
   nullPolicy?: NullPolicy;
+  threshold?: RuleThreshold;
 }
 
 export type RuleMatchingState =
@@ -164,12 +173,48 @@ export function getCanonicalRuleKey(rule: RuleLike): string {
 }
 
 /**
- * Full canonical signature including normalized parameters.
+ * Full canonical signature including normalized parameters, and optionally policy
+ * fields (severity, nullPolicy, threshold).
  */
-export function getCanonicalRuleSignature(rule: RuleLike): string {
+export function getCanonicalRuleSignature(
+  rule: RuleLike,
+  options: { includePolicy?: boolean } = {},
+): string {
   const key = getCanonicalRuleKey(rule);
   const params = getCanonicalParams(rule);
-  return `${key}::${JSON.stringify(params)}`;
+  if (!options.includePolicy) {
+    return `${key}::${JSON.stringify(params)}`;
+  }
+  const policy = {
+    severity: rule.severity ?? 'error',
+    nullPolicy: rule.nullPolicy ?? 'fail_on_null',
+    threshold: {
+      maxFailureCount: rule.threshold?.maxFailureCount ?? 0,
+      ...(rule.threshold?.maxFailureRate !== undefined
+        ? { maxFailureRate: rule.threshold.maxFailureRate }
+        : {}),
+    },
+  };
+  return `${key}::${JSON.stringify(params)}::${JSON.stringify(policy)}`;
+}
+
+export function deduplicateCanonicalRules<T extends RuleLike>(rules: T[]): {
+  rules: T[];
+  removedCount: number;
+} {
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  let removedCount = 0;
+  for (const r of rules) {
+    const sig = getCanonicalRuleSignature(r, { includePolicy: true });
+    if (seen.has(sig)) {
+      removedCount += 1;
+      continue;
+    }
+    seen.add(sig);
+    unique.push(r);
+  }
+  return { rules: unique, removedCount };
 }
 
 function areComparisonOpsConflicting(a: ComparisonOp | undefined, b: ComparisonOp | undefined): boolean {
@@ -265,9 +310,17 @@ function detectConflictReason(candidate: RuleLike, existing: RuleLike): string |
 export function compareRuleEquivalence<T extends RuleLike>(
   candidate: RuleLike,
   existingRules: T[],
+  options: { includePolicy?: boolean } = {},
 ): RuleEquivalenceResult<T> {
-  const candidateSig = getCanonicalRuleSignature(candidate);
-  const exact = existingRules.find((r) => getCanonicalRuleSignature(r) === candidateSig);
+  const includePolicy =
+    options.includePolicy ??
+    (candidate.severity !== undefined ||
+      candidate.nullPolicy !== undefined ||
+      candidate.threshold !== undefined);
+  const candidateSig = getCanonicalRuleSignature(candidate, { includePolicy });
+  const exact = existingRules.find(
+    (r) => getCanonicalRuleSignature(r, { includePolicy }) === candidateSig,
+  );
   if (exact) {
     return {
       state: 'exact_equivalent',

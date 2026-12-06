@@ -25,6 +25,7 @@ import {
 } from '@dataverity/contracts';
 import {
   compareRuleEquivalence,
+  deduplicateCanonicalRules,
   formatQualityScore,
   getDimensionFailedCount,
   getTotalFailedEvaluations,
@@ -218,17 +219,19 @@ export function RulesAndScorecardPanel({
       }
       setPackError(null);
       const seenIds = new Set<string>();
+      const idNormalized = validated.data.rules.map((r) => {
+        if (seenIds.has(r.id)) {
+          const freshId = createUniqueRuleId();
+          seenIds.add(freshId);
+          return { ...r, id: freshId };
+        }
+        seenIds.add(r.id);
+        return r;
+      });
+      const { rules: dedupedRules } = deduplicateCanonicalRules(idNormalized);
       const normalizedPack: RulePack = {
         ...validated.data,
-        rules: validated.data.rules.map((r) => {
-          if (seenIds.has(r.id)) {
-            const freshId = createUniqueRuleId();
-            seenIds.add(freshId);
-            return { ...r, id: freshId };
-          }
-          seenIds.add(r.id);
-          return r;
-        }),
+        rules: dedupedRules,
       };
       onPackChange(normalizedPack);
       resetForm();
@@ -332,6 +335,28 @@ export function RulesAndScorecardPanel({
     const trimmedName = ruleNameInput.trim();
 
     if (editingRuleId) {
+      const existingTarget = pack.rules.find((r) => r.id === editingRuleId);
+      if (existingTarget) {
+        const editedRule: Rule = {
+          ...existingTarget,
+          name: trimmedName || draft.defaultName,
+          columns: draft.columns,
+          operator: newOp,
+          params: draft.params,
+          severity: newSeverity,
+        };
+        const equivalence = compareRuleEquivalence(
+          editedRule,
+          pack.rules.filter((r) => r.id !== editingRuleId),
+        );
+        if (equivalence.state === 'exact_equivalent') {
+          setBuilderError(
+            equivalence.reason ??
+              'An equivalent rule with the same target columns, parameters, and policy already exists in this pack.',
+          );
+          return;
+        }
+      }
       onPackChange({
         ...pack,
         isSyntheticStarter: false,

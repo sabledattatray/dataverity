@@ -140,7 +140,8 @@ function validateAgainstRuleContract(
       columns: rec.targetColumns,
       params: rec.params,
     },
-    existingRules
+    existingRules,
+    { includePolicy: false }
   );
 
   if (eq.state === 'exact_equivalent') {
@@ -504,7 +505,28 @@ export function discoverRuleRecommendations(
 
           const observedMin = sorted[0]!;
           const observedMax = sorted[sorted.length - 1]!;
+          const freqMap = new Map<number, number>();
+          for (const n of nums) {
+            freqMap.set(n, (freqMap.get(n) ?? 0) + 1);
+          }
+          const topFreqs = Array.from(freqMap.entries()).sort((a, b) =>
+            b[1] !== a[1] ? b[1] - a[1] : a[0] - b[0]
+          );
+          const dominantVal = topFreqs[0]![0];
+          const dominantCount = topFreqs[0]![1];
+          const dominantShare = dominantCount / nums.length;
+          const freqSummary = topFreqs
+            .slice(0, 5)
+            .map(([val, cnt]) => `${val} (${cnt}, ${((cnt / nums.length) * 100).toFixed(1)}%)`)
+            .join(', ');
+          const outlierCount = nums.filter((n) => n < lowerFence || n > upperFence).length;
+
           const isAgeWithExtreme = cat === 'age' && observedMax > 120;
+          const hasSemanticRangePolicy =
+            cat === 'percentage' ||
+            cat === 'age' ||
+            cat === 'quantity' ||
+            cat === 'monetary_amount';
           const candidateParams: RuleParams =
             cat === 'percentage'
               ? { min: 0, max: 100 }
@@ -517,11 +539,21 @@ export function discoverRuleRecommendations(
                     : { min: observedMin, max: observedMax };
 
           const isNarrowConstantObservation =
+            !hasSemanticRangePolicy &&
             observedMin === observedMax &&
             candidateParams.min === observedMin &&
             candidateParams.max === observedMax;
 
-          if (!isNarrowConstantObservation) {
+          // Suppress unconfirmed [observedMin, observedMax] when a dominant value
+          // co-occurs with rare outliers (e.g. predominantly 3 with rare 9s),
+          // so [3, 9] is never presented as an authoritative business range and
+          // unconfirmed policy bounds like [1, 5] are never inferred.
+          const isDominantWithRareOutliers =
+            !hasSemanticRangePolicy &&
+            hasOutliers &&
+            (q1 === q3 || dominantShare >= 0.75);
+
+          if (!isNarrowConstantObservation && !isDominantWithRareOutliers) {
             const failRange = nums.filter(
               (n) =>
                 (candidateParams.min !== undefined && n < candidateParams.min) ||
@@ -558,15 +590,17 @@ export function discoverRuleRecommendations(
               semanticCategory: cat,
               evidence: [
                 `Observed range: [${observedMin}, ${observedMax}] across ${nums.length.toLocaleString('en-US')} numeric values (negatives: ${negativeCount}, zeros: ${zeroCount}).`,
+                `Value frequency distribution (top ${Math.min(5, topFreqs.length)}): ${freqSummary}. Dominant value: ${dominantVal} (${(dominantShare * 100).toFixed(1)}%).`,
                 ...(isAgeWithExtreme
                   ? [`Extreme age observation (${observedMax}) excluded from suggested upper bound (120) pending domain review.`]
                   : hasOutliers
-                    ? [`Statistical outliers detected beyond IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]
-                    : []),
+                    ? [`Potential outlier indicator: ${outlierCount} value(s) outside IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]
+                    : [`No statistical outliers detected relative to IQR fence [${lowerFence.toFixed(2)}, ${upperFence.toFixed(2)}].`]),
+                `Observed bounds [${observedMin}, ${observedMax}] are descriptive sample statistics only and are NOT a business-approved constraint.`,
               ],
               analysisScope: sampling,
               observedCoverage: nums.length / totalEval,
-              explanation: `Separates observed range [${observedMin}, ${observedMax}] from candidate business constraint ${boundsText}. Confirm acceptable limits before enforcing.`,
+              explanation: `Separates observed range [${observedMin}, ${observedMax}] (dominant value ${dominantVal} at ${(dominantShare * 100).toFixed(1)}%) from candidate business constraint ${boundsText}. Confirm business-approved limits before enforcing.`,
               knownLimitations: [
                 'Observed min/max values may include corrupt outliers; always confirm business limits.',
               ],

@@ -283,7 +283,8 @@ export function evaluatePackCompatibility(
         columns: ruleTargetCols,
         params,
       },
-      existingRules
+      existingRules,
+      { includePolicy: false }
     );
 
     if (eq.state === 'exact_equivalent') {
