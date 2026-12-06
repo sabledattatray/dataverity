@@ -5,7 +5,7 @@ test.describe('Phase 1: Core Workbench E2E', () => {
   test('homepage renders and passes axe accessibility scan', async ({ page }) => {
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Trust your data before trusting your dashboards/i })
+      page.getByRole('heading', { name: /Trust your data. Trust your decisions./i })
     ).toBeVisible();
 
     const axeResults = await new AxeBuilder({ page }).analyze();

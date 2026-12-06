@@ -1,4 +1,4 @@
-# Dataverity Phased Implementation Plan
+# DataVerity Phased Implementation Plan
 
 **Baseline:** PRD §38, §40, §41  
 **Approach:** Incremental feature branches, test-first golden fixtures, strict phase exit gates.

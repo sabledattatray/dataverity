@@ -2,7 +2,7 @@
   "name": "dataverity",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Dataverity — Local-first open-source Data Quality, Profiling, Reconciliation & Observability Workbench",
+  "description": "DataVerity — Local-first open-source Data Quality, Profiling, Reconciliation & Observability Workbench",
   "license": "MIT",
   "packageManager": "pnpm@10.33.2",
   "engines": {

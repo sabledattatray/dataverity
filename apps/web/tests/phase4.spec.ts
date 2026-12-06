@@ -48,6 +48,6 @@ test.describe('Phase 4: Reports, SEO Artifacts & Hardening E2E', () => {
     const buildInfoRes = await request.get('/build-info.json');
     expect(buildInfoRes.status()).toBe(200);
     const info = await buildInfoRes.json();
-    expect(info.name).toBe('Dataverity');
+    expect(info.name).toBe('DataVerity');
   });
 });

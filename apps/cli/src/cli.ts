@@ -60,7 +60,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
     return {
       exitCode: 0,
       stdout: [
-        'Dataverity CLI (v0.1.0) — Zero telemetry by default',
+        'DataVerity CLI (v0.1.0) — Zero telemetry by default',
         'Commands:',
         '  dataverity profile <file> [--seed N] [--format json|human]',
         '  dataverity validate <file> --rules <rulePack.json> [--seed N] [--format json|human]',
@@ -248,7 +248,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         ...(runSnapshot ? { runSnapshot } : {}),
         scorecard,
         redactionConfig: { maskSampleValues: true },
-        limitationsNote: 'Generated locally via Dataverity CLI.',
+        limitationsNote: 'Generated locally via DataVerity CLI.',
       };
 
       if (rptType === 'pdf') {

@@ -1,4 +1,4 @@
-# Dataverity Static Deployment & Rollback Guide
+# DataVerity Static Deployment & Rollback Guide
 
 **Target:** Static Hosting (Cloudflare Pages, Netlify, GitHub Pages, S3/CloudFront, or Nginx)  
 **Artifact Directory:** `apps/web/dist/`

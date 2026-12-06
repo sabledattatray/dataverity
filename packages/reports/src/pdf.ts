@@ -17,9 +17,9 @@ function toPdfSafeText(input: string, maxLen = 96): string {
 
 export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Dataverity Quality Report - ${toPdfSafeText(report.datasetName, 60)}`);
-  doc.setAuthor('Dataverity Local Workbench');
-  doc.setCreator('Dataverity');
+  doc.setTitle(`DataVerity Quality Report - ${toPdfSafeText(report.datasetName, 60)}`);
+  doc.setAuthor('DataVerity Local Workbench');
+  doc.setCreator('DataVerity');
   doc.setProducer('pdf-lib');
   doc.setCreationDate(new Date(report.createdAt));
 
@@ -86,7 +86,7 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   };
 
   // Header Banner
-  drawTextLine('Dataverity - Data Quality & Profiling Evidence Report', {
+  drawTextLine('DataVerity - Data Quality & Profiling Evidence Report', {
     size: 16,
     font: fontBold,
     gap: 20,
@@ -215,7 +215,7 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   });
   drawTextLine(report.limitationsNote, { size: 8.5 });
   drawTextLine(
-    'Independent Open-Source Notice: Generated locally by Dataverity (MIT). Results reflect observed dataset checks, not regulatory or vendor certification.',
+    'Independent Open-Source Notice: Generated locally by DataVerity (MIT). Results reflect observed dataset checks, not regulatory or vendor certification.',
     { size: 8, color: rgb(0.35, 0.4, 0.48) }
   );
 

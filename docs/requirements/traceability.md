@@ -1,4 +1,4 @@
-# Dataverity Requirements Traceability Matrix
+# DataVerity Requirements Traceability Matrix
 
 **Baseline:** PRD v1.0 (2026-12-04)  
 **Status Legend:** `planned` | `in progress` | `implemented` | `verified` | `partial` | `deferred` | `blocked`  

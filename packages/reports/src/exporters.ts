@@ -40,7 +40,7 @@ export function exportIssuesCsv(
 export function exportReportMarkdown(report: ReportModel): string {
   const p = report.profile;
   const lines: string[] = [
-    `# Dataverity Quality Report — ${report.datasetName}`,
+    `# DataVerity Quality Report — ${report.datasetName}`,
     '',
     `- **Report ID:** \`${report.id}\``,
     `- **Generated UTC:** ${report.createdAt}`,
@@ -82,7 +82,7 @@ export function exportReportMarkdown(report: ReportModel): string {
     );
   }
 
-  lines.push('', '---', '*Independent open-source report generated locally by Dataverity.*');
+  lines.push('', '---', '*Independent open-source report generated locally by DataVerity.*');
   return lines.join('\n');
 }
 
@@ -110,12 +110,12 @@ export function exportReportHtml(report: ReportModel): string {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Dataverity Report — ${escapeHtml(report.datasetName)}</title>
+<title>DataVerity Report — ${escapeHtml(report.datasetName)}</title>
 <style>body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#0f172a}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style>
 </head>
 <body>
 <main>
-<h1>Dataverity Quality Report: ${escapeHtml(report.datasetName)}</h1>
+<h1>DataVerity Quality Report: ${escapeHtml(report.datasetName)}</h1>
 <p><strong>Report ID:</strong> <code>${escapeHtml(report.id)}</code> | <strong>UTC:</strong> ${escapeHtml(report.createdAt)}</p>
 <p><strong>Rows:</strong> ${p.rowCount} (${escapeHtml(p.sampling.exactness)}) | <strong>Columns:</strong> ${p.columnCount} | <strong>Null Cells:</strong> ${p.totalNullCells}</p>
 ${
@@ -123,7 +123,7 @@ ${
     ? `<h2>Quality Dimensions</h2><table><thead><tr><th>Dimension</th><th>Score</th><th>Num/Denom</th><th>Notes</th></tr></thead><tbody>${dimRows}</tbody></table>`
     : ''
 }
-<footer><p><small>Generated locally by Dataverity (MIT). Not a regulatory certification.</small></p></footer>
+<footer><p><small>Generated locally by DataVerity (MIT). Not a regulatory certification.</small></p></footer>
 </main>
 </body>
 </html>`;

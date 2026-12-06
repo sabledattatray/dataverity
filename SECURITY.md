@@ -2,7 +2,7 @@
 
 ## Local-First Privacy Guarantee
 
-Dataverity is designed to process datasets locally in the user's browser without transmitting raw data, schemas, or cell values to any server.
+DataVerity is designed to process datasets locally in the user's browser without transmitting raw data, schemas, or cell values to any server.
 
 ## Reporting a Vulnerability
 

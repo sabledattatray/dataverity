@@ -1,8 +1,8 @@
-# Dataverity
+# DataVerity
 
-**Trust your data before trusting your dashboards.**
+**Trust your data. Trust your decisions.**
 
-Dataverity is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Observability Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export evidence reports directly in your browser or via CLI without uploading data or creating an account.
+DataVerity is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Observability Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export evidence reports directly in your browser or via CLI without uploading data or creating an account.
 
 - **Web Domain (Planned):** [https://dataverity.dattasable.com](https://dataverity.dattasable.com)
 - **Repository:** [github.com/sabledattatray/dataverity](https://github.com/sabledattatray/dataverity)
@@ -94,7 +94,7 @@ docs/
 - **Zero Server Uploads in Local Mode:** All parsing, profiling, validation, reconciliation, and PDF generation run inside browser Web Workers with self-hosted WASM/assets and zero external network requests.
 - **Ephemeral Raw Data by Default:** Imported raw files stay in memory during your session unless you explicitly opt into local OPFS persistence.
 - **Known Limitations:**
-  - Browser memory is bounded; Dataverity does not claim unlimited file sizes.
+  - Browser memory is bounded; DataVerity does not claim unlimited file sizes.
   - CLI (`apps/cli`) supports CSV, TSV, JSON, NDJSON, and XLSX; Parquet currently requires the browser DuckDB-Wasm runtime.
   - Manual NVDA/VoiceOver screen-reader UAT and Lighthouse lab runs on a preview host remain pending; P1/P2 items (`DT-FIX-01` remediation recipes, `DT-DB-01` local DB agent, `DT-MON-01`, `DT-FAB-01`, `DT-MCP-01`) are deferred per [traceability.md](./docs/requirements/traceability.md).
 
@@ -114,7 +114,7 @@ Measured in local Vitest runs (`packages/engine/src/__tests__/benchmark.test.ts`
 
 ## Documentation
 
-- [Master PRD (Historical Specification)](./DataTrust-Master-PRD.md)
+- [Master PRD (Historical Specification)](./DataVerity-Master-PRD.md)
 - [Technical Architecture](./docs/architecture/technical-architecture.md)
 - [Requirements Traceability Matrix](./docs/requirements/traceability.md)
 - [Security Threat Model](./docs/security/threat-model.md)
@@ -128,7 +128,7 @@ Measured in local Vitest runs (`packages/engine/src/__tests__/benchmark.test.ts`
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md).
 
-Dataverity is an independent open-source project created by Datta Sable and is not affiliated with, endorsed by, or certified by Microsoft or any third-party vendor.
+DataVerity is an independent open-source project created by Datta Sable and is not affiliated with, endorsed by, or certified by Microsoft or any third-party vendor.
 
 ## License
 

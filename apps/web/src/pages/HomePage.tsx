@@ -21,10 +21,10 @@ export function HomePage() {
       <section className="max-w-4xl space-y-5">
         <Status tone="info" label="100% Browser-Local Processing • No Account or Server Upload Required" />
         <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--color-text-primary)]">
-          Trust your data before trusting your dashboards.
+          Trust your data. Trust your decisions.
         </h1>
         <p className="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
-          Dataverity is an independent, open-source data quality, profiling, reconciliation, and
+          DataVerity is an independent, open-source data quality, profiling, reconciliation, and
           schema-contract workbench. Inspect CSV, TSV, XLSX, JSON, NDJSON, and Parquet files
           directly inside your browser&apos;s Web Workers—catching nulls, duplicate keys, invalid
           dates, decimal mismatches, and schema drift before bad data reaches BI, ML, or finance
@@ -35,7 +35,7 @@ export function HomePage() {
             to="/workspace"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
           >
-            <span>Open Dataverity</span>
+            <span>Open DataVerity</span>
             <ArrowRight className="w-4 h-4" aria-hidden={true} />
           </Link>
           <Link
@@ -57,7 +57,7 @@ export function HomePage() {
       <section aria-labelledby="benefits-heading" className="space-y-6">
         <div className="space-y-1">
           <h2 id="benefits-heading" className="text-2xl font-semibold">
-            Why teams use Dataverity
+            Why teams use DataVerity
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
             Built for analysts, BI developers, FinOps teams, and data engineers who need fast,
@@ -91,7 +91,7 @@ export function HomePage() {
             </h3>
             <p className="text-sm text-[var(--color-text-secondary)]">
               Prototype rules and schema baselines interactively in the browser, export portable
-              bundles, and run the exact same engine in automated pipelines via the Dataverity CLI.
+              bundles, and run the exact same engine in automated pipelines via the DataVerity CLI.
             </p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function HomePage() {
       {/* Complete Capabilities */}
       <section aria-labelledby="capabilities-heading" className="space-y-6">
         <h2 id="capabilities-heading" className="text-2xl font-semibold">
-          Everything included in Dataverity
+          Everything included in DataVerity
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 space-y-2">
@@ -170,12 +170,12 @@ export function HomePage() {
         className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-6 space-y-5"
       >
         <h2 id="howto-heading" className="text-2xl font-semibold">
-          How to use Dataverity (Step-by-Step)
+          How to use DataVerity (Step-by-Step)
         </h2>
         <ol className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-[var(--color-text-secondary)] list-decimal pl-5">
           <li className="space-y-1">
             <strong className="text-[var(--color-text-primary)]">Open Workspace or Demo:</strong>{' '}
-            Click <em>Open Dataverity</em> to import your local file (CSV, TSV, XLSX, JSON, NDJSON,
+            Click <em>Open DataVerity</em> to import your local file (CSV, TSV, XLSX, JSON, NDJSON,
             or Parquet), or click <em>Try sample dataset</em> to load the synthetic retail orders
             fixture with known defects.
           </li>
@@ -248,7 +248,7 @@ export function HomePage() {
           </h2>
         </div>
         <p className="text-sm text-[var(--color-text-secondary)]">
-          Dataverity is engineered on a zero-trust local-first model: all imported files and cell
+          DataVerity is engineered on a zero-trust local-first model: all imported files and cell
           values are treated as untrusted data, and nothing is transmitted over the network.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-[var(--color-text-secondary)]">

@@ -339,7 +339,7 @@ export function WorkspacePage() {
       : {
           id: `proj_${Date.now()}`,
           name: datasetName || 'Untitled Project',
-          description: 'Local Dataverity project',
+          description: 'Local DataVerity project',
           createdAt: now,
           updatedAt: now,
           archived: false,
@@ -357,7 +357,7 @@ export function WorkspacePage() {
     const now = new Date().toISOString();
     const proj: ProjectMetadata = activeProject ?? {
       id: `proj_${Date.now()}`,
-      name: datasetName || 'Dataverity Project',
+      name: datasetName || 'DataVerity Project',
       description: '',
       createdAt: now,
       updatedAt: now,
