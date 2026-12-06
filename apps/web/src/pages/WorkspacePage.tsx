@@ -69,10 +69,7 @@ export function WorkspacePage() {
   const activeJobIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!busyPhase) {
-      setElapsedMs(0);
-      return;
-    }
+    if (!busyPhase) return;
     const start = performance.now();
     const id = window.setInterval(() => {
       setElapsedMs(Math.round(performance.now() - start));
@@ -190,8 +187,12 @@ export function WorkspacePage() {
 
   useEffect(() => {
     if (searchParams.get('demo') === 'retail-orders' && stage === 'empty' && !busyPhase) {
-      void loadDemo();
+      const id = window.setTimeout(() => {
+        void loadDemo();
+      }, 0);
+      return () => window.clearTimeout(id);
     }
+    return undefined;
   }, [searchParams, stage, busyPhase, loadDemo]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

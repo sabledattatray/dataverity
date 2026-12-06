@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Column } from '@dataverity/contracts';
 import { ArrowDown, ArrowUp, Columns3, Search } from 'lucide-react';
@@ -24,6 +24,15 @@ export function DataGrid({
   const [hiddenColIds, setHiddenColIds] = useState<Set<string>>(() => new Set());
   const [showColMenu, setShowColMenu] = useState(false);
   const parentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showColMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowColMenu(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showColMenu]);
 
   const visibleColumns = useMemo(
     () =>
@@ -69,7 +78,7 @@ export function DataGrid({
         if (aNull) return 1;
         if (bNull) return -1;
 
-        let cmp = 0;
+        let cmp: number;
         if (isNum) {
           const an = Number(av);
           const bn = Number(bv);
@@ -118,12 +127,7 @@ export function DataGrid({
           />
         </div>
         <div className="flex items-center gap-3">
-          <div
-            className="relative"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setShowColMenu(false);
-            }}
-          >
+          <div className="relative">
             <button
               type="button"
               onClick={() => setShowColMenu((s) => !s)}
@@ -168,7 +172,6 @@ export function DataGrid({
         ref={parentRef}
         role="region"
         aria-label="Dataset virtualized explorer"
-        tabIndex={0}
         style={{ height: `${heightPx}px` }}
         className="overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-surface)]"
       >

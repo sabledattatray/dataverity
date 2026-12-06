@@ -96,8 +96,8 @@ export function inferSchema(
       warnings.push('Large integer beyond safe JS precision; preserved as string.');
     }
 
-    let inferredType: LogicalType = 'string';
-    let confidence = 1;
+    let inferredType: LogicalType;
+    let confidence: number;
 
     if (nonNullCount === 0) {
       inferredType = 'null';
