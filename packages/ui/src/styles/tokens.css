@@ -147,6 +147,12 @@
 }
 
 /* Global Accessible Focus & Reduced Motion */
+.dv-no-transition *,
+.dv-no-transition *::before,
+.dv-no-transition *::after {
+  transition: none !important;
+}
+
 :focus-visible {
   outline: 2px solid var(--dv-focus);
   outline-offset: 2px;
