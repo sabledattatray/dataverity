@@ -33,6 +33,22 @@ export const HistogramBinSchema = z.object({
 
 export type HistogramBin = z.infer<typeof HistogramBinSchema>;
 
+export const BooleanSummarySchema = z.object({
+  trueCount: z.number().int().nonnegative(),
+  falseCount: z.number().int().nonnegative(),
+  invalidCount: z.number().int().nonnegative(),
+});
+export type BooleanSummary = z.infer<typeof BooleanSummarySchema>;
+
+export const CardinalityClassSchema = z.enum([
+  'constant',
+  'low',
+  'medium',
+  'high',
+  'unique_identifier',
+]);
+export type CardinalityClass = z.infer<typeof CardinalityClassSchema>;
+
 export const ColumnProfileSchema = z.object({
   columnId: z.string().min(1),
   columnName: z.string().min(1),
@@ -56,15 +72,26 @@ export const ColumnProfileSchema = z.object({
   minLength: z.number().int().nonnegative().nullable(),
   maxLength: z.number().int().nonnegative().nullable(),
   invalidConversionCount: z.number().int().nonnegative(),
+  booleanSummary: BooleanSummarySchema.optional(),
+  cardinalityClass: CardinalityClassSchema.optional(),
+  isCandidateKey: z.boolean().optional(),
+  candidateKeyNote: z.string().optional(),
   warnings: z.array(z.string()),
 });
 
 export type ColumnProfile = z.infer<typeof ColumnProfileSchema>;
 
+export const ProfilingModeSchema = z.enum(['auto', 'exact', 'sampled', 'targeted']);
+export type ProfilingMode = z.infer<typeof ProfilingModeSchema>;
+
 export const ProfileSchema = z.object({
   datasetId: z.string().min(1),
   engineVersion: z.string().min(1),
   sampling: SamplingInfoSchema,
+  profilingMode: ProfilingModeSchema.optional(),
+  coverageRatio: z.number().min(0).max(1).optional(),
+  effectiveRowsPerSec: z.number().nonnegative().optional(),
+  effectiveCellsPerSec: z.number().nonnegative().optional(),
   rowCount: z.number().int().nonnegative(),
   columnCount: z.number().int().nonnegative(),
   acceptedCount: z.number().int().nonnegative(),

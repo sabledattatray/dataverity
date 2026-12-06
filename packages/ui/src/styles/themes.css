@@ -1,0 +1,94 @@
+/* DataVerity — Precision Blue Dark Theme Tokens */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --dv-background: #080f20;
+  --dv-background-secondary: #0f172a;
+  --dv-background-tertiary: #111c31;
+
+  --dv-surface: #111c31;
+  --dv-surface-elevated: #152039;
+  --dv-surface-hover: #1c2a45;
+  --dv-surface-brand: #17294b;
+
+  --dv-text-primary: #f1f5f9;
+  --dv-text-secondary: #cbd5e1;
+  --dv-text-muted: #94a3b8;
+
+  --dv-border: #263550;
+  --dv-border-strong: #3b4d6b;
+
+  --dv-primary: #6b91ff;
+  --dv-primary-hover: #8ba8ff;
+  --dv-primary-active: #a3baff;
+  --dv-primary-foreground: #080f20;
+
+  --dv-accent: #22d3ee;
+  --dv-focus: #8ba8ff;
+
+  --dv-success: #4ade80;
+  --dv-success-surface: #102c23;
+
+  --dv-warning: #fbbf24;
+  --dv-warning-surface: #302610;
+
+  --dv-danger: #f87171;
+  --dv-danger-surface: #351c25;
+
+  --dv-info: #93b4ff;
+  --dv-info-surface: #17294b;
+
+  --dv-schema: #c4b5fd;
+  --dv-schema-surface: #221b3d;
+
+  --dv-reconciliation: #67e8f9;
+  --dv-reconciliation-surface: #0c2a36;
+
+  --dv-neutral: #cbd5e1;
+  --dv-neutral-surface: #1c2a45;
+
+  --dv-shadow-sm: 0 1px 2px rgb(2 6 23 / 0.35);
+  --dv-shadow-md: 0 4px 16px rgb(2 6 23 / 0.45);
+  --dv-shadow-lg: 0 12px 40px rgb(2 6 23 / 0.55);
+
+  --dv-chart-1: #6b91ff;
+  --dv-chart-2: #22d3ee;
+  --dv-chart-3: #c4b5fd;
+  --dv-chart-4: #2dd4bf;
+  --dv-chart-5: #fbbf24;
+  --dv-chart-6: #f472b6;
+  --dv-chart-7: #94a3b8;
+  --dv-chart-8: #818cf8;
+
+  --color-bg-canvas: var(--dv-background);
+  --color-bg-surface: var(--dv-surface);
+  --color-bg-muted: var(--dv-background-tertiary);
+  --color-border: var(--dv-border-strong);
+  --color-border-subtle: var(--dv-border);
+
+  --color-text-primary: var(--dv-text-primary);
+  --color-text-secondary: var(--dv-text-secondary);
+  --color-text-muted: var(--dv-text-muted);
+
+  --color-primary: var(--dv-primary);
+  --color-primary-hover: var(--dv-primary-hover);
+  --color-primary-contrast: var(--dv-primary-foreground);
+  --color-accent: var(--dv-accent);
+  --color-focus-ring: var(--dv-focus);
+
+  --color-success: var(--dv-success);
+  --color-success-bg: var(--dv-success-surface);
+  --color-warning: var(--dv-warning);
+  --color-warning-bg: var(--dv-warning-surface);
+  --color-danger: var(--dv-danger);
+  --color-danger-bg: var(--dv-danger-surface);
+  --color-info: var(--dv-info);
+  --color-info-bg: var(--dv-info-surface);
+
+  --chart-1: var(--dv-chart-1);
+  --chart-2: var(--dv-chart-2);
+  --chart-3: var(--dv-chart-3);
+  --chart-4: var(--dv-chart-4);
+  --chart-5: var(--dv-chart-5);
+}

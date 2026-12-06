@@ -27,7 +27,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { ThemeMode } from '@dataverity/ui';
+import { BrandMark, type ThemeMode } from '@dataverity/ui';
 import rootPkg from '../../../../package.json';
 import blogMetaJson from '../data/blogMeta.json';
 import type { BlogArticleMeta } from '../data/blogTypes.js';
@@ -357,44 +357,51 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 border-b border-[var(--dv-border)] bg-[var(--dv-surface)]/90 backdrop-blur-md">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 h-16 md:h-[72px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link
               to="/"
-              className="flex items-center gap-2 font-semibold text-base text-[var(--color-text-primary)]"
+              className="flex items-center gap-2.5 text-[var(--dv-text-primary)]"
             >
-              <ShieldCheck className="w-5 h-5 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>DataVerity</span>
-              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-bg-muted)] text-[var(--color-text-muted)]">
+              <BrandMark variant="compact" size={24} />
+              <span className="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded-[var(--dv-radius-xs)] bg-[var(--dv-background-tertiary)] border border-[var(--dv-border)] text-[var(--dv-text-muted)]">
                 {APP_VERSION}
               </span>
             </Link>
 
-            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-4 text-sm">
-              <Link to="/features" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                Features
-              </Link>
-              <Link to="/docs" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                Docs
-              </Link>
-              <Link to="/blog" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                Blog
-              </Link>
-              <Link to="/privacy" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                Privacy
-              </Link>
-              <Link to="/security" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                Security
-              </Link>
-              <Link to="/about" className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
-                About
-              </Link>
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 text-sm">
+              {[
+                { to: '/features', label: 'Features' },
+                { to: '/docs', label: 'Docs' },
+                { to: '/blog', label: 'Blog' },
+                { to: '/privacy', label: 'Privacy' },
+                { to: '/security', label: 'Security' },
+                { to: '/about', label: 'About' },
+              ].map((item) => {
+                const isActive =
+                  location.pathname === item.to ||
+                  (item.to !== '/' && location.pathname.startsWith(`${item.to}/`));
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`transition-colors duration-[var(--dv-duration-fast)] ${
+                      isActive
+                        ? 'font-semibold text-[var(--dv-primary)]'
+                        : 'text-[var(--dv-text-secondary)] hover:text-[var(--dv-text-primary)]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               <a
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="text-[var(--dv-text-secondary)] hover:text-[var(--dv-text-primary)] transition-colors duration-[var(--dv-duration-fast)]"
               >
                 GitHub
               </a>
@@ -406,7 +413,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-              className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-muted)] cursor-pointer"
+              className="p-2 rounded-[var(--dv-radius-md)] border border-[var(--dv-border-strong)] bg-[var(--dv-surface)] text-[var(--dv-text-secondary)] hover:bg-[var(--dv-surface-hover)] cursor-pointer transition-colors duration-[var(--dv-duration-fast)]"
             >
               {theme === 'light' ? (
                 <Moon className="w-4 h-4" aria-hidden={true} />
@@ -417,7 +424,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <Link
               to="/workspace"
-              className="px-3 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)] whitespace-nowrap"
+              className="px-3.5 sm:px-4 py-2 rounded-[var(--dv-radius-md)] text-xs sm:text-sm font-semibold bg-[var(--dv-primary)] text-[var(--dv-primary-foreground)] hover:bg-[var(--dv-primary-hover)] active:bg-[var(--dv-primary-active)] shadow-[var(--dv-shadow-sm)] whitespace-nowrap transition-colors duration-[var(--dv-duration-fast)]"
             >
               Open DataVerity
             </Link>

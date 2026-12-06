@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "../../../packages/ui/src/styles/tokens.css";
+@import "../../../packages/ui/src/styles/themes.css";
+@import "../../../packages/ui/src/styles/typography.css";
+@import "../../../packages/ui/src/styles/utilities.css";
 @source "../../../packages/ui/src";
-
-body {
-  font-family: var(--font-sans);
-}

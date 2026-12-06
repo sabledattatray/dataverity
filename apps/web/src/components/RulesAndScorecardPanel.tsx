@@ -28,6 +28,8 @@ const SIMPLE_OPERATORS: Array<{ value: RuleOperator; label: string }> = [
   { value: 'regex', label: 'Regex (RE2-safe)' },
   { value: 'accepted_values', label: 'Accepted Values (comma-sep)' },
   { value: 'type_check', label: 'Type Check' },
+  { value: 'cross_column_expression', label: 'Cross-Column Expression (AST)' },
+  { value: 'functional_dependency', label: 'Functional Dependency (A -> B)' },
 ];
 
 export function RulesAndScorecardPanel({
@@ -72,6 +74,14 @@ export function RulesAndScorecardPanel({
     if (newOp === 'type_check') {
       const colObj = schema.find((c) => c.name === newCol);
       params.targetType = colObj?.logicalType ?? 'string';
+    }
+    if (newOp === 'cross_column_expression' && newParam) {
+      params.expression = newParam;
+      params.tolerance = '0.01';
+    }
+    if (newOp === 'functional_dependency' && newParam) {
+      params.determinantColumns = [newCol];
+      params.dependentColumn = newParam.trim();
     }
 
     const rule: Rule = {
@@ -277,7 +287,15 @@ export function RulesAndScorecardPanel({
             <MetricCard
               label="Run Status"
               value={runSnapshot?.status ?? 'N/A'}
-              {...(runSnapshot ? { sublabel: `${runSnapshot.durationMs} ms` } : {})}
+              {...(runSnapshot
+                ? {
+                    sublabel: `${runSnapshot.durationMs} ms · ${
+                      runSnapshot.sampling.exactness === 'EXACT' ? '100% Full Dataset' : 'Sampled'
+                    } (${runSnapshot.sampling.sampleSize.toLocaleString()} rows) · ${
+                      runSnapshot.distinctAffectedRows ?? 0
+                    } distinct rows / ${runSnapshot.totalViolationEvents ?? 0} events`,
+                  }
+                : {})}
             />
           </div>
 

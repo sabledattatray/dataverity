@@ -57,7 +57,8 @@ function classifyScalar(raw: string): LogicalType | 'leading_zero_string' | 'lar
 export function inferSchema(
   headers: string[],
   sampleRows: string[][],
-  nullTokens: string[] = ['', 'NULL', 'null', 'NA', 'N/A', 'NaN']
+  nullTokens: string[] = ['', 'NULL', 'null', 'NA', 'N/A', 'NaN'],
+  inferenceScope: 'full' | 'sample' = 'sample'
 ): Column[] {
   const nullSet = new Set(nullTokens);
   const usedNames = new Set<string>();
@@ -110,18 +111,22 @@ export function inferSchema(
 
     let inferredType: LogicalType;
     let confidence: number;
+    let matchedCount: number;
 
     if (nonNullCount === 0) {
       inferredType = 'null';
       confidence = 0;
+      matchedCount = 0;
       warnings.push('All sampled values are null; defaulting to string/null until overridden.');
     } else if (counts.size === 1) {
       const [onlyType] = counts.keys();
       inferredType = onlyType as LogicalType;
       confidence = 1;
+      matchedCount = nonNullCount;
     } else if (counts.has('integer') && counts.has('decimal') && counts.size === 2) {
       inferredType = 'decimal';
       confidence = 0.95;
+      matchedCount = nonNullCount;
     } else {
       // Find dominant type
       let bestType: LogicalType = 'string';
@@ -135,6 +140,7 @@ export function inferSchema(
       const ratio = bestCount / nonNullCount;
       inferredType = ratio >= 0.8 ? bestType : 'mixed';
       confidence = Number(ratio.toFixed(2));
+      matchedCount = bestCount;
       warnings.push(
         `Mixed values observed in sample (${Array.from(counts.keys()).join(', ')}); verify inferred type.`
       );
@@ -148,6 +154,10 @@ export function inferSchema(
       inferredType,
       nullable: nullCount > 0,
       confidence,
+      inspectedCount: nonNullCount,
+      matchedCount,
+      conflictCount: Math.max(0, nonNullCount - matchedCount),
+      inferenceScope,
       warnings,
     };
   });

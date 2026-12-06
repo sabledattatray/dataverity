@@ -205,76 +205,89 @@ const FAQS = [
 
 export function HomePage() {
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-20">
-      {/* 1. Hero */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        <div className="lg:col-span-7 space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
-            Open Source · Local First · Privacy by Design
-          </p>
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--color-text-primary)] leading-[1.12]">
-            Trust your data. Trust your decisions.
-          </h1>
-          <p className="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
-            Profile, validate and reconcile your datasets directly in your browser. Identify data
-            quality problems before they reach dashboards, financial reports, machine learning models
-            or critical business decisions.
-          </p>
+    <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-16 sm:space-y-24">
+      {/* 1. Hero (Precision Blue 48/52 composition) */}
+      <section className="dv-hero-backdrop relative rounded-[var(--dv-radius-2xl)] border border-[var(--dv-border)] px-6 py-10 sm:px-10 sm:py-14 lg:px-12 lg:py-16 overflow-hidden shadow-[var(--dv-shadow-sm)]">
+        <div className="dv-tech-grid pointer-events-none absolute inset-0 opacity-30" aria-hidden={true} />
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--dv-primary)]/20 bg-[var(--dv-surface-brand)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--dv-primary)]">
+              Open Source · Local First · Privacy by Design
+            </p>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight leading-[1.06]">
+              <span className="block text-[var(--dv-text-primary)]">Trust your data.</span>
+              <span className="block text-[var(--dv-primary)]">Trust your decisions.</span>
+            </h1>
+            <p className="text-base sm:text-lg text-[var(--dv-text-secondary)] leading-relaxed max-w-xl">
+              Profile, validate and reconcile your datasets directly within your browser. Identify data
+              quality problems before they reach dashboards, financial reports or critical business
+              decisions.
+            </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              to="/workspace"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium bg-[var(--color-primary)] text-[var(--color-primary-contrast)] hover:bg-[var(--color-primary-hover)]"
-            >
-              <span>Open DataVerity</span>
-              <ArrowRight className="w-4 h-4" aria-hidden={true} />
-            </Link>
-            <Link
-              to="/workspace?demo=retail-orders"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-medium border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-muted)]"
-            >
-              Explore Live Demo
-            </Link>
-            <Link
-              to="/docs"
-              className="inline-flex items-center gap-1 px-3 py-2.5 rounded-md text-sm font-medium text-[var(--color-primary)] hover:underline"
-            >
-              <span>Read Documentation</span>
-              <ChevronRight className="w-4 h-4" aria-hidden={true} />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to="/workspace"
+                className="inline-flex items-center gap-2 px-6 py-3 min-h-[48px] rounded-[var(--dv-radius-md)] text-sm font-semibold bg-[var(--dv-primary)] text-[var(--dv-primary-foreground)] hover:bg-[var(--dv-primary-hover)] active:bg-[var(--dv-primary-active)] shadow-[var(--dv-shadow-sm)] transition-colors duration-[var(--dv-duration-fast)]"
+              >
+                <span>Open DataVerity</span>
+                <ArrowRight className="w-4 h-4" aria-hidden={true} />
+              </Link>
+              <Link
+                to="/workspace?demo=retail-orders"
+                className="inline-flex items-center gap-2 px-5 py-3 min-h-[48px] rounded-[var(--dv-radius-md)] text-sm font-semibold border border-[var(--dv-border-strong)] bg-[var(--dv-surface)] text-[var(--dv-text-primary)] hover:bg-[var(--dv-surface-hover)] transition-colors duration-[var(--dv-duration-fast)]"
+              >
+                Try Sample Dataset
+              </Link>
+              <Link
+                to="/docs"
+                className="inline-flex items-center gap-1 px-3 py-2.5 rounded-[var(--dv-radius-md)] text-sm font-semibold text-[var(--dv-primary)] hover:underline"
+              >
+                <span>Read Documentation</span>
+                <ChevronRight className="w-4 h-4" aria-hidden={true} />
+              </Link>
+            </div>
+
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm text-[var(--dv-text-muted)]">
+              <li className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dv-primary)]" aria-hidden={true} />
+                <span>No account required</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dv-primary)]" aria-hidden={true} />
+                <span>MIT licensed</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dv-primary)]" aria-hidden={true} />
+                <span>Browser-local processing</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dv-primary)]" aria-hidden={true} />
+                <span>No server-side dataset upload required</span>
+              </li>
+            </ul>
           </div>
 
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm text-[var(--color-text-muted)]">
-            <li className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>No account required</span>
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>MIT licensed</span>
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>Browser-local processing</span>
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" aria-hidden={true} />
-              <span>No server-side dataset upload required</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] overflow-hidden shadow-sm">
-            <img
-              src="/images/hero-workbench.jpg"
-              alt="DataVerity browser-local workbench on a laptop displaying column profiling, data quality scorecard, and validation rules"
-              width={1200}
-              height={896}
-              loading="eager"
-              decoding="async"
-              className="w-full h-auto block"
-            />
+          <div className="lg:col-span-6">
+            <div className="rounded-[var(--dv-radius-xl)] border border-[var(--dv-border)] bg-[var(--dv-surface-elevated)] overflow-hidden shadow-[var(--dv-shadow-lg)]">
+              <img
+                src="/images/hero-workbench.jpg"
+                alt="DataVerity browser-local workbench 3D illustration showing data quality gauge, profiling distribution bars, verified dataset rows, and trust shield"
+                width={1200}
+                height={896}
+                loading="eager"
+                decoding="async"
+                className="dv-hero-img-light w-full h-auto"
+              />
+              <img
+                src="/images/hero-workbench-dark.jpg"
+                alt="DataVerity dark-mode browser-local workbench 3D illustration showing data quality gauge, profiling distribution bars, verified dataset rows, and trust shield"
+                width={1200}
+                height={896}
+                loading="eager"
+                decoding="async"
+                className="dv-hero-img-dark w-full h-auto"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -305,7 +318,15 @@ export function HomePage() {
             width={1280}
             height={760}
             decoding="async"
-            className="w-full h-auto block"
+            className="dv-hero-img-light w-full h-auto"
+          />
+          <img
+            src="/screenshots/workspace-retail-orders-dark.png"
+            alt="DataVerity Local Workbench in dark mode displaying the synthetic retail_orders_synthetic.csv dataset, composite quality score, release blocker status, and failing rule counts"
+            width={1280}
+            height={760}
+            decoding="async"
+            className="dv-hero-img-dark w-full h-auto"
           />
           <figcaption className="px-4 py-3 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)] text-xs text-[var(--color-text-secondary)]">
             <strong>Synthetic Demo Dataset:</strong> Captured from{' '}

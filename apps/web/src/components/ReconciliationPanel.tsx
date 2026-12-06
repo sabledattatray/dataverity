@@ -7,7 +7,7 @@ import type {
   ReconcileConfig,
   ReconcileResult,
 } from '@dataverity/contracts';
-import { Button, MetricCard, Status } from '@dataverity/ui';
+import { Badge, Button, MetricCard, Status } from '@dataverity/ui';
 
 export interface ReconciliationPanelProps {
   sourceName: string;
@@ -72,7 +72,10 @@ export function ReconciliationPanel({
       <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-semibold">Source-to-Target Reconciliation</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold">Source-to-Target Reconciliation</h2>
+              <Badge tone="reconciliation">Exact Decimal</Badge>
+            </div>
             <p className="text-xs text-[var(--color-text-muted)]">
               Source: <span className="font-mono">{sourceName}</span>
             </p>

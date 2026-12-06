@@ -71,12 +71,16 @@ export function exportReportMarkdown(report: ReportModel): string {
   }
 
   if (report.runSnapshot) {
+    const rs = report.runSnapshot;
     lines.push(
       '',
       '## Rule Results',
+      `- **Validation Scope:** ${rs.sampling.exactness} (${rs.sampling.sampleSize}/${rs.sampling.totalRows} rows)`,
+      `- **Violation Accounting:** ${rs.distinctAffectedRows ?? 0} distinct affected row(s), ${rs.totalViolationEvents ?? 0} total violation event(s)`,
+      '',
       '| Rule | Status | Severity | Passed / Evaluated | Failed |',
       '|---|---|---|---:|---:|',
-      ...report.runSnapshot.results.map(
+      ...rs.results.map(
         (r) => `| ${r.ruleName} | ${r.status} | ${r.severity} | ${r.passedCount}/${r.evaluatedCount} | ${r.failedCount} |`
       )
     );

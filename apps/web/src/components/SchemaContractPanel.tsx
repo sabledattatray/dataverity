@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { GitCompare, Save } from 'lucide-react';
 import type { Column, Rule, SchemaBaseline, SchemaDiffResult } from '@dataverity/contracts';
 import { diffSchema } from '@dataverity/engine';
-import { Button, Status } from '@dataverity/ui';
+import { Badge, Button, Status } from '@dataverity/ui';
 
 export interface SchemaContractPanelProps {
   datasetName: string;
@@ -39,7 +39,10 @@ export function SchemaContractPanel({
     <div className="space-y-4">
       <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-semibold">Schema Contract &amp; Drift</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold">Schema Contract &amp; Drift</h2>
+            <Badge tone="schema">Contract</Badge>
+          </div>
           <p className="text-xs text-[var(--color-text-muted)]">
             {baseline
               ? `Baseline captured (${baseline.columns.length} columns) at ${baseline.createdAt}`

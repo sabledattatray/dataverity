@@ -1,0 +1,28 @@
+/* DataVerity — Precision Blue Typography System */
+
+body {
+  font-family: var(--font-sans);
+  color: var(--dv-text-primary);
+  background-color: var(--dv-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+code,
+pre,
+kbd,
+samp,
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

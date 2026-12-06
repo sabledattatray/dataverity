@@ -1,7 +1,20 @@
 import React from 'react';
-import { CheckCircle2, AlertTriangle, XCircle, Info } from 'lucide-react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Info,
+  FileCode2,
+  GitCompareArrows,
+} from 'lucide-react';
 
-export type StatusTone = 'success' | 'warning' | 'danger' | 'info';
+export type StatusTone =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'schema'
+  | 'reconciliation';
 
 export interface StatusProps {
   tone: StatusTone;
@@ -15,19 +28,27 @@ const TONE_MAP: Record<
 > = {
   success: {
     Icon: CheckCircle2,
-    cls: 'text-[var(--color-success)] bg-[var(--color-success-bg)] border-[var(--color-success)]/30',
+    cls: 'text-[var(--dv-success)] bg-[var(--dv-success-surface)] border-[var(--dv-success)]/30',
   },
   warning: {
     Icon: AlertTriangle,
-    cls: 'text-[var(--color-warning)] bg-[var(--color-warning-bg)] border-[var(--color-warning)]/30',
+    cls: 'text-[var(--dv-warning)] bg-[var(--dv-warning-surface)] border-[var(--dv-warning)]/30',
   },
   danger: {
     Icon: XCircle,
-    cls: 'text-[var(--color-danger)] bg-[var(--color-danger-bg)] border-[var(--color-danger)]/30',
+    cls: 'text-[var(--dv-danger)] bg-[var(--dv-danger-surface)] border-[var(--dv-danger)]/30',
   },
   info: {
     Icon: Info,
-    cls: 'text-[var(--color-info)] bg-[var(--color-info-bg)] border-[var(--color-border)]',
+    cls: 'text-[var(--dv-info)] bg-[var(--dv-info-surface)] border-[var(--dv-info)]/30',
+  },
+  schema: {
+    Icon: FileCode2,
+    cls: 'text-[var(--dv-schema)] bg-[var(--dv-schema-surface)] border-[var(--dv-schema)]/30',
+  },
+  reconciliation: {
+    Icon: GitCompareArrows,
+    cls: 'text-[var(--dv-reconciliation)] bg-[var(--dv-reconciliation-surface)] border-[var(--dv-reconciliation)]/30',
   },
 };
 
