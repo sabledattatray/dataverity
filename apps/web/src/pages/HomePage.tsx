@@ -214,7 +214,7 @@ export function HomePage() {
             <p className="inline-flex items-center gap-2 rounded-full border border-[var(--dv-primary)]/20 bg-[var(--dv-surface-brand)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--dv-primary)]">
               Open Source · Local First · Privacy by Design
             </p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight leading-[1.06]">
+            <h1 className="font-sans text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight leading-[1.06]">
               <span className="block text-[var(--dv-text-primary)]">Trust your data.</span>
               <span className="block text-[var(--dv-primary)]">Trust your decisions.</span>
             </h1>
