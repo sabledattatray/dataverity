@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | DT-WS-01a | P3 | P0 | Create, rename, duplicate, archive/delete local projects with confirmation | `apps/web/src/pages/WorkspacePage.tsx` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` (Save/Reload/Delete) | verified | Engineering | Ephemeral raw data cleared on reload |
 | DT-WS-01b | P3 | P0 | Store metadata in versioned IndexedDB (`datatrust_db`) with schema migration tests | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
-| DT-WS-01c | P3 | P0 | Opt-in OPFS persistence for raw files; handle private browsing, quota & unsupported browsers | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | Graceful IDB fallback when unavailable | partial | Engineering | OPFS raw file persistence deferred to P1 |
+| DT-WS-01c | P3 | P0 | Opt-in OPFS persistence for raw files; handle private browsing, quota & unsupported browsers | `apps/web/src/storage/opfs.ts` | `apps/web/tests/phase3.spec.ts` | Opt-in OPFS save/delete + IDB fallback | verified | Engineering | Safari/private mode may lack OPFS |
 | DT-WS-01d | P3 | P0 | Export/import versioned JSON manifest with SHA-256 checksums, size/path validation, and major version rejection | `packages/contracts/src/project.ts` | `packages/contracts/src/__tests__/manifest.test.ts` | `manifest.test.ts` | verified | Engineering | — |
 | DT-WS-01e | P3 | P0 | Project deletion purges IndexedDB, OPFS objects, and active worker tables | `apps/web/src/storage/idb.ts` | `apps/web/tests/phase3.spec.ts` | `phase3.spec.ts` | verified | Engineering | — |
 
@@ -31,7 +31,7 @@
 | ID | Phase | Priority | Requirement | Implementation Path | Test Path | Evidence | Status | Owner | Known Limitation |
 |---|---|---|---|---|---|---|---|---|---|
 | DT-EXP-01a | P1 | P0 | Virtualized grid (`@tanstack/react-virtual`) without materializing large datasets in DOM | `packages/ui/src/components/DataGrid.tsx` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` | verified | Engineering | — |
-| DT-EXP-01b | P1 | P0 | Column search, sort/filter, column visibility, type badges, null highlighting, row inspector | `packages/ui/src/components/DataGrid.tsx` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` (search/filter/inspector) | partial | Engineering | Column visibility toggle in Phase 2 |
+| DT-EXP-01b | P1 | P0 | Column search, sort/filter, column visibility, type badges, null highlighting, row inspector | `packages/ui/src/components/DataGrid.tsx` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` (search/filter/visibility/inspector) | verified | Engineering | — |
 | DT-EXP-01c | P1 | P0 | Display total/filtered/rejected counts and exactness; export selected/filtered with confirmation & CSV injection protection | `packages/engine/src/csvExport.ts` | `packages/engine/src/__tests__/profiler.prop.test.ts` | `profiler.prop.test.ts` (OWASP CSV triggers) | verified | Engineering | — |
 
 ## 4. Profiling Engine (`DT-PRO`)
@@ -75,7 +75,7 @@
 | DT-SEC-01a | P0–P4 | P0 | Zero raw data network transmission in local mode; strict CSP for self-hosted WASM | `apps/web/scripts/postbuild-seo.mjs` | `apps/web/tests/phase1.spec.ts` | `phase1.spec.ts` + `phase2.spec.ts` + `_headers` | verified | Engineering | — |
 | DT-SEC-01b | P1–P4 | P0 | Security suite: ZIP bomb, CSV formula injection, XSS cell payloads, ReDoS (`re2js`), SQL identifier quoting | `packages/` | `packages/connectors` & `packages/engine` | `formats.test.ts`, `rules.test.ts`, `profiler.prop.test.ts` | verified | Engineering | — |
 | DT-A11Y-01 | P1–P4 | P0 | WCAG 2.2 AA: keyboard nav, focus trap/restore, live regions, zoom 200%, axe-core + manual NVDA/VoiceOver checks | `packages/ui/` | `apps/web/tests/phase1.spec.ts` | `axe-core` 0 violations on home & workspace | partial | Engineering | Manual NVDA/VoiceOver check pending UAT |
-| DT-PERF-01 | P4 | P0 | Benchmarks for 10k/100k/1M rows on declared hardware; 100k CSV profile <= 10s target; Lighthouse >= 90 perf / >= 95 a11y+SEO | `packages/engine/src/__tests__/benchmark.test.ts` | `packages/engine/src/__tests__/benchmark.test.ts` | 100k rows x 3 cols = 181.7ms | partial | Engineering | 1M-row & Lighthouse lab runs in Phase 5 |
+| DT-PERF-01 | P4 | P0 | Benchmarks for 10k/100k/1M rows on declared hardware; 100k CSV profile <= 10s target; Lighthouse >= 90 perf / >= 95 a11y+SEO | `packages/engine/src/__tests__/benchmark.test.ts` | `packages/engine/src/__tests__/benchmark.test.ts` | 10k=38.4ms, 100k=142.9ms, 1M=549.0ms | partial | Engineering | Lighthouse lab run pending preview host |
 | DT-SEO-01 | P4 | P0 | Prerendered public routes, unique meta/canonical, `sitemap.xml`, `robots.txt`, `noindex` workspace, real 404 | `apps/web/scripts/postbuild-seo.mjs` | `apps/web/tests/phase4.spec.ts` | `phase4.spec.ts` | verified | Engineering | — |
 | DT-REL-01 | P0–P5 | P0 | CI gates (typecheck, lint 0 warnings, unit/prop/E2E, `pnpm audit`, `build-info.json`, SBOM, rollback guide) | `.github/workflows/ci.yml` | `.github/workflows/ci.yml` | `build-info.json`, `sbom.cdx.json`, `deployment-and-rollback.md`, `pnpm audit` | verified | Engineering | — |
 

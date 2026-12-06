@@ -13,7 +13,18 @@ try {
 }
 
 const SITE_ORIGIN = 'https://datatrust.dattasable.com';
-const PUBLIC_ROUTES = ['/', '/features', '/docs', '/privacy', '/security', '/about'];
+const PUBLIC_ROUTES = [
+  '/',
+  '/features',
+  '/tools',
+  '/docs',
+  '/privacy',
+  '/security',
+  '/about',
+  '/changelog',
+  '/roadmap',
+  '/licenses',
+];
 const today = new Date().toISOString().slice(0, 10);
 
 // 1. sitemap.xml (public routes only; excludes /workspace and /datasets)

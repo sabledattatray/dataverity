@@ -24,6 +24,7 @@ import { ReportsPanel } from '../components/ReportsPanel.js';
 import { RulesAndScorecardPanel } from '../components/RulesAndScorecardPanel.js';
 import { SchemaContractPanel } from '../components/SchemaContractPanel.js';
 import { deleteProject, listProjects, saveProject } from '../storage/idb.js';
+import { deleteProjectFromOpfs, isOpfsSupported, saveRawFileToOpfs } from '../storage/opfs.js';
 
 type Stage = 'empty' | 'preview' | 'analyzed';
 
@@ -61,6 +62,8 @@ export function WorkspacePage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rawTextCache, setRawTextCache] = useState<string | null>(null);
   const [allowFormulasOnExport, setAllowFormulasOnExport] = useState(false);
+  const [persistOpfs, setPersistOpfs] = useState(false);
+  const opfsSupported = useMemo(() => isOpfsSupported(), []);
 
   const workerRef = useRef<Worker | null>(null);
   const activeJobIdRef = useRef<string | null>(null);
@@ -343,6 +346,9 @@ export function WorkspacePage() {
           datasetIds: profile ? [profile.datasetId] : [],
         };
     await saveProject(proj);
+    if (persistOpfs && rawTextCache && datasetName) {
+      await saveRawFileToOpfs(proj.id, datasetName, rawTextCache);
+    }
     setActiveProject(proj);
     setProjects(await listProjects());
   };
@@ -399,6 +405,7 @@ export function WorkspacePage() {
   const handleDeleteActiveProject = async () => {
     if (!activeProject) return;
     await deleteProject(activeProject.id);
+    await deleteProjectFromOpfs(activeProject.id);
     const remaining = await listProjects();
     setProjects(remaining);
     setActiveProject(remaining[0] ?? null);
@@ -438,6 +445,16 @@ export function WorkspacePage() {
             <span className="text-xs text-[var(--color-text-muted)]">
               Projects ({projects.length}): {activeProject ? activeProject.name : 'None'}
             </span>
+            {opfsSupported ? (
+              <label className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={persistOpfs}
+                  onChange={(e) => setPersistOpfs(e.target.checked)}
+                />
+                <span>Opt-in OPFS</span>
+              </label>
+            ) : null}
             <Button variant="secondary" size="sm" onClick={() => void handleSaveCurrentProject()}>
               Save Project
             </Button>

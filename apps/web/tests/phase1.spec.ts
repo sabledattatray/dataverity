@@ -33,10 +33,14 @@ test.describe('Phase 1: Core Workbench E2E', () => {
     // Verify real computed counts from RETAIL_ORDERS_CSV
     await expect(page.getByText('1 excess rows')).toBeVisible();
 
-    // Switch to Data Explorer and filter
+    // Switch to Data Explorer, filter, and toggle column visibility
     await page.getByRole('tab', { name: /Data Explorer/i }).click();
     await page.getByLabel('Filter rows across columns').fill('Müller');
     await expect(page.getByText(/Showing 1 of 12 rows/i)).toBeVisible();
+
+    await page.getByRole('button', { name: /Columns \(8\/8\)/i }).click();
+    await page.getByLabel('status').uncheck();
+    await expect(page.getByRole('button', { name: /Columns \(7\/8\)/i })).toBeVisible();
 
     // Accessibility check on analyzed workspace
     const axeResults = await new AxeBuilder({ page }).analyze();

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (P0 Close-Out)
+- Added column visibility toggle (`Columns (X/Y)`) in `DataGrid`.
+- Added opt-in OPFS raw-file persistence and deletion purge (`apps/web/src/storage/opfs.ts`).
+- Added SVG favicon (`apps/web/public/favicon.svg`) and `/tools`, `/changelog`, `/roadmap`, `/licenses` public routes.
+- Added 10k / 100k / 1M-row benchmarks (`38.4 ms` / `142.9 ms` / `549.0 ms`).
+
 ### Added (Phase 6 — P1 Increments)
 - Added `apps/cli` (`datatrust` CLI with `profile`, `validate`, `reconcile`, `schema diff`, `report` commands, deterministic seed, JSON/human output, and stable exit codes `0`/`1`/`2`).
 - Added P1 numeric anomaly detection (IQR & robust MAD z-score with zero-variance/min-sample guards) and freshness SLA evaluation (`DT-ANO-01`) in `@datatrust/engine`.

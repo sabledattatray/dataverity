@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { Column } from '@datatrust/contracts';
-import { ArrowDown, ArrowUp, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, Search } from 'lucide-react';
 
 export interface DataGridProps {
   columns: Column[];
@@ -21,7 +21,29 @@ export function DataGrid({
   const [search, setSearch] = useState('');
   const [sortColIdx, setSortColIdx] = useState<number | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [hiddenColIds, setHiddenColIds] = useState<Set<string>>(() => new Set());
+  const [showColMenu, setShowColMenu] = useState(false);
   const parentRef = useRef<HTMLDivElement>(null);
+
+  const visibleColumns = useMemo(
+    () =>
+      columns
+        .map((col, idx) => ({ col, idx }))
+        .filter(({ col }) => !hiddenColIds.has(col.id)),
+    [columns, hiddenColIds]
+  );
+
+  const toggleColumnVisibility = (colId: string) => {
+    setHiddenColIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(colId)) {
+        next.delete(colId);
+      } else if (columns.length - next.size > 1) {
+        next.add(colId);
+      }
+      return next;
+    });
+  };
 
   const nullSet = useMemo(() => new Set(nullTokens), [nullTokens]);
 
@@ -95,9 +117,45 @@ export function DataGrid({
             className="w-full pl-9 pr-3 py-1.5 text-sm rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
           />
         </div>
-        <div className="text-xs text-[var(--color-text-secondary)] tabular-nums" aria-live="polite">
-          Showing <strong>{filteredAndSortedIndices.length.toLocaleString()}</strong> of{' '}
-          <strong>{rows.length.toLocaleString()}</strong> rows (exact)
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowColMenu((s) => !s)}
+              aria-expanded={showColMenu}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-muted)] cursor-pointer"
+            >
+              <Columns3 className="w-3.5 h-3.5" aria-hidden={true} />
+              <span>
+                Columns ({visibleColumns.length}/{columns.length})
+              </span>
+            </button>
+            {showColMenu ? (
+              <div className="absolute right-0 mt-1 z-30 w-56 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-2 shadow-[var(--shadow-md)] space-y-1">
+                {columns.map((col) => {
+                  const visible = !hiddenColIds.has(col.id);
+                  return (
+                    <label
+                      key={col.id}
+                      className="flex items-center gap-2 px-1.5 py-1 rounded text-xs hover:bg-[var(--color-bg-muted)] cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={visible}
+                        onChange={() => toggleColumnVisibility(col.id)}
+                      />
+                      <span className="truncate font-mono">{col.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="text-xs text-[var(--color-text-secondary)] tabular-nums" aria-live="polite">
+            Showing <strong>{filteredAndSortedIndices.length.toLocaleString()}</strong> of{' '}
+            <strong>{rows.length.toLocaleString()}</strong> rows (exact)
+          </div>
         </div>
       </div>
 
@@ -115,7 +173,7 @@ export function DataGrid({
               <th className="px-3 py-2 font-semibold text-[var(--color-text-muted)] w-14 border-r border-[var(--color-border-subtle)]">
                 #
               </th>
-              {columns.map((col, idx) => {
+              {visibleColumns.map(({ col, idx }) => {
                 const isSorted = sortColIdx === idx;
                 return (
                   <th
@@ -173,7 +231,7 @@ export function DataGrid({
                   <td className="px-3 py-1.5 w-14 shrink-0 font-mono text-[var(--color-text-muted)] tabular-nums border-r border-[var(--color-border-subtle)]">
                     {actualIdx + 1}
                   </td>
-                  {columns.map((col, cIdx) => {
+                  {visibleColumns.map(({ col, idx: cIdx }) => {
                     const cell = row[cIdx] ?? '';
                     const isNull =
                       nullSet.has(cell) || (cell.trim() !== '' && nullSet.has(cell.trim()));

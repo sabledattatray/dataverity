@@ -96,6 +96,44 @@ export function AboutPage() {
   );
 }
 
+export function ToolsPage() {
+  return (
+    <DocShell title="DataTrust Workbench Tools">
+      <ul className="list-disc pl-5 space-y-2">
+        <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Data Profiler</Link> — Exact &amp; deterministic-seeded column distributions.</li>
+        <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Data Quality Rules</Link> — 15 P0 rule operators with ReDoS-safe regex.</li>
+        <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Data Reconciliation</Link> — Exact decimal source-to-target matching.</li>
+        <li><Link to="/workspace" className="text-[var(--color-primary)] underline">Schema Diff</Link> — Baseline contract capture and drift detection.</li>
+      </ul>
+    </DocShell>
+  );
+}
+
+export function ChangelogPage() {
+  return (
+    <DocShell title="Changelog">
+      <p><strong>v0.1.0-alpha:</strong> Completed Phases 0–6 (local ingestion, profiling, rules, scoring, reconciliation, schema diff, A4 PDF/JSON/CSV/MD/HTML reports, SBOM, CLI, and anomaly/freshness engine).</p>
+    </DocShell>
+  );
+}
+
+export function RoadmapPage() {
+  return (
+    <DocShell title="Roadmap">
+      <p><strong>Completed (P0 + P1 CLI/Anomaly):</strong> Browser workbench, CLI, anomaly/freshness.</p>
+      <p><strong>Planned (P1/P2):</strong> Non-destructive transformation recipes, local read-only DB agent, optional self-hosted monitoring, and Fabric/MCP integrations.</p>
+    </DocShell>
+  );
+}
+
+export function LicensesPage() {
+  return (
+    <DocShell title="Open-Source Licenses">
+      <p>DataTrust original code is licensed under the <strong>MIT License</strong>. Production dependencies use permissive MIT, Apache-2.0, and ISC licenses, tracked in <code>docs/release/sbom.cdx.json</code>.</p>
+    </DocShell>
+  );
+}
+
 export function NotFoundPage() {
   return (
     <DocShell title="404 — Page Not Found">
