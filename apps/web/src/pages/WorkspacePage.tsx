@@ -83,6 +83,7 @@ export function WorkspacePage() {
   const opfsSupported = useMemo(() => isOpfsSupported(), []);
 
   const coordinatorRef = useRef<WorkerJobCoordinator | null>(null);
+  const validationRevisionRef = useRef(0);
 
   useEffect(() => {
     if (!busyPhase) return;
@@ -167,6 +168,7 @@ export function WorkspacePage() {
         setScorecard(null);
         setValidationError(null);
         setValidationState('not_assessed');
+        validationRevisionRef.current += 1;
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -230,6 +232,7 @@ export function WorkspacePage() {
         setScorecard(null);
         setValidationError(null);
         setValidationState('not_assessed');
+        validationRevisionRef.current += 1;
         setRulePack((prev) => {
           if (prev.rules.length > 0) {
             setDatasetChangeNotice(
@@ -254,6 +257,7 @@ export function WorkspacePage() {
   };
 
   const handleTypeOverride = (colId: string, nextType: LogicalType) => {
+    validationRevisionRef.current += 1;
     setSchemaOverrides((prev) =>
       prev.map((c) => (c.id === colId ? { ...c, logicalType: nextType } : c))
     );
@@ -323,13 +327,18 @@ export function WorkspacePage() {
 
   const handleRulePackChange = useCallback(
     (nextPack: RulePack) => {
+      validationRevisionRef.current += 1;
+      if (validationState === 'running') {
+        coordinatorRef.current?.cancelActiveJob();
+      }
       setRulePack(nextPack);
       setValidationError(null);
       if (
         runSnapshot !== null ||
         scorecard !== null ||
         validationState === 'completed' ||
-        validationState === 'failed'
+        validationState === 'failed' ||
+        validationState === 'running'
       ) {
         setValidationState('stale');
       }
@@ -338,6 +347,7 @@ export function WorkspacePage() {
   );
 
   const handleResetRulePackToDefault = useCallback(() => {
+    validationRevisionRef.current += 1;
     setRulePack(selectDefaultRulePackForSchema(schemaOverrides));
     setRunSnapshot(null);
     setScorecard(null);
@@ -348,6 +358,8 @@ export function WorkspacePage() {
 
   const handleRunRulePack = async (pack: RulePack) => {
     if (!parsed || !profile) return;
+    const jobRevision = validationRevisionRef.current;
+    const jobFingerprint = parsed.fingerprint;
     setErrorMsg(null);
     setValidationError(null);
     setValidationState('running');
@@ -357,17 +369,23 @@ export function WorkspacePage() {
         'RUN_RULES',
         {
           datasetId: profile.datasetId,
-          datasetFingerprint: parsed.fingerprint,
+          datasetFingerprint: jobFingerprint,
           schema: schemaOverrides,
           rows: parsed.rows,
           rulePack: pack,
           profile,
         }
       );
+      if (validationRevisionRef.current !== jobRevision) {
+        return;
+      }
       setRunSnapshot(res.run);
       setScorecard(res.scorecard);
       setValidationState('completed');
     } catch (err) {
+      if (validationRevisionRef.current !== jobRevision) {
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Rule execution failed.';
       setErrorMsg(msg);
       setValidationError(msg);
@@ -475,6 +493,7 @@ export function WorkspacePage() {
   };
 
   const resetWorkspace = () => {
+    validationRevisionRef.current += 1;
     coordinatorRef.current?.terminate();
     setStage('empty');
     setParsed(null);

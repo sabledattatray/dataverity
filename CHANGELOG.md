@@ -5,6 +5,20 @@ All notable changes to DataVerity will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-alpha.4] — 2026-12-06
+
+### Fixed & Hardened (Workspace Reliability & Rule Management Update — Alpha Prerelease)
+- **P0 Session-Level Rule State Ownership:** Lifted `rulePack`, `validationState`, `validationError`, `schemaBaseline`, and `schemaDiff` into `WorkspacePage.tsx` and kept `RulesAndScorecardPanel` and `ReconciliationPanel` mounted across tab switches so custom rules, expressions, and configurations are never lost when navigating tabs or switching profiling modes (`Exact Full Scan` vs `Sampled`).
+- **Stable Rule Identifiers & Concurrency Guard:** Replaced `Date.now()` rule IDs with `createUniqueRuleId()` (`crypto.randomUUID()` with monotonic fallback), normalized duplicate imported rule IDs, and added `validationRevisionRef` in `WorkspacePage.tsx` so stale or cancelled worker jobs cannot overwrite current results.
+- **Rule Builder & Validation Lifecycle:** Added separate minimum/maximum numeric bounds inputs with `min <= max` validation, AST expression syntax validation, dropdown-based `functional_dependency` dependent column selection, in-place `Edit Rule`, `Duplicate Rule`, `Delete Rule` with `Undo Delete`, inline pack-replacement confirmation, and explicit `not_assessed` / `running` / `completed` / `stale` / `failed` lifecycle states.
+- **Dataset Replacement Compatibility:** Retaining an active rule pack across dataset changes revalidates compatibility against the new schema, preserves incompatible rules for editing, and clears prior validation scores.
+
+## [0.1.0-alpha.3] — 2026-12-06
+
+### Added & Fixed
+- **Workspace Shell & Evidence Reporting:** Separated `/workspace` and `/datasets` compact footer from public marketing pages; upgraded `pdf.ts` with Precision Blue palette, sequential section numbering, multi-line `wrapText()`, full 64-char SHA-256 fingerprints, and dynamic `package.json` versioning in `ReportsPanel` and CLI.
+- **Rule Compatibility & Portability:** Added compatibility classification (`Compatible`, `Requires mapping`, `Missing column`, `Disabled`), `Apply Safe Case-Insensitive Mapping`, `Export Pack` / `Import Pack`, reconciliation `aggregateDiffs` + mismatch CSV export, and schema baseline JSON import/export.
+
 ## [0.1.0-alpha.2] — 2026-12-06
 
 ### Added

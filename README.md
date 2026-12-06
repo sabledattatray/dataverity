@@ -3,7 +3,7 @@
 **Trust your data. Trust your decisions.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version: 0.1.0-alpha.1](https://img.shields.io/badge/Version-0.1.0--alpha.1-slate.svg)](./package.json)
+[![Version: 0.1.0-alpha.4](https://img.shields.io/badge/Version-0.1.0--alpha.4-slate.svg)](./package.json)
 [![Node >= 22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](./package.json)
 
 **DataVerity** is an independent, local-first, open-source Data Quality, Profiling, Reconciliation, and Schema-Contract Workbench. Inspect datasets, detect structural defects, run reproducible validation rules, reconcile sources, and export audit-ready evidence reports directly in your browser or via CLI—without uploading data or creating an account.

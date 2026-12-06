@@ -211,7 +211,20 @@ export function RulesAndScorecardPanel({
         return;
       }
       setPackError(null);
-      onPackChange(validated.data);
+      const seenIds = new Set<string>();
+      const normalizedPack: RulePack = {
+        ...validated.data,
+        rules: validated.data.rules.map((r) => {
+          if (seenIds.has(r.id)) {
+            const freshId = createUniqueRuleId();
+            seenIds.add(freshId);
+            return { ...r, id: freshId };
+          }
+          seenIds.add(r.id);
+          return r;
+        }),
+      };
+      onPackChange(normalizedPack);
       resetForm();
     } catch (err) {
       setPackError(err instanceof Error ? err.message : 'Failed to parse rule pack JSON');

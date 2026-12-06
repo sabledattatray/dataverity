@@ -18,3 +18,4 @@
 | Alpha.3 Reconciliation & Schema Portability | `aggregateDiffs` display, mismatch CSV export, baseline JSON import/export (`ReconciliationPanel.tsx`, `SchemaContractPanel.tsx`) | Typecheck + Build | Implemented |
 | P0 Rule State Persistence & Lifecycle | Session-lifted `rulePack`, `validationState`, dataset-change retention, `hidden` tab retention (`WorkspacePage.tsx`) | `apps/web/tests/rule-state-persistence.spec.ts` | Verified complete |
 | Rule Builder Integrity & Bounds | `validateRuleDraft`, `createUniqueRuleId`, separate min/max, Edit/Duplicate/Undo Delete (`rulePackHelpers.ts`, `RulesAndScorecardPanel.tsx`) | `rulePackHelpers.test.ts`, `rule-state-persistence.spec.ts` | Verified complete |
+| Worker Concurrency & Stale Guard | `validationRevisionRef` cancellation/revision check & duplicate imported rule ID normalization (`WorkspacePage.tsx`, `RulesAndScorecardPanel.tsx`) | `workerClient.test.ts`, `rule-state-persistence.spec.ts` | Verified complete |
