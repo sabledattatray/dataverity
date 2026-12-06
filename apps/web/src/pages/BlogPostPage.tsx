@@ -363,17 +363,23 @@ export function BlogPostPage() {
                 <Link
                   key={r.slug}
                   to={`/blog/${r.slug}`}
-                  className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 hover:border-[var(--color-primary)] transition-colors space-y-1.5"
+                  className="group rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[var(--color-primary)] transition-all duration-200"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-primary)]">
-                    {r.category}
-                  </p>
-                  <h3 className="text-sm font-semibold text-[var(--color-text-primary)] leading-snug">
-                    {r.title}
-                  </h3>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    {r.readTimeMinutes} min read · {r.wordCount.toLocaleString()} words
-                  </p>
+                  <div>
+                    <div className="h-1 w-full bg-[var(--color-border-subtle)] group-hover:bg-[var(--color-primary)] transition-colors" />
+                    <div className="p-4 space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-primary)]">
+                        {r.category}
+                      </p>
+                      <h3 className="text-sm font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] leading-snug transition-colors">
+                        {r.title}
+                      </h3>
+                    </div>
+                  </div>
+                  <div className="px-4 py-2.5 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-muted)]/40 text-xs text-[var(--color-text-muted)] flex items-center justify-between">
+                    <span>{r.readTimeMinutes} min · {r.wordCount.toLocaleString()} words</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--color-primary)] group-hover:translate-x-0.5 transition-transform" aria-hidden={true} />
+                  </div>
                 </Link>
               ))}
             </div>
