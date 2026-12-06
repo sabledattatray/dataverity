@@ -118,7 +118,12 @@ export function DataGrid({
           />
         </div>
         <div className="flex items-center gap-3">
-          <div className="relative">
+          <div
+            className="relative"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setShowColMenu(false);
+            }}
+          >
             <button
               type="button"
               onClick={() => setShowColMenu((s) => !s)}

@@ -2,11 +2,17 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('Phase 1: Core Workbench E2E', () => {
-  test('homepage renders and passes axe accessibility scan', async ({ page }) => {
+  test('homepage renders with canonical/OG SEO tags and passes axe accessibility scan', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(
       page.getByRole('heading', { name: /Trust your data. Trust your decisions./i })
     ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://dataverity.dattasable.com/'
+    );
 
     const axeResults = await new AxeBuilder({ page }).analyze();
     expect(axeResults.violations).toEqual([]);
@@ -24,6 +30,7 @@ test.describe('Phase 1: Core Workbench E2E', () => {
     });
 
     await page.goto('/workspace?demo=retail-orders');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     await expect(page.getByLabel('Dataset Name')).toHaveValue('retail_orders_synthetic.csv');
     await expect(page.getByText('Synthetic Demo Data')).toBeVisible();
 

@@ -30,6 +30,23 @@ import {
 
 const activeControllers = new Map<string, AbortController>();
 let duckDbPromise: Promise<duckdb.AsyncDuckDB> | null = null;
+let duckDbWorkerRef: Worker | null = null;
+
+async function resetDuckDb(): Promise<void> {
+  if (duckDbPromise) {
+    try {
+      const db = await duckDbPromise;
+      await db.terminate();
+    } catch {
+      // ignore termination errors
+    }
+    duckDbPromise = null;
+  }
+  if (duckDbWorkerRef) {
+    duckDbWorkerRef.terminate();
+    duckDbWorkerRef = null;
+  }
+}
 
 async function getSelfHostedDuckDb(): Promise<duckdb.AsyncDuckDB> {
   if (!duckDbPromise) {
@@ -46,6 +63,7 @@ async function getSelfHostedDuckDb(): Promise<duckdb.AsyncDuckDB> {
       };
       const bundle = await duckdb.selectBundle(bundles);
       const worker = new Worker(bundle.mainWorker!);
+      duckDbWorkerRef = worker;
       const logger = new duckdb.VoidLogger();
       const db = new duckdb.AsyncDuckDB(logger, worker);
       await db.instantiate(bundle.mainModule);
@@ -70,6 +88,7 @@ self.onmessage = async (event: MessageEvent) => {
     const ctrl = activeControllers.get(msg.jobId);
     ctrl?.abort();
     activeControllers.delete(msg.jobId);
+    void resetDuckDb();
     postSafe({
       type: 'ERROR',
       jobId: msg.jobId,
