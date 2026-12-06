@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Scale, Upload } from 'lucide-react';
+import { Download, Scale, Upload } from 'lucide-react';
 import { parseCsvText, type ParsedTable } from '@dataverity/connectors';
 import type {
   Column,
@@ -198,16 +198,50 @@ export function ReconciliationPanel({
 
       {result ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Status
-              tone={result.status === 'COMPLETED' ? 'success' : 'warning'}
-              label={result.status}
-            />
-            {result.warnings.map((w) => (
-              <span key={w} className="text-xs text-[var(--color-warning)]">
-                {w}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Status
+                tone={result.status === 'COMPLETED' ? 'success' : 'warning'}
+                label={result.status}
+              />
+              {result.warnings.map((w) => (
+                <span key={w} className="text-xs text-[var(--color-warning)]">
+                  {w}
+                </span>
+              ))}
+            </div>
+            {result.examples.length > 0 ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const escapeCsv = (v: string) =>
+                    /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+                  const rows = [
+                    ['category', 'key', 'source_raw', 'target_raw', 'reason'].join(','),
+                    ...result.examples.map((ex) =>
+                      [
+                        escapeCsv(ex.category),
+                        escapeCsv(ex.key),
+                        escapeCsv(ex.sourceRaw ?? ''),
+                        escapeCsv(ex.targetRaw ?? ''),
+                        escapeCsv(ex.reason),
+                      ].join(','),
+                    ),
+                  ];
+                  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'reconciliation-mismatches.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden={true} />
+                <span>Export Mismatches CSV</span>
+              </Button>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -216,6 +250,33 @@ export function ReconciliationPanel({
             <MetricCard label="Source Only" value={result.sourceOnlyCount} />
             <MetricCard label="Target Only" value={result.targetOnlyCount} />
           </div>
+
+          {result.aggregateDiffs.length > 0 ? (
+            <div className="space-y-3">
+              {result.aggregateDiffs.map((agg) => (
+                <div
+                  key={`${agg.sourceColumn}-${agg.targetColumn}`}
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+                >
+                  <MetricCard
+                    label={`Source Sum (${agg.sourceColumn})`}
+                    value={agg.sourceSum}
+                    sublabel="Numeric sum across source rows"
+                  />
+                  <MetricCard
+                    label={`Target Sum (${agg.targetColumn})`}
+                    value={agg.targetSum}
+                    sublabel="Numeric sum across target rows"
+                  />
+                  <MetricCard
+                    label="Net Variance (Source - Target)"
+                    value={agg.difference}
+                    sublabel="Exact decimal difference"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
 
           {result.examples.length > 0 ? (
             <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] overflow-x-auto">

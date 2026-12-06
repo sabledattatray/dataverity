@@ -1,23 +1,67 @@
 import { PDFDocument, PageSizes, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { ReportModel } from '@dataverity/contracts';
 
+// Precision Blue PDF Palette (§24)
+const C_NAVY = rgb(11 / 255, 23 / 255, 57 / 255); // #0B1739
+const C_BLUE = rgb(36 / 255, 87 / 255, 230 / 255); // #2457E6
+const C_CYAN = rgb(8 / 255, 145 / 255, 178 / 255); // #0891B2
+const C_ICE = rgb(245 / 255, 248 / 255, 255 / 255); // #F5F8FF
+const C_BORDER = rgb(226 / 255, 232 / 255, 240 / 255); // #E2E8F0
+const C_SECONDARY = rgb(71 / 255, 85 / 255, 105 / 255); // #475569
+const C_SUCCESS = rgb(21 / 255, 128 / 255, 61 / 255); // #15803D
+const C_WARNING = rgb(180 / 255, 83 / 255, 9 / 255); // #B45309
+const C_DANGER = rgb(220 / 255, 38 / 255, 38 / 255); // #DC2626
+
 /**
- * Normalizes strings for pdf-lib StandardFonts (WinAnsi encoding) so Unicode
- * characters outside WinAnsi never throw during PDF rendering.
+ * Normalizes strings for pdf-lib StandardFonts (WinAnsi encoding) without silent truncation.
  */
-function toPdfSafeText(input: string, maxLen = 96): string {
-  const normalized = input
+function toPdfSafeText(input: string): string {
+  return input
     .replace(/[\u2014\u2013]/g, '-')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u2026/g, '...')
+    .replace(/[\r\n]+/g, ' ')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
-  return normalized.length > maxLen ? normalized.slice(0, maxLen - 3) + '...' : normalized;
+}
+
+function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const safe = toPdfSafeText(text);
+  if (!safe) return [''];
+  const words = safe.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+        current = word;
+      } else {
+        // Hard-wrap long unbroken tokens (e.g., SHA-256 hashes or long identifiers)
+        let chunk = '';
+        for (const ch of word) {
+          if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk += ch;
+          }
+        }
+        current = chunk;
+      }
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
 }
 
 export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`DataVerity Quality Report - ${toPdfSafeText(report.datasetName, 60)}`);
+  doc.setTitle(`DataVerity Quality Report - ${toPdfSafeText(report.datasetName)}`);
   doc.setAuthor('DataVerity Local Workbench');
   doc.setCreator('DataVerity');
   doc.setProducer('pdf-lib');
@@ -28,9 +72,9 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
   const fontMono = await doc.embedFont(StandardFonts.Courier);
 
   const [pageW, pageH] = PageSizes.A4;
-  const marginX = 42;
-  const topY = pageH - 48;
-  const bottomY = 48;
+  const marginX = 40;
+  const topY = pageH - 44;
+  const bottomY = 46;
   const contentW = pageW - marginX * 2;
 
   let page: PDFPage = doc.addPage(PageSizes.A4);
@@ -48,187 +92,278 @@ export async function generateExecutivePdf(report: ReportModel): Promise<Uint8Ar
     }
   };
 
-  const drawTextLine = (
+  const drawWrapped = (
     text: string,
-    opts: { size?: number; font?: PDFFont; color?: ReturnType<typeof rgb>; x?: number; gap?: number } = {}
+    opts: {
+      size?: number;
+      font?: PDFFont;
+      color?: ReturnType<typeof rgb>;
+      x?: number;
+      maxWidth?: number;
+      lineHeight?: number;
+    } = {}
   ) => {
-    const size = opts.size ?? 9.5;
-    const gap = opts.gap ?? size + 4;
-    ensureSpace(gap);
-    page.drawText(toPdfSafeText(text, 120), {
-      x: opts.x ?? marginX,
-      y,
-      size,
-      font: opts.font ?? fontRegular,
-      color: opts.color ?? rgb(0.06, 0.09, 0.16),
-    });
-    y -= gap;
+    const size = opts.size ?? 9;
+    const font = opts.font ?? fontRegular;
+    const x = opts.x ?? marginX;
+    const maxWidth = opts.maxWidth ?? contentW - (x - marginX);
+    const lineHeight = opts.lineHeight ?? size + 4;
+    const lines = wrapText(text, font, size, maxWidth);
+    for (const line of lines) {
+      ensureSpace(lineHeight);
+      page.drawText(line, {
+        x,
+        y,
+        size,
+        font,
+        color: opts.color ?? C_NAVY,
+      });
+      y -= lineHeight;
+    }
   };
 
+  let sectionNum = 0;
   const drawSectionHeader = (title: string) => {
-    ensureSpace(28);
+    sectionNum++;
+    ensureSpace(30);
     y -= 6;
-    page.drawText(toPdfSafeText(title, 80), {
+    page.drawText(toPdfSafeText(`${sectionNum}. ${title}`), {
       x: marginX,
       y,
-      size: 12,
+      size: 11.5,
       font: fontBold,
-      color: rgb(0.11, 0.31, 0.85),
+      color: C_BLUE,
     });
     y -= 6;
     page.drawLine({
       start: { x: marginX, y },
       end: { x: marginX + contentW, y },
-      thickness: 0.75,
-      color: rgb(0.8, 0.84, 0.88),
+      thickness: 0.85,
+      color: C_BORDER,
     });
     y -= 14;
   };
 
-  // Header Banner
-  drawTextLine('DataVerity - Data Quality & Profiling Evidence Report', {
-    size: 16,
-    font: fontBold,
-    gap: 20,
+  // Header Banner (Precision Blue)
+  page.drawRectangle({
+    x: marginX,
+    y: y - 40,
+    width: contentW,
+    height: 52,
+    color: C_ICE,
+    borderColor: C_BORDER,
+    borderWidth: 0.75,
   });
-  drawTextLine(
-    `Report ID: ${report.id}  |  UTC: ${report.createdAt}  |  App: ${report.appVersion}  |  Engine: ${report.engineVersion}`,
-    { size: 8, font: fontMono, color: rgb(0.3, 0.36, 0.44), gap: 12 }
+  page.drawText('DataVerity - Data Quality & Profiling Evidence Report', {
+    x: marginX + 12,
+    y: y - 4,
+    size: 14,
+    font: fontBold,
+    color: C_NAVY,
+  });
+  page.drawText(
+    toPdfSafeText(
+      `App: v${report.appVersion}  |  Engine: v${report.engineVersion}  |  UTC: ${report.createdAt}`
+    ),
+    {
+      x: marginX + 12,
+      y: y - 20,
+      size: 8,
+      font: fontMono,
+      color: C_SECONDARY,
+    }
   );
-  drawTextLine(
-    `Dataset: ${report.datasetName}  |  Fingerprint: ${report.datasetFingerprint.slice(0, 32)}...`,
-    { size: 8.5, font: fontMono, color: rgb(0.2, 0.25, 0.33), gap: 16 }
-  );
+  page.drawText(toPdfSafeText(`Report ID: ${report.id}  |  Dataset: ${report.datasetName}`), {
+    x: marginX + 12,
+    y: y - 32,
+    size: 8,
+    font: fontMono,
+    color: C_NAVY,
+  });
+  y -= 58;
 
-  // Executive Summary
-  drawSectionHeader('1. Executive Summary');
   const p = report.profile;
-  drawTextLine(
-    `Rows: ${p.rowCount.toLocaleString()} (${p.sampling.exactness})  |  Columns: ${p.columnCount}  |  Null Cells: ${p.totalNullCells.toLocaleString()}  |  Duplicate Groups: ${p.duplicateRowGroups} (${p.excessDuplicateRows} excess)`
-  );
-  drawTextLine(
-    `Accepted Rows: ${p.acceptedCount.toLocaleString()}  |  Rejected Rows: ${p.rejectedCount.toLocaleString()}  |  Profiling Duration: ${p.durationMs} ms`
-  );
+  const isSampled = p.sampling.exactness === 'SAMPLED';
+  const scopePrefix = isSampled ? 'Sample' : 'Full-Dataset';
 
+  // 1. Executive Assessment
+  drawSectionHeader('Executive Assessment');
+  const completeness =
+    p.completenessPercent !== undefined && p.completenessPercent !== null
+      ? `${p.completenessPercent}%`
+      : 'N/A';
+  drawWrapped(
+    `Profiled ${p.rowCount.toLocaleString()} of ${p.acceptedCount.toLocaleString()} accepted rows (${((p.coverageRatio ?? 1) * 100).toFixed(2)}% coverage, ${p.sampling.exactness}) across ${p.columnCount} columns in ${p.durationMs} ms.`,
+    { font: fontBold }
+  );
+  drawWrapped(
+    `${scopePrefix} Completeness: ${completeness}  |  ${scopePrefix} Null Cells: ${p.totalNullCells.toLocaleString()}  |  ${scopePrefix} Blank Cells: ${(p.totalBlankCells ?? 0).toLocaleString()}  |  ${scopePrefix} Invalid Cells: ${(p.totalInvalidCells ?? 0).toLocaleString()}  |  ${scopePrefix} Duplicate Groups: ${p.duplicateRowGroups}`
+  );
   if (report.scorecard) {
     const sc = report.scorecard;
-    drawTextLine(
-      `Composite Score: ${sc.compositeScore !== null ? `${sc.compositeScore}%` : 'N/A'}  |  Coverage: ${sc.assessedDimensions}/${sc.totalDimensions} dimensions  |  Release Blocked: ${sc.releaseBlocked ? 'YES (Critical Failure)' : 'NO'}`,
-      { font: fontBold }
+    drawWrapped(
+      `Quality Score: ${sc.compositeScore !== null ? `${sc.compositeScore}%` : 'Not Assessed'} (${sc.assessedDimensions}/${sc.totalDimensions} dimensions)  |  Release Blocked: ${sc.releaseBlocked ? 'YES (Critical Failure)' : 'NO'}`,
+      { color: sc.releaseBlocked ? C_DANGER : C_SUCCESS, font: fontBold }
     );
+  } else {
+    drawWrapped('Business Rule Validation & Quality Score: Not Assessed (no rule pack executed).', {
+      color: C_WARNING,
+      font: fontBold,
+    });
   }
 
-  // Quality Dimensions Table
+  // 2. Dataset Identity & Processing Scope
+  drawSectionHeader('Dataset Identity & Processing Scope');
+  drawWrapped(`Dataset Name: ${report.datasetName}`, { font: fontMono, size: 8.5 });
+  drawWrapped(`SHA-256 Fingerprint: ${report.datasetFingerprint}`, { font: fontMono, size: 8 });
+  drawWrapped(
+    `Accepted Rows: ${p.acceptedCount.toLocaleString()}  |  Rejected Rows: ${p.rejectedCount.toLocaleString()}  |  Requested Mode: ${p.requestedMode ?? p.profilingMode ?? 'exact'}  |  Effective Mode: ${p.sampling.exactness}`
+  );
+
+  // 3. Data Profiling Findings (Adaptive Multi-line Wrapping)
+  drawSectionHeader('Data Profiling Findings');
+  const colWidths = [132, 54, 40, 42, 46, 42, contentW - 356];
+  const drawColHeader = () => {
+    page.drawRectangle({ x: marginX, y: y - 4, width: contentW, height: 16, color: C_ICE });
+    const headers = ['Column', 'Type', 'Nulls', 'Blanks', 'Distinct', 'Invalid', 'Min / Max Range'];
+    let cx = marginX + 4;
+    headers.forEach((h, i) => {
+      page.drawText(h, { x: cx, y, size: 8, font: fontBold, color: C_NAVY });
+      cx += colWidths[i]!;
+    });
+    y -= 18;
+  };
+  ensureSpace(24);
+  drawColHeader();
+
+  for (const col of p.columns) {
+    const nameLines = wrapText(col.columnName, fontMono, 7.5, colWidths[0]! - 6);
+    const rangeStr = col.min !== null ? `${col.min} .. ${col.max}` : 'N/A';
+    const rangeLines = wrapText(rangeStr, fontMono, 7.5, colWidths[6]! - 4);
+    const rowLines = Math.max(nameLines.length, rangeLines.length);
+    const rowH = rowLines * 10 + 4;
+
+    ensureSpace(rowH, drawColHeader);
+    const startY = y;
+    let cx = marginX + 4;
+    nameLines.forEach((ln, li) => {
+      page.drawText(ln, { x: cx, y: startY - li * 10, size: 7.5, font: fontMono, color: C_NAVY });
+    });
+    cx += colWidths[0]!;
+    page.drawText(col.logicalType, { x: cx, y: startY, size: 7.5, font: fontMono, color: C_BLUE });
+    cx += colWidths[1]!;
+    page.drawText(String(col.nullCount), { x: cx, y: startY, size: 7.5, font: fontMono, color: C_NAVY });
+    cx += colWidths[2]!;
+    page.drawText(String(col.blankCount), { x: cx, y: startY, size: 7.5, font: fontMono, color: C_NAVY });
+    cx += colWidths[3]!;
+    page.drawText(String(col.distinctCount), { x: cx, y: startY, size: 7.5, font: fontMono, color: C_NAVY });
+    cx += colWidths[4]!;
+    page.drawText(String(col.invalidConversionCount), {
+      x: cx,
+      y: startY,
+      size: 7.5,
+      font: fontMono,
+      color: col.invalidConversionCount > 0 ? C_DANGER : C_NAVY,
+    });
+    cx += colWidths[5]!;
+    rangeLines.forEach((ln, li) => {
+      page.drawText(ln, { x: cx, y: startY - li * 10, size: 7.5, font: fontMono, color: C_SECONDARY });
+    });
+    y -= rowH;
+  }
+
+  // 4. Business Rule Validation & Quality Score
+  drawSectionHeader('Business Rule Validation & Quality Score');
   if (report.scorecard) {
-    drawSectionHeader('2. Quality Dimensions & Coverage');
     const drawDimHeader = () => {
-      page.drawRectangle({
-        x: marginX,
-        y: y - 4,
-        width: contentW,
-        height: 16,
-        color: rgb(0.95, 0.96, 0.98),
-      });
-      page.drawText('Dimension', { x: marginX + 4, y, size: 8.5, font: fontBold });
-      page.drawText('Score', { x: marginX + 120, y, size: 8.5, font: fontBold });
-      page.drawText('Num / Denom', { x: marginX + 190, y, size: 8.5, font: fontBold });
-      page.drawText('Notes', { x: marginX + 300, y, size: 8.5, font: fontBold });
+      page.drawRectangle({ x: marginX, y: y - 4, width: contentW, height: 16, color: C_ICE });
+      page.drawText('Dimension', { x: marginX + 4, y, size: 8, font: fontBold, color: C_NAVY });
+      page.drawText('Score', { x: marginX + 115, y, size: 8, font: fontBold, color: C_NAVY });
+      page.drawText('Num / Denom', { x: marginX + 175, y, size: 8, font: fontBold, color: C_NAVY });
+      page.drawText('Notes', { x: marginX + 275, y, size: 8, font: fontBold, color: C_NAVY });
       y -= 18;
     };
     ensureSpace(22);
     drawDimHeader();
     for (const d of report.scorecard.dimensions) {
-      ensureSpace(16, drawDimHeader);
-      page.drawText(toPdfSafeText(d.dimension, 20), { x: marginX + 4, y, size: 8.5, font: fontRegular });
-      page.drawText(d.score !== null ? `${d.score}%` : 'N/A', { x: marginX + 120, y, size: 8.5, font: fontMono });
-      page.drawText(`${d.numerator}/${d.denominator}`, { x: marginX + 190, y, size: 8.5, font: fontMono });
-      page.drawText(toPdfSafeText(d.exclusionNotes, 42), { x: marginX + 300, y, size: 8, font: fontRegular });
-      y -= 14;
+      const noteLines = wrapText(d.exclusionNotes, fontRegular, 7.5, contentW - 280);
+      const rowH = Math.max(1, noteLines.length) * 10 + 4;
+      ensureSpace(rowH, drawDimHeader);
+      page.drawText(toPdfSafeText(d.dimension), { x: marginX + 4, y, size: 8, font: fontRegular, color: C_NAVY });
+      page.drawText(d.score !== null ? `${d.score}%` : 'N/A', { x: marginX + 115, y, size: 8, font: fontMono, color: C_NAVY });
+      page.drawText(`${d.numerator}/${d.denominator}`, { x: marginX + 175, y, size: 8, font: fontMono, color: C_NAVY });
+      noteLines.forEach((ln, li) => {
+        page.drawText(ln, { x: marginX + 275, y: y - li * 10, size: 7.5, font: fontRegular, color: C_SECONDARY });
+      });
+      y -= rowH;
     }
+  } else {
+    drawWrapped('Quality Score: Not Assessed (no rules executed).', { color: C_SECONDARY });
   }
 
-  // Profile Findings (Repeating Table Headers)
-  drawSectionHeader('3. Column Profile Findings');
-  const drawColHeader = () => {
-    page.drawRectangle({
-      x: marginX,
-      y: y - 4,
-      width: contentW,
-      height: 16,
-      color: rgb(0.95, 0.96, 0.98),
-    });
-    page.drawText('Column', { x: marginX + 4, y, size: 8.5, font: fontBold });
-    page.drawText('Type', { x: marginX + 150, y, size: 8.5, font: fontBold });
-    page.drawText('Nulls', { x: marginX + 220, y, size: 8.5, font: fontBold });
-    page.drawText('Blanks', { x: marginX + 265, y, size: 8.5, font: fontBold });
-    page.drawText('Distinct', { x: marginX + 315, y, size: 8.5, font: fontBold });
-    page.drawText('Invalid', { x: marginX + 370, y, size: 8.5, font: fontBold });
-    page.drawText('Min / Max', { x: marginX + 420, y, size: 8.5, font: fontBold });
-    y -= 18;
-  };
-  ensureSpace(22);
-  drawColHeader();
-
-  for (const col of p.columns) {
-    ensureSpace(16, drawColHeader);
-    page.drawText(toPdfSafeText(col.columnName, 24), { x: marginX + 4, y, size: 8, font: fontMono });
-    page.drawText(col.logicalType, { x: marginX + 150, y, size: 8, font: fontMono });
-    page.drawText(String(col.nullCount), { x: marginX + 220, y, size: 8, font: fontMono });
-    page.drawText(String(col.blankCount), { x: marginX + 265, y, size: 8, font: fontMono });
-    page.drawText(String(col.distinctCount), { x: marginX + 315, y, size: 8, font: fontMono });
-    page.drawText(String(col.invalidConversionCount), { x: marginX + 370, y, size: 8, font: fontMono });
-    const rangeStr = col.min !== null ? `${col.min}..${col.max}` : 'N/A';
-    page.drawText(toPdfSafeText(rangeStr, 18), { x: marginX + 420, y, size: 8, font: fontMono });
-    y -= 14;
-  }
-
-  // Rule Outcomes
   if (report.runSnapshot) {
-    drawSectionHeader('4. Rule Execution Outcomes');
+    const rs = report.runSnapshot;
     const mask = report.redactionConfig.maskSampleValues;
-    drawTextLine(
-      `Run ID: ${report.runSnapshot.id}  |  Status: ${report.runSnapshot.status}  |  Sample Redaction: ${mask ? 'MASKED (default)' : 'RAW (opt-in)'}`,
-      { size: 8.5, font: fontMono }
+    y -= 4;
+    drawWrapped(
+      `Validation Scope: ${rs.sampling.exactness} (${rs.sampling.sampleSize.toLocaleString()}/${rs.sampling.totalRows.toLocaleString()} rows)  |  Status: ${rs.status}  |  Distinct Affected Rows: ${rs.distinctAffectedRows ?? 0}  |  Total Violation Events: ${rs.totalViolationEvents ?? 0}  |  Redaction: ${mask ? 'MASKED' : 'RAW'}`,
+      { size: 8, font: fontMono, color: C_NAVY }
     );
-    for (const r of report.runSnapshot.results) {
-      ensureSpace(16);
-      drawTextLine(
+    for (const r of rs.results) {
+      drawWrapped(
         `[${r.status}] (${r.severity}) ${r.ruleName} - Passed ${r.passedCount}/${r.evaluatedCount}, Failed ${r.failedCount} | ${r.reason}`,
-        { size: 8.5 }
+        { size: 8, color: r.status === 'FAIL' ? C_DANGER : C_NAVY }
       );
     }
   }
 
-  // Reconciliation
+  // 5. Source-to-Target Reconciliation
+  drawSectionHeader('Source-to-Target Reconciliation');
   if (report.reconciliation) {
     const rec = report.reconciliation;
-    drawSectionHeader('5. Source-to-Target Reconciliation');
-    drawTextLine(
-      `Status: ${rec.status}  |  Matched Equal: ${rec.matchedEqualCount}  |  Matched Diff: ${rec.matchedDifferentCount}  |  Source Only: ${rec.sourceOnlyCount}  |  Target Only: ${rec.targetOnlyCount}`
+    drawWrapped(
+      `Status: ${rec.status}  |  Matched Equal: ${rec.matchedEqualCount}  |  Matched Different: ${rec.matchedDifferentCount}  |  Source Only: ${rec.sourceOnlyCount}  |  Target Only: ${rec.targetOnlyCount}`,
+      { color: C_CYAN, font: fontBold }
     );
+  } else {
+    drawWrapped('Reconciliation: Not Assessed in this session.', { color: C_SECONDARY });
   }
 
-  // Methodology & Independent Notice
-  drawSectionHeader('Methodology, Limitations & Notice');
-  drawTextLine(`Sampling: ${p.sampling.method} (${p.sampling.estimator}) - ${p.sampling.limitations}`, {
+  // 6. Technical Methodology, Limitations & Reproducibility Appendix
+  drawSectionHeader('Methodology, Limitations & Reproducibility Appendix');
+  drawWrapped(`Sampling Methodology: ${p.sampling.method} (${p.sampling.estimator}) - ${p.sampling.limitations}`, {
     size: 8.5,
+    color: C_SECONDARY,
   });
-  drawTextLine(report.limitationsNote, { size: 8.5 });
-  drawTextLine(
-    'Independent Open-Source Notice: Generated locally by DataVerity (MIT). Results reflect observed dataset checks, not regulatory or vendor certification.',
-    { size: 8, color: rgb(0.35, 0.4, 0.48) }
+  drawWrapped(`Processing Note: ${report.limitationsNote}`, { size: 8.5, color: C_SECONDARY });
+  drawWrapped(
+    'Independent Open-Source Notice: Generated locally in your browser by DataVerity (MIT License). Results reflect observed dataset checks and configured rules, not regulatory or vendor certification.',
+    { size: 8, color: C_SECONDARY }
   );
 
-  // Add Page Numbers to all pages
+  // Page Numbers & Footer on all pages
   const pages = doc.getPages();
   const total = pages.length;
   pages.forEach((pg, idx) => {
+    pg.drawLine({
+      start: { x: marginX, y: 34 },
+      end: { x: marginX + contentW, y: 34 },
+      thickness: 0.5,
+      color: C_BORDER,
+    });
+    pg.drawText(`DataVerity v${report.appVersion} (Engine v${report.engineVersion}) - Local-First Evidence Report`, {
+      x: marginX,
+      y: 22,
+      size: 7.5,
+      font: fontRegular,
+      color: C_SECONDARY,
+    });
     pg.drawText(`Page ${idx + 1} of ${total}`, {
-      x: pageW - marginX - 60,
-      y: 24,
-      size: 8,
+      x: pageW - marginX - 54,
+      y: 22,
+      size: 7.5,
       font: fontMono,
-      color: rgb(0.4, 0.45, 0.52),
+      color: C_SECONDARY,
     });
   });
 

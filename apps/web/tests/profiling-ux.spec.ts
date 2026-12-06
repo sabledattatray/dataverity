@@ -41,6 +41,7 @@ test.describe('Alpha.2 Profiling UI Corrections', () => {
     expect(axeLight.violations).toEqual([]);
 
     await page.getByRole('button', { name: /Switch to dark theme/i }).click();
+    await page.waitForTimeout(300);
     const axeDark = await new AxeBuilder({ page }).analyze();
     expect(axeDark.violations).toEqual([]);
   });

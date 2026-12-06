@@ -68,4 +68,47 @@ describe('@dataverity/reports', () => {
     expect(html).toContain('<!doctype html>');
     expect(html).not.toContain('<script>');
   });
+
+  it('handles missing scorecard/reconciliation, long identifiers, and dynamic appVersion cleanly', async () => {
+    const longColCsv = [
+      'very_long_enterprise_order_identifier_column_alpha_v1,customer_account_segment_code_extended',
+      'ORD-00000001,ENTERPRISE-NORTH-AMERICA',
+      'ORD-00000002,MIDMARKET-EUROPE',
+    ].join('\n');
+    const parsed = await parseCsvText(longColCsv);
+    const profile = profileDataset({
+      datasetId: 'alpha3-long-id-test',
+      schema: parsed.schema,
+      rows: parsed.rows,
+      acceptedCount: parsed.acceptedCount,
+      rejectedCount: parsed.rejectedCount,
+    });
+
+    const report: ReportModel = {
+      id: 'rpt-alpha3-002',
+      reportVersion: '1.0.0',
+      createdAt: '2026-12-06T10:00:00.000Z',
+      appVersion: '0.1.0-alpha.3',
+      engineVersion: '0.1.0',
+      datasetName: 'enterprise_financial_extract_with_very_long_filename_2026_q4_final.csv',
+      datasetFingerprint: parsed.fingerprint,
+      profile,
+      redactionConfig: { maskSampleValues: true },
+      limitationsNote: 'Profiling only; no business rules or reconciliation executed.',
+    };
+
+    const pdfBytes = await generateExecutivePdf(report);
+    expect(new TextDecoder().decode(pdfBytes.slice(0, 5))).toBe('%PDF-');
+    const loaded = await PDFDocument.load(pdfBytes);
+    expect(loaded.getPageCount()).toBeGreaterThanOrEqual(1);
+
+    const parsedJson = JSON.parse(exportReportJson(report)) as ReportModel;
+    expect(parsedJson.appVersion).toBe('0.1.0-alpha.3');
+    expect(parsedJson.datasetFingerprint).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(parsedJson.scorecard).toBeUndefined();
+
+    const md = exportReportMarkdown(report);
+    expect(md).toContain('0.1.0-alpha.3');
+    expect(md).toContain(parsed.fingerprint);
+  });
 });

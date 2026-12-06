@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   detectFormat,
   parseCsvText,
@@ -35,6 +36,18 @@ export interface CliResult {
   stderr: string;
 }
 
+function readRootVersion(): string {
+  try {
+    const dir = dirname(fileURLToPath(import.meta.url));
+    const pkg = JSON.parse(readFileSync(resolve(dir, '../../../package.json'), 'utf8')) as { version?: string };
+    return pkg.version ?? '0.1.0-alpha.3';
+  } catch {
+    return '0.1.0-alpha.3';
+  }
+}
+
+const CLI_APP_VERSION = readRootVersion();
+
 function getFlag(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
   if (idx === -1) return undefined;
@@ -64,7 +77,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
     return {
       exitCode: 0,
       stdout: [
-        'DataVerity CLI (v0.1.0) — Zero telemetry by default',
+        `DataVerity CLI (v${CLI_APP_VERSION}) — Zero telemetry by default`,
         'Commands:',
         '  dataverity profile <file> [--seed N] [--format json|human]',
         '  dataverity validate <file> --rules <rulePack.json> [--seed N] [--format json|human]',
@@ -244,7 +257,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         id: `cli_rpt_${Date.now()}`,
         reportVersion: '1.0.0',
         createdAt: new Date().toISOString(),
-        appVersion: '0.1.0-alpha',
+        appVersion: CLI_APP_VERSION,
         engineVersion: profile.engineVersion,
         datasetName: basename(file),
         datasetFingerprint: parsed.fingerprint,

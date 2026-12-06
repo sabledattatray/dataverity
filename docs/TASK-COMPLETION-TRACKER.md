@@ -13,3 +13,9 @@
 | DV-08 | Boolean Summary & Candidate Key Labels | P1 | Verified complete | `packages/engine/src/profiler.ts` | Vitest (`reliability-upgrade.test.ts`) | `trueCount/falseCount/invalidCount` & key notes |
 | DV-09 | Network Privacy Canary Regression Test | P0 | Verified complete | `apps/web/tests/privacy-canary.spec.ts` | Playwright Chromium/Firefox/WebKit | `0` external URLs, `0` canary leaks |
 | DV-10 | 350k Owner CSV Exact Reproduction | P2 | Blocked | — | Requires private `ecommerce_analytics_350k.csv` from owner | Documented in `DATA-CORRECTNESS-AUDIT.md` |
+| DV-A3-01 | Compact Workspace Footer Separation | P0 | Verified complete | `apps/web/src/components/Layout.tsx` | Playwright E2E (`alpha3-integrity.spec.ts`) | Compact single-row footer on `/workspace` and `/datasets` |
+| DV-A3-02 | Dynamic `appVersion` in Web Reports & CLI | P0 | Verified complete | `apps/web/src/components/ReportsPanel.tsx`, `apps/cli/src/cli.ts` | Vitest (`reports.test.ts`) + Playwright E2E | Reads `package.json` version dynamically |
+| DV-A3-03 | PDF Sequential Numbering, Precision Blue & Zero Truncation | P0 | Verified complete | `packages/reports/src/pdf.ts` | Vitest (`reports.test.ts`) | Dynamic `sectionNum++`, `wrapText()`, full 64-char SHA-256 |
+| DV-A3-04 | Rule Compatibility, Safe Mapping & `Not Assessed` Guard | P0 | Verified complete | `apps/web/src/components/RulesAndScorecardPanel.tsx` | Playwright E2E (`alpha3-integrity.spec.ts`) | `EMPTY_CUSTOM_PACK` fallback, `applySafeMapping`, AST/FD inputs |
+| DV-A3-05 | Reconciliation Aggregate Variance & Mismatch CSV Export | P1 | Verified complete | `apps/web/src/components/ReconciliationPanel.tsx` | Typecheck + Build | Renders `aggregateDiffs` + RFC 4180 mismatch export |
+| DV-A3-06 | Schema Baseline Import/Export/Clear | P1 | Verified complete | `apps/web/src/components/SchemaContractPanel.tsx` | Typecheck + Build | `SchemaBaselineSchema` validated import/export |

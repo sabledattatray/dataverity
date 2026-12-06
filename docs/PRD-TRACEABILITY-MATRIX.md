@@ -12,3 +12,7 @@
 | §28 Functional Dependency Validation | `functional_dependency` operator (`evaluate.ts`, `RulesAndScorecardPanel.tsx`) | `reliability-upgrade.test.ts` | Verified complete |
 | §32 Overlapping Violation Accounting | `distinctAffectedRows` & `totalViolationEvents` (`run.ts`, `evaluate.ts`) | `reliability-upgrade.test.ts` | Verified complete |
 | §63 Network Privacy Canary Test | Canary CSV ingestion, profiling, rules & request inspection | `apps/web/tests/privacy-canary.spec.ts` | Verified complete |
+| Alpha.3 Workspace Shell Separation | Compact workspace footer on `/workspace` & `/datasets` (`Layout.tsx`) | `apps/web/tests/alpha3-integrity.spec.ts` | Implemented |
+| Alpha.3 Rule Compatibility & Builder | `assessRuleCompatibility`, `applySafeMapping`, AST/FD params, `Not Assessed` (`RulesAndScorecardPanel.tsx`) | `apps/web/tests/alpha3-integrity.spec.ts` | Implemented |
+| Alpha.3 Evidence PDF & Dynamic Version | Sequential sections, `wrapText()`, Precision Blue palette, `package.json` version (`pdf.ts`, `ReportsPanel.tsx`, `cli.ts`) | `packages/reports/src/__tests__/reports.test.ts`, `alpha3-integrity.spec.ts` | Implemented |
+| Alpha.3 Reconciliation & Schema Portability | `aggregateDiffs` display, mismatch CSV export, baseline JSON import/export (`ReconciliationPanel.tsx`, `SchemaContractPanel.tsx`) | Typecheck + Build | Implemented |
