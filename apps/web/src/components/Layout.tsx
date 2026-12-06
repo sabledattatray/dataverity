@@ -44,7 +44,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      <header className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link
